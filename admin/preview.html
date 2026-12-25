@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>تمنّها — معاينة لوحة الإدارة</title>
+<style>
+  @font-face{
+    font-family:'Tajarib';
+    src:url('../ui/fonts/Tajarib-Bold.woff2') format('woff2');
+    font-weight:700; font-style:normal; font-display:block;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;background:#efefef}
+  body{
+    font-family:'Tajarib', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-weight:700; color:#0a0a0a;
+    display:flex; justify-content:center; align-items:flex-start;
+  }
+  .phone{
+    width:min(100vw,430px); height:100dvh; background:#fff;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  @media (min-width:520px) and (min-height:760px){
+    body{align-items:center; padding:18px 0}
+    .phone{height:min(880px, calc(100dvh - 36px)); border-radius:40px; border:1px solid #ededed}
+  }
+  .demo-top{padding:22px 18px 8px}
+  .demo-top h1{font-size:20px; margin:0 0 4px}
+  .demo-top p{font-size:11.5px; color:#737373; margin:0; line-height:1.6}
+  .demo-body{padding:14px 16px; overflow-y:auto; flex:1}
+  .demo-card{border:1px solid #ededed; border-radius:22px; padding:16px; margin-bottom:10px}
+  .demo-card h2{font-size:14px; margin:0 0 4px}
+  .demo-card p{font-size:11px; color:#737373; margin:0; line-height:1.6}
+</style>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="demo-top">
+    <h1>حسابي</h1>
+    <p>معاينة فقط — زر لوحة الإدارة يظهر هنا للأدمن فقط.</p>
+  </div>
+  <div class="demo-body">
+    <div id="entryHost"></div>
+    <div class="demo-card">
+      <h2>رصيدك</h2>
+      <p>125,000 ل.س · 320 ماسة</p>
+    </div>
+    <div class="demo-card">
+      <h2>طرق الإيداع</h2>
+      <p>شام كاش · الهرم</p>
+    </div>
+  </div>
+</div>
+<script src="admin.js"></script>
+<script>
+/* ---------- بيانات وهمية للمعاينة فقط (لا تتصل بأي سيرفر) ---------- */
+(function(){
+  var now = Date.now();
+  var iso = function(hoursAgo){ return new Date(now - hoursAgo * 3600 * 1000).toISOString(); };
+  var db = {
+    users: [
+      { id:'u1', telegram_id:1199298908, username:'r7i_7i', first_name:'عبود', last_name:'', balance_syp:125000, diamonds:320, is_banned:false, status:'active', status_reason:null, photo_url:null, created_at:iso(72) },
+      { id:'u2', telegram_id:777000222, username:'sara_sy', first_name:'سارة', last_name:'حسن', balance_syp:48500, diamonds:75, is_banned:false, status:'active', status_reason:null, photo_url:null, created_at:iso(40) },
+      { id:'u3', telegram_id:777000333, username:'khaled_d', first_name:'خالد', last_name:'', balance_syp:12000, diamonds:10, is_banned:true, status:'banned', status_reason:'مخالفة الشروط', photo_url:null, created_at:iso(20) },
+      { id:'u4', telegram_id:777000444, username:'nour_99', first_name:'نور', last_name:'', balance_syp:0, diamonds:5, is_banned:false, status:'restricted', status_reason:'مراجعة حساب', photo_url:null, created_at:iso(5) }
+    ],
+    tasks: [
+      { id:'t1', title:'مشاهدة إعلان قصير', description:'شاهد إعلانًا مدته 15 ثانية حتى النهاية.', kind:'video', url:'https://example.com/ad', reward_syp:0, reward_diamonds:25, active:true, created_at:iso(60), pending_count:3, submissions_count:18 },
+      { id:'t2', title:'دعوة صديق', description:'ادعُ صديقًا للانضمام إلى تمنّها واحصل على المكافأة.', kind:'invite', url:'', reward_syp:0, reward_diamonds:150, active:true, created_at:iso(48), pending_count:0, submissions_count:9 },
+      { id:'t3', title:'مهمة نقدية تجريبية', description:'أكمل الخطوات واحصل على 2,500 ل.س.', kind:'visit', url:'https://example.com/offer', reward_syp:2500, reward_diamonds:0, active:false, created_at:iso(10), pending_count:1, submissions_count:2 }
+    ],
+    submissions: [
+      { id:'s1', user_id:'u2', username:'sara_sy', first_name:'سارة', last_name:'حسن', telegram_id:777000222, task_title:'مشاهدة إعلان قصير', reward_syp:0, reward_diamonds:25, status:'pending', proof:'شاهدت الإعلان كاملاً', review_note:null, created_at:iso(2) },
+      { id:'s2', user_id:'u3', username:'khaled_d', first_name:'خالد', last_name:'', telegram_id:777000333, task_title:'دعوة صديق', reward_syp:0, reward_diamonds:150, status:'approved', proof:'', review_note:'مقبول', created_at:iso(18) },
+      { id:'s3', user_id:'u4', username:'nour_99', first_name:'نور', last_name:'', telegram_id:777000444, task_title:'مهمة نقدية تجريبية', reward_syp:2500, reward_diamonds:0, status:'rejected', proof:'نص خربان', review_note:'إثبات غير واضح', created_at:iso(26) }
+    ],
+    withdrawals: [
+      { id:'w1', user_id:'u2', username:'sara_sy', first_name:'سارة', last_name:'حسن', telegram_id:777000222, method_name:'شام كاش', address:'شام كاش — 0912345678', amount_syp:15000, status:'pending', note:null, created_at:iso(1) },
+      { id:'w2', user_id:'u1', username:'r7i_7i', first_name:'عبود', last_name:'', telegram_id:1199298908, method_name:'الهرم', address:'الهرم — 0999888777', amount_syp:25000, status:'paid', note:'تم التحويل', created_at:iso(30) }
+    ],
+    deposits: [
+      { id:'d1', user_id:'u2', username:'sara_sy', first_name:'سارة', last_name:'حسن', telegram_id:777000222, amount_syp:50000, method:'sham_cash', ref:'DEP-8F3A21C9', status:'pending', note:null, created_at:iso(3) },
+      { id:'d2', user_id:'u1', username:'r7i_7i', first_name:'عبود', last_name:'', telegram_id:1199298908, amount_syp:100000, method:'sham_cash', ref:'DEP-1B77D0E4', status:'confirmed', note:'وصل التحويل', created_at:iso(50) }
+    ],
+    settings: [
+      { key:'welcome_bonus', value:{ amount: 1000 } },
+      { key:'min_withdraw_syp', value: 5000 },
+      { key:'support_username', value:'tamnha_support' }
+    ],
+    methods: [
+      { id:'m1', name:'شام كاش', icon:'wallet', active:true, min_syp:5000 },
+      { id:'m2', name:'الهرم', icon:'wallet', active:true, min_syp:10000 }
+    ]
+  };
+
+  function uid(){ return 'x' + Math.random().toString(16).slice(2, 10); }
+  function fail(code, message, status){ var e = new Error(message); e.code = code; e.status = status || 400; throw e; }
+
+  window.__TADM_MOCK_FETCH__ = function(path, options){
+    options = options || {};
+    var method = options.method || 'GET';
+    var body = options.body || {};
+    var url = new URL(path, 'https://mock.invalid');
+    var p = url.pathname;
+    var q = url.searchParams;
+    return new Promise(function(resolve){
+      if (method === 'GET' && p === '/api/admin/stats') {
+        var pendingW = db.withdrawals.filter(function(w){return w.status==='pending';});
+        var pendingD = db.deposits.filter(function(d){return d.status==='pending';});
+        resolve({ ok:true, stats:{
+          users: db.users.length,
+          users_active: db.users.filter(function(u){return u.status==='active' && !u.is_banned;}).length,
+          users_banned: db.users.filter(function(u){return u.is_banned || u.status==='banned';}).length,
+          balance_total_syp: db.users.reduce(function(a,u){return a + u.balance_syp;},0),
+          diamonds_total: db.users.reduce(function(a,u){return a + u.diamonds;},0),
+          tasks: db.tasks.length,
+          tasks_active: db.tasks.filter(function(t){return t.active;}).length,
+          submissions_pending: db.submissions.filter(function(s){return s.status==='pending';}).length,
+          withdrawals: db.withdrawals.length,
+          withdrawals_pending: pendingW.length,
+          withdrawals_pending_syp: pendingW.reduce(function(a,w){return a + w.amount_syp;},0),
+          deposits: db.deposits.length,
+          deposits_pending: pendingD.length,
+          deposits_pending_syp: pendingD.reduce(function(a,d){return a + d.amount_syp;},0)
+        }});
+        return;
+      }
+      if (method === 'GET' && p === '/api/admin/users') {
+        var qq = (q.get('q') || '').trim().toLowerCase();
+        var items = db.users.filter(function(u){
+          if (!qq) return true;
+          return [u.username, u.first_name, u.last_name, u.telegram_id].some(function(v){ return String(v||'').toLowerCase().indexOf(qq) >= 0; });
+        });
+        resolve({ ok:true, items: items, total: items.length });
+        return;
+      }
+      if (method === 'POST' && p === '/api/admin/users/ban') {
+        var u = db.users.filter(function(x){return x.id===body.user_id;})[0];
+        if (!u) fail('user_not_found','المستخدم غير موجود.',404);
+        u.is_banned = !!body.banned; u.status = body.banned ? 'banned' : 'active'; u.status_reason = body.banned ? (body.reason||null) : null;
+        resolve({ ok:true, user:u });
+        return;
+      }
+      if (method === 'POST' && p === '/api/admin/users/balance') {
+        var uu = db.users.filter(function(x){return x.id===body.user_id;})[0];
+        if (!uu) fail('user_not_found','المستخدم غير موجود.',404);
+        var d = Number(body.delta);
+        if (!d || uu.balance_syp + d < 0) fail('insufficient_balance','الرصيد لا يكفي للخصم.',409);
+        uu.balance_syp += d;
+        resolve({ ok:true, balance_syp:uu.balance_syp, transaction:{ id:uid(), kind:'admin_adjust', amount_syp:d, note:body.note||'تعديل رصيد من الإدارة', created_at:iso(0) } });
+        return;
+      }
+      if (method === 'GET' && p === '/api/admin/tasks') { resolve({ ok:true, items: db.tasks }); return; }
+      if (method === 'POST' && p === '/api/admin/tasks') {
+        if (body.id) {
+          var t = db.tasks.filter(function(x){return x.id===body.id;})[0];
+          if (!t) fail('task_not_found','المهمة غير موجودة.',404);
+          Object.assign(t, { title:body.title, description:body.description, kind:body.kind, url:body.url, reward_syp:Number(body.reward_syp||0), reward_diamonds:Number(body.reward_diamonds||0), active:!!body.active });
+          resolve({ ok:true, task:t });
+        } else {
+          var nt = { id:uid(), title:body.title, description:body.description, kind:body.kind, url:body.url, reward_syp:Number(body.reward_syp||0), reward_diamonds:Number(body.reward_diamonds||0), active:!!body.active, created_at:iso(0), pending_count:0, submissions_count:0 };
+          db.tasks.unshift(nt);
+          resolve({ ok:true, task:nt });
+        }
+        return;
+      }
+      if (method === 'POST' && p === '/api/admin/tasks/toggle') {
+        var tt = db.tasks.filter(function(x){return x.id===body.id;})[0];
+        if (!tt) fail('task_not_found','المهمة غير موجودة.',404);
+        tt.active = !!body.active;
+        resolve({ ok:true, task:tt });
+        return;
+      }
+      if (method === 'GET' && p === '/api/admin/submissions') {
+        var st = q.get('status');
+        var subs = db.submissions.filter(function(s){ return !st || s.status===st; });
+        resolve({ ok:true, items: subs, total: subs.length });
+        return;
+      }
+      if (method === 'POST' && p === '/api/admin/submissions/review') {
+        var s = db.submissions.filter(function(x){return x.id===body.id;})[0];
+        if (!s) fail('submission_not_found','طلب المهمة غير موجود.',404);
+        if (s.status !== 'pending') fail('already_reviewed','تمت مراجعة هذا الطلب مسبقاً.',409);
+        s.status = body.approve ? 'approved' : 'rejected';
+        s.review_note = body.note || null;
+        resolve({ ok:true, status:s.status, reward_syp:s.reward_syp, reward_diamonds:s.reward_diamonds, balance_syp:0 });
+        return;
+      }
+      if (method === 'GET' && p === '/api/admin/withdrawals') {
+        var ws = q.get('status');
+        var wl = db.withdrawals.filter(function(w){ return !ws || w.status===ws; });
+        resolve({ ok:true, items: wl, total: wl.length });
+        return;
+      }
+      if (method === 'POST' && p === '/api/admin/withdrawals/action') {
+        var w = db.withdrawals.filter(function(x){return x.id===body.id;})[0];
+        if (!w) fail('withdrawal_not_found','طلب السحب غير موجود.',404);
+        if (w.status !== 'pending') fail('already_processed','تمت معالجة هذا الطلب مسبقاً.',409);
+        w.status = body.action === 'paid' ? 'paid' : 'rejected';
+        w.note = body.note || null;
+        resolve({ ok:true, status:w.status, refunded_syp: body.action === 'reject' ? w.amount_syp : 0 });
+        return;
+      }
+      if (method === 'GET' && p === '/api/admin/deposits') {
+        var ds = q.get('status');
+        var dl = db.deposits.filter(function(d){ return !ds || d.status===ds; });
+        resolve({ ok:true, items: dl, total: dl.length });
+        return;
+      }
+      if (method === 'POST' && p === '/api/admin/deposits/action') {
+        var dep = db.deposits.filter(function(x){return x.id===body.id;})[0];
+        if (!dep) fail('deposit_not_found','طلب الإيداع غير موجود.',404);
+        if (dep.status !== 'pending') fail('already_processed','تمت معالجة هذا الطلب مسبقاً.',409);
+        dep.status = body.action === 'confirm' ? 'confirmed' : 'rejected';
+        dep.note = body.note || null;
+        resolve({ ok:true, status:dep.status, credited_syp: body.action === 'confirm' ? dep.amount_syp : 0 });
+        return;
+      }
+      if (method === 'GET' && p === '/api/admin/settings') { resolve({ ok:true, items: db.settings }); return; }
+      if (method === 'POST' && p === '/api/admin/settings') {
+        var ex = db.settings.filter(function(x){return x.key===body.key;})[0];
+        if (ex) ex.value = body.value; else db.settings.push({ key:body.key, value:body.value });
+        resolve({ ok:true, setting:{ key:body.key, value:body.value } });
+        return;
+      }
+      if (method === 'POST' && p === '/api/admin/settings/delete') {
+        db.settings = db.settings.filter(function(x){return x.key!==body.key;});
+        resolve({ ok:true, deleted:true });
+        return;
+      }
+      if (method === 'GET' && p === '/api/admin/methods') { resolve({ ok:true, items: db.methods }); return; }
+      if (method === 'POST' && p === '/api/admin/methods') {
+        if (body.id) {
+          var m = db.methods.filter(function(x){return x.id===body.id;})[0];
+          if (!m) fail('method_not_found','طريقة السحب غير موجودة.',404);
+          Object.assign(m, { name:body.name, icon:body.icon, min_syp:Number(body.min_syp||0), active:!!body.active });
+          resolve({ ok:true, method:m });
+        } else {
+          var nm = { id:uid(), name:body.name, icon:body.icon, min_syp:Number(body.min_syp||0), active:!!body.active };
+          db.methods.push(nm);
+          resolve({ ok:true, method:nm });
+        }
+        return;
+      }
+      if (method === 'POST' && p === '/api/admin/methods/delete') {
+        db.methods = db.methods.filter(function(x){return x.id!==body.id;});
+        resolve({ ok:true, deleted:true, deactivated:false });
+        return;
+      }
+      fail('not_found', 'المسار غير موجود.', 404);
+    });
+  };
+
+  TamnhaAdmin.init({ isAdmin: true });
+  TamnhaAdmin.mountEntry(document.getElementById('entryHost'));
+
+  var params = new URLSearchParams(location.search);
+  if (params.get('panel')) {
+    TamnhaAdmin.open();
+    var tab = params.get('tab');
+    if (tab) {
+      var btn = document.querySelector('.tadm-tab[data-tab="' + tab + '"]');
+      if (btn) btn.click();
+    }
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+name = "tamnha-api"
+main = "src/index.js"
+compatibility_date = "2026-12-25"
+workers_dev = true
+
+[vars]
+SUPABASE_URL = "https://cxahboyqpnchcomlbiwi.supabase.co"
+# يقبل أصل واحد أو أكثر مفصولة بفاصلة (مثال: "https://tamnha.pages.dev,https://abboud.github.io").
+# "*" مفتوح للجميع — يُضيَّق لأصل الواجهة الفعلي قبل النشر.
+ALLOWED_ORIGIN = "*"
+
+# حدود المعدل على الحواف (Wrangler 4.36+): لكل مستخدم/عنوان IP في كل موقع Cloudflare.
+# namespace_id يجب أن يكون رقمًا فريدًا ضمن حسابك — غيّره إذا تعارض مع Worker آخر.
+[[ratelimits]]
+name = "AUTH_RATE_LIMITER"
+namespace_id = "4201"
+
+  [ratelimits.simple]
+  limit = 60
+  period = 60
+
+[[ratelimits]]
+name = "WRITE_RATE_LIMITER"
+namespace_id = "4202"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+[[ratelimits]]
+name = "READ_RATE_LIMITER"
+namespace_id = "4203"
+
+  [ratelimits.simple]
+  limit = 180
+  period = 60
+
+# الأسرار (لا تُكتب هنا): npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+#                             npx wrangler secret put WEBHOOK_SECRET
+#                             npx wrangler secret put TELEGRAM_BOT_TOKEN
+#                             npx wrangler secret put ADMIN_IDS   # معرّفات تيليجرام الرقمية للأدمن مفصولة بفاصلة — لا قيمة افتراضية في الكود
+# SUPABASE_ANON_KEY غير مستخدم حالياً (المصادقة عبر Telegram initData فقط).

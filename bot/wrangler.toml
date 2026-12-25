@@ -1,0 +1,14 @@
+name = "tamnha-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-25"
+workers_dev = true
+
+[vars]
+BOT_USERNAME = "tamnhaapp_bot"
+# رابط الواجهة المنشورة (GitHub Pages) — يُعبّأ بعد النشر النهائي للواجهة.
+MINIAPP_URL = ""
+# Worker الـ API الذي يستقبل تحديثات الدفع بالنجوم (pre_checkout_query / successful_payment).
+TAMNHA_API_URL = "https://tamnha-api.starlimitedcom.workers.dev"
+
+# الأسرار (لا تُكتب هنا): npx wrangler secret put TELEGRAM_BOT_TOKEN
+#                             npx wrangler secret put WEBHOOK_SECRET

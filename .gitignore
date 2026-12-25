@@ -1,0 +1,18 @@
+# local / secrets / caches
+.work-notes*.md
+.dev.vars
+.env
+.env.*
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+.wrangler/
+# reference copies and local audit outputs
+review/
+ui/audit*.json
+ui/audit.py
+ui/audit_diamond.py
+ui/shoot.py
+ui/test_ui.py
+ui/mockup.html

@@ -1,0 +1,47 @@
+# tamnhaapp — حالة العمل (25/12/2026 ~22:10 +03:00)
+
+## ثوابت المشروع
+- الاسم tamnhaapp (تمنّها). الهوية النهائية: أبيض/أسود فقط (لا أي لون آخر)، بدون أي ظلال (box-shadow/text-shadow/drop-shadow ممنوعة)، خط Tajarib Bold. العمق بالتباين والحدود والزجاج الضبابي.
+- Supabase: مشروع tamnha ref `cxahboyqpnchcomlbiwi` (org fvfftuyofmkbpyoitzoi). مهاجرات مطبقة: 001_init, api_functions, telegram_auth (003 مصححة: id default gen_random_uuid، بلا FK auth.users، صلاحيات service_role فقط)، 004_admin (19 دالة tamnha_admin_* + أعمدة ملاحظات)، harden_status_checks (قيود حالات withdrawals/task_submissions/transactions).
+- بيانات أولية: withdraw_methods = «شام كاش» min 5000 ل.س (صف واحد)، app_settings key='app'. tasks=0، users=0.
+- Cloudflare: account_id `3f1ed53c26c95ea2510b680d328e7fe7`، Worker `tamnha-api` على https://tamnha-api.starlimitedcom.workers.dev (workers.dev مفعّل). الأسرار على السكربت: SUPABASE_SERVICE_ROLE_KEY, TELEGRAM_BOT_TOKEN, ADMIN_IDS=1199298908, WEBHOOK_SECRET (قيمة عشوائية مولّدة). متغيرات: SUPABASE_URL, ALLOWED_ORIGIN="*".
+- البوت: @tamnhaapp_bot (id 8669094741)، كود بوت مستقل في bot/ باسم worker tamnha-bot (عبود) — غير منشور. webhook غير مضبوط.
+- GitHub: غير مسجّل دخول في هذه البيئة (gh auth status: not logged in) — لا رفع بعد. المستخدم يريد بعد الرفع رابط فتح فقط.
+
+## الملفات
+- worker/src/index.js (+ admin.js): مصدر Worker الحالي (تحقق Telegram initData عبر Authorization: tma <initData>، RPC tamnha_upsert_user، مسارات /api/health, /api/webhook, /api/auth/telegram, /api/me, /api/tasks, /api/tasks/submit, /api/deposit, /api/withdraw, /api/transactions, /api/withdrawals, /api/admin/*). rate limiting bindings في wrangler.toml (4201/4202/4203).
+- ui/: index.html (بناء عبر build.py من index.template.html + app.js + bridge.js + styles.css)، mockup.html (نسخة أحادية أبيض/أسود)، assets/ (نجمة + ماسة…)، صور preview-*.png و live-*.png.
+- admin/: admin.css، admin.js، preview.html + preview-*.png — لوحة الإدارة جاهزة؛ الدمج مع ui عبر ADMIN.md (3 أسطر في build.py + علامتان في index.template.html + bootstrap في app.js).
+- migrations/: 002_api_functions.sql, 003_telegram_auth.sql, 004_admin.sql (+005 diamond deposits قيد العمل).
+- tests/: admin.access (10/10)، ratelimit.admin، worker.acceptance (14/14)، initdata.security (17/17)، miniapp.flows.test.py (قديم جزئيًا).
+- REVIEW.md (مقارنة مع spotlight-awards والنحلة)، SECURITY_REVIEW.md (الحكم: غير جاهز؛ 4 حواجز)، ADMIN.md.
+- صورة أيقونة النجمة المرفوعة من المستخدم: /home/ubuntu/upload/DKYnqKxbZaerbPs6PaKjXz/1000168372.png.
+
+## طلبات المستخدم المفتوحة
+1. صفحة «إيداع الماسات»: كل 100 ماسة مقابل 10 نجوم تيليجرام (XTR)، أيقونة النجمة من الصورة، أيقونة الماسة، استخدام أيقونات TGS من تيليجرام وتثبيت مكتبة Lottie (كل شي متوفر في تطبيق الجوائز). subtask hetqxfsecouzxbIVFrkCA8 (حنين + هديل + يزن).
+2. لوحة إدارة كاملة تظهر فقط للأدمن 1199298908 من زر ملف شخصي بشاشة حسابي. الكود جاهز في admin/ — لازم دمجه في ui/ ورفع admin.js مع Worker.
+3. قبل النشر: مراجعة كل التطبيق والحماية والاختبار (تمت المراجعة؛ الإصلاحات جارية).
+4. بعد الرفع على GitHub: إرسال رابط الفتح فقط.
+
+## subtasks
+- x95kwn7RLokCudM15fKtU5: نشر Worker الحالي (index.js + admin.js) مع كل الأسرار وbindings والتحقق الحي — قيد التنفيذ.
+- hetqxfsecouzxbIVFrkCA8: صفحة إيداع الماسات بالنجوم + TGS + Lottie + Worker.
+- حنين (TDrc33RkMdauTWi3UGzccU): ربط ui/ + صفحة النجوم + دمج admin.
+- هديل (XcJtwQNLSMGWtGGw9MKqaj): Worker؛ مطلوب GET /api/withdraw-methods.
+- يزن (aW3NbF9M5YiKHpX5XsXGKG): migrations؛ راجع withdraw_methods/app_settings.
+- نور (n2zzX76qgs5nAwRXumSq9Y): tests/.
+- عبود (THhkzomzh8bQTsSTvxBvui): bot/ — ينتظر MINIAPP_URL.
+
+## متبقي قبل النشر
+- مسار GET /api/withdraw-methods + bridge.js endpoints.withdrawMethods='/api/withdraw-methods'.
+- إزالة الإطار الوهمي 390×844 وضبط viewport قبل النشر.
+- إعادة حماية النسخ/سحب الصور (user-select:none، draggable=false، منع contextmenu/dragstart/selectstart).
+- دمج لوحة الإدارة في ui (ADMIN.md).
+- تضييق ALLOWED_ORIGIN لأصل الواجهة الفعلية + MINIAPP_URL للبوت + نشر tamnha-bot + setWebhook.
+- رفع على GitHub (يحتاج تسجيل دخول) + نشر الواجهة (Pages) وإرسال رابط الفتح.
+- إعادة اختبار حي: /api/me بـ initData حقيقي (متوقع 200)، webhook بإيداع تجريبي.
+
+## ملاحظات
+- موضوع رسالة Instinct (support@instinct.com) لم تُرسل؛ بطاقة Gmail أُغلقت؛ لا تعِد إرسالها إلا بطلب.
+- لا تلمس spotlight-awards أو hotbeehoney. لا تتواصل مع Pachat.
+- رسالة إشعارات المجموعة: group:3qeWHbGUWKim3dmkAiYCcz (Cue, حنين, عبود, هديل, يزن, نور) — الرد عليها عبر message_send(target="group:...").
