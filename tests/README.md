@@ -17,7 +17,7 @@ python3 tests/miniapp.flows.test.py
 ```bash
 node --test tests/*.test.mjs && python3 tests/miniapp.flows.test.py
 ```
-النتيجة الحالية (2026-12-26 00:10): **164/164** لاختبارات Node (8 ملفات)، و**408/408** فحصًا لاختبار Playwright على `ui/` بتاريخ 00:00:10.
+النتيجة الحالية (2026-12-26 00:30): **164/164** لاختبارات Node (8 ملفات)، و**408/408** فحصًا لاختبار Playwright على `ui/` بتاريخ 00:00:10.
 
 ## الملفات
 - `helpers/workerHarness.mjs` — بيئة وهمية في الذاكرة:
@@ -57,7 +57,7 @@ node --test tests/*.test.mjs && python3 tests/miniapp.flows.test.py
   - التحميل الكسول: الرئيسية تجلب `/api/me` + `/api/transactions` فقط؛ `/api/tasks` لا يُطلب قبل زيارة تبويب المهام؛ أول زيارة لكل تبويب تجلب بياناته وحدها؛ إعادة الزيارة لا تعيد الطلب؛ `/api/referral` يُجلب عند فتح صفحة الإحالة فقط.
   - طرق السحب الثلاث: شام كاش (محددة، حد أدنى 5,000) + بايننس (متاحة، 10,000) + ليرتك (مقفلة «قريبًا» مع «الطريقة مقفلة مؤقتًا.») في التدفق الحي وسيناريو فشل الجلب وإعادة المحاولة.
   - الوضع الحي الوهمي: الرصيد والماسات، تبويبات بأيقونات بلا عناوين (أيقونة الترس لـ«حسابي»)، شيتات الإيداع/السحب/الماس، المهام (نجاح + pending)، فلاتر السجل، الإعدادات (`notify_friend_join`)، الإحالة، القسائم والتحويل والبحث، البوابات (`unauthorized`, `banned`, `rate_limited`, `down`, `restricted`، بلا تيليجرام، `initData` فارغ)، RTL/ar، صفر أخطاء JS.
-  - تحذير غير مُسقط (WARN): بديل SVG لترس «حسابي» لا يظهر عند فشل الصورة الفوري لأن مستمع `error` يُربط بعد فشلها (`app.js` ~3421)؛ الحل في الواجهة: فحص `img.complete && !img.naturalWidth` عند الربط.
+  - تحذير غير مُسقط (WARN) — خلل واجهة مؤكد: بديل SVG لترس «حسابي» لا يظهر عند فشل الصورة لأن `swapGear` تنفّذ `fb.hidden = false` على عنصر `<svg class="nav-gear-fb">`، وخاصية `hidden` غير منعكسة على SVG فتبقى الخاصية. الإصلاح في الواجهة: `fb.removeAttribute('hidden')` (وكذلك في `bindResultBadges` إن كان البديل عنصر SVG).
 ## ملاحظات عقد الـ Worker (للنسخة الحالية)
 - المصادقة: `Authorization: tma <initData>` حيث initData موقّع بتوكن البوت؛ المسارات المحمية: `/api/me`, `/api/tasks/submit`, `/api/deposit`, `/api/deposit/diamonds`, `/api/withdraw`, `/api/withdraw-methods`, `/api/transactions`, `/api/withdrawals`, `/api/settings`, `/api/referral`, `/api/vouchers`, `/api/vouchers/buy`, `/api/my-vouchers`, `/api/redeem`, `/api/users/search`, `/api/transfer`, `/api/ton/intent`, `/api/ton/check`. `/api/tasks` تعمل بدون توكن (بدون حالات إرسال) وبالتوكن (مع حالات المستخدم فقط). `/api/auth/telegram` تقبل `{ "init_data": "..." }` في الجسم.
 - الخطأ `unauthorized` يُرجع 401 لكل من الهيدر المفقود و initData المنتهي/المزوّر.
