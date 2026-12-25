@@ -862,8 +862,9 @@
     }
 
     var txHtml = '';
-    if (state.transactions.length) {
-      var recent = state.transactions.slice(0, 2);
+    var recentAll = logTransactions();
+    if (recentAll.length) {
+      var recent = recentAll.slice(0, 2);
       txHtml = '<div class="sec-head"><div class="sec-title"><h2>آخر العمليات</h2></div>' +
         '<button class="link" type="button" data-action="tab" data-tab="account"><span>عرض الكل</span>' + icon('chev-left') + '</button></div>' +
         '<div class="section-card tx-list">' + recent.map(txRow).join('') + '</div>';
