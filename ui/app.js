@@ -3433,7 +3433,7 @@
       var swapGear = function () {
         navGear.hidden = true;
         var fb = navGear.parentNode ? navGear.parentNode.querySelector('.nav-gear-fb') : null;
-        if (fb) fb.hidden = false;
+        if (fb) fb.removeAttribute('hidden');
       };
       navGear.addEventListener('error', swapGear);
       // إن فشل تحميل صورة الترس قبل ربط المستمع نبدّل فورًا للبديل المحلي (SVG).
