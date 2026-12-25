@@ -13,6 +13,8 @@ tpl = (ROOT / "index.template.html").read_text(encoding="utf-8")
 styles = (ROOT / "styles.css").read_text(encoding="utf-8")
 bridge = (ROOT / "bridge.js").read_text(encoding="utf-8")
 app = (ROOT / "app.js").read_text(encoding="utf-8")
+admin_css = (ROOT.parent / "admin" / "admin.css").read_text(encoding="utf-8")
+admin_js = (ROOT.parent / "admin" / "admin.js").read_text(encoding="utf-8")
 
 font_b64 = base64.b64encode((ROOT / "fonts" / "Tajarib-Bold.woff2").read_bytes()).decode("ascii")
 
@@ -57,8 +59,10 @@ out = (
     .replace("/*__ASSETS__*/", assets_json)
     .replace("__FONT_B64__", font_b64)
     .replace("/*__STYLES__*/", styles)
+    .replace("/*__ADMIN_CSS__*/", admin_css)
     .replace("/*__BRIDGE__*/", bridge)
     .replace("/*__APP__*/", app)
+    .replace("/*__ADMIN_JS__*/", admin_js)
 )
 # نستبدل الحبيبات بعد إدخال CSS لأنها موضوعة داخل styles.css
 out = out.replace("__GRAIN_WHITE__", white_grain).replace("__GRAIN_GRAY__", gray_grain)

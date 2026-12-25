@@ -202,6 +202,8 @@
     'لا توجد طرق متاحة': 'No methods available',
     'الطلب غير متاح': 'Request unavailable',
     'إعادة المحاولة': 'Try again',
+    'لوحة الإدارة': 'Admin panel',
+    'إدارة المستخدمين والمهام والطلبات': 'Manage users, tasks, and requests',
     'جارٍ تحميل طرق السحب النشطة...': 'Loading active withdrawal methods...',
     'لا توجد طرق سحب نشطة حاليًا. يمكنك إعادة المحاولة لاحقًا.': 'No active withdrawal methods right now. Try again later.',
     'اختر طريقة السحب.': 'Choose a withdrawal method.',
@@ -346,12 +348,21 @@
     var d = diamondPackFor(state.starPack) || DIAMOND_PACKS[0];
     return 'ادفع ' + fmtNum(diamondStars(d)) + ' نجوم';
   }
-  function fmtNum(n) {
+  // الماسات والأعداد: صحيحة فقط مع فواصل آلاف.
+  function fmtInt(n) {
     if (n === null || n === undefined || n === '' || !isFinite(Number(n))) return '—';
     try {
-      return new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(n));
-    } catch (e) { return String(n); }
+      return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Math.round(Number(n)));
+    } catch (e) { return String(Math.round(Number(n))); }
   }
+  // مبالغ الليرة: دائمًا كسوران اثنان بالضبط مع فواصل آلاف (12500 → 12,500.00).
+  function fmtSyp(n) {
+    if (n === null || n === undefined || n === '' || !isFinite(Number(n))) return '—';
+    try {
+      return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n));
+    } catch (e) { return Number(n).toFixed(2); }
+  }
+  function fmtNum(n) { return fmtInt(n); }
   function parseAmountInput(raw) {
     var s = String(raw === null || raw === undefined ? '' : raw).trim();
     s = s.replace(/[٠-٩]/g, function (d) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); });
@@ -490,14 +501,14 @@
       return '<span class="task-reward">' + icon('gem') + '<span dir="ltr">+' + fmtNum(t.rewardGems) + '</span></span>';
     }
     if (t.rewardSyp && t.rewardSyp > 0) {
-      return '<span class="task-reward"><span dir="ltr">+' + fmtNum(t.rewardSyp) + '</span><span>ل.س</span></span>';
+      return '<span class="task-reward"><span dir="ltr">+' + fmtSyp(t.rewardSyp) + '</span><span>ل.س</span></span>';
     }
     return '';
   }
   function taskRewardLabel(t) {
     if (t.rewardDiamonds && t.rewardDiamonds > 0) return fmtNum(t.rewardDiamonds) + ' ماسة';
     if (t.rewardGems && t.rewardGems > 0) return fmtNum(t.rewardGems) + ' ماسة';
-    if (t.rewardSyp && t.rewardSyp > 0) return fmtNum(t.rewardSyp) + ' ل.س';
+    if (t.rewardSyp && t.rewardSyp > 0) return fmtSyp(t.rewardSyp) + ' ل.س';
     return 'بدون مكافأة محددة';
   }
   function availableCount() {
@@ -525,6 +536,26 @@
   }
 
   /* ================= تحميل البيانات ================= */
+  var adminBootstrapped = false;
+  function bootstrapAdmin() {
+    if (adminBootstrapped || state.isPreview) return;
+    if (!window.TamnhaAdmin || typeof window.TamnhaAdmin.bootstrap !== 'function') return;
+    adminBootstrapped = true;
+    window.TamnhaAdmin.bootstrap({
+      apiBase: (window.TamnhaBridge && window.TamnhaBridge.config && window.TamnhaBridge.config.apiBase) || window.TAMNHA_API_BASE || '',
+      getInitData: function () {
+        var tg = window.Telegram && window.Telegram.WebApp;
+        return tg ? tg.initData : '';
+      }
+    }).then(function (isAdmin) {
+      if (!isAdmin) return;
+      var acc = document.getElementById('view-account');
+      if (acc) {
+        window.TamnhaAdmin.mountEntry(acc);
+        if (state.lang === 'en') translateDom(acc);
+      }
+    }).catch(function () {});
+  }
   function applySnapshot(snap) {
     if (!snap) return;
     if (snap.profile) state.profile = snap.profile;
@@ -540,6 +571,7 @@
   async function loadData() {
     if (state.loading) return;
     state.loading = true;
+    var profileLoaded = false;
     if (state.status !== 'ready') {
       state.status = 'loading';
       renderAll();
@@ -592,6 +624,7 @@
           return;
         }
         state.profile = snap.profile;
+        profileLoaded = true;
       }
       if (Array.isArray(snap.tasks)) state.tasks = snap.tasks;
       if (snap.rewards !== undefined) state.rewards = snap.rewards;
@@ -618,6 +651,7 @@
     }
     state.loading = false;
     renderAll();
+    if (profileLoaded) bootstrapAdmin();
   }
 
   async function fetchWithdrawMethods() {
@@ -761,7 +795,7 @@
     var p = state.profile || {};
     var avail = availableCount();
     var hidden = state.balanceHidden;
-    var balanceText = p.balanceSyp === null || p.balanceSyp === undefined ? '—' : fmtNum(p.balanceSyp);
+    var balanceText = p.balanceSyp === null || p.balanceSyp === undefined ? '—' : fmtSyp(p.balanceSyp);
     if (hidden && balanceText !== '—') balanceText = '••••••';
     var diamondText = p.diamonds === null || p.diamonds === undefined ? '—' : fmtNum(p.diamonds);
     var greetLine;
@@ -854,7 +888,7 @@
       amount = '<span class="tx-amount ' + (t.amountDiamonds > 0 ? 'pos' : 'neg') + '"><span class="gem">' + icon('gem') + '<span dir="ltr">' + dSign + fmtNum(t.amountDiamonds) + '</span></span><small>ماسة</small></span>';
     } else if (t.amountSyp !== null && t.amountSyp !== undefined) {
       var sSign = t.amountSyp > 0 ? '+' : '';
-      amount = '<span class="tx-amount ' + (t.amountSyp > 0 ? 'pos' : 'neg') + '"><span dir="ltr">' + sSign + fmtNum(t.amountSyp) + '</span><small>ل.س</small></span>';
+      amount = '<span class="tx-amount ' + (t.amountSyp > 0 ? 'pos' : 'neg') + '"><span dir="ltr">' + sSign + fmtSyp(t.amountSyp) + '</span><small>ل.س</small></span>';
     }
     return '<div class="tx">' +
       '<span class="tx-ico ' + cls + '">' + icon(ico) + '</span>' +
@@ -1009,7 +1043,7 @@
     var s = statusInfo(w.status);
     return '<div class="tx">' +
       '<span class="tx-ico out">' + icon('withdraw') + '</span>' +
-      '<div class="tx-txt"><div class="tx-title">' + esc(methodNameFor(w)) + ' · ' + esc(fmtNum(w.amountSyp)) + ' ل.س</div>' +
+      '<div class="tx-txt"><div class="tx-title">' + esc(methodNameFor(w)) + ' · ' + esc(fmtSyp(w.amountSyp)) + ' ل.س</div>' +
       '<div class="tx-sub">' + esc(fmtDate(w.createdAt) || '—') + (w.address ? ' · ' + esc(w.address) : '') + '</div></div>' +
       '<span class="status-pill ' + s.cls + '">' + icon(s.icon, 'icon-sm') + '<span>' + s.label + '</span></span>' +
     '</div>';
@@ -1137,7 +1171,7 @@
         '</div>' +
       '</section>' +
       '<div class="stats-row">' +
-        '<div class="stat"><b dir="ltr">' + esc(p.balanceSyp === null || p.balanceSyp === undefined ? '—' : fmtNum(p.balanceSyp)) + '</b><span>رصيد ل.س</span></div>' +
+        '<div class="stat"><b dir="ltr">' + esc(p.balanceSyp === null || p.balanceSyp === undefined ? '—' : fmtSyp(p.balanceSyp)) + '</b><span>رصيد ل.س</span></div>' +
         '<div class="stat"><b dir="ltr">' + esc(p.diamonds === null || p.diamonds === undefined ? '—' : fmtNum(p.diamonds)) + '</b><span>ماسة</span></div>' +
         '<div class="stat"><b>' + fmtNum(pendingWd) + '</b><span>سحب قيد المراجعة</span></div>' +
       '</div>' +
@@ -1210,12 +1244,12 @@
     var can = canSubmit();
     var body =
       '<div class="field"><label for="depositAmount">المبلغ</label>' +
-        '<div class="input-wrap"><input id="depositAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="" aria-describedby="depositSummary"><span class="suffix">SYP</span></div>' +
+        '<div class="input-wrap"><input id="depositAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value="" aria-describedby="depositSummary"><span class="suffix">SYP</span></div>' +
         '<div class="presets">' +
-          '<button class="preset" type="button" data-action="preset" data-target="depositAmount" data-value="1000">1,000</button>' +
-          '<button class="preset" type="button" data-action="preset" data-target="depositAmount" data-value="5000">5,000</button>' +
-          '<button class="preset" type="button" data-action="preset" data-target="depositAmount" data-value="10000">10,000</button>' +
-          '<button class="preset" type="button" data-action="preset" data-target="depositAmount" data-value="25000">25,000</button>' +
+          '<button class="preset" type="button" data-action="preset" data-target="depositAmount" data-value="1000">' + fmtSyp(1000) + '</button>' +
+          '<button class="preset" type="button" data-action="preset" data-target="depositAmount" data-value="5000">' + fmtSyp(5000) + '</button>' +
+          '<button class="preset" type="button" data-action="preset" data-target="depositAmount" data-value="10000">' + fmtSyp(10000) + '</button>' +
+          '<button class="preset" type="button" data-action="preset" data-target="depositAmount" data-value="25000">' + fmtSyp(25000) + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="field"><span class="field-label">طريقة الإيداع</span>' +
@@ -1250,7 +1284,7 @@
       methodsHtml = '<div class="radio-list">' + methods.map(function (m, i) {
         return '<label class="radio-card"><input type="radio" name="withdrawMethod" value="' + esc(m.id) + '"' + (i === 0 ? ' checked' : '') + '>' +
           '<span class="radio-mark" aria-hidden="true"></span>' +
-          '<span class="radio-txt"><b>' + esc(m.name) + '</b><span>' + (m.minSyp ? 'الحد الأدنى ' + fmtNum(m.minSyp) + ' ل.س' : 'بدون حد أدنى محدد') + '</span></span></label>';
+          '<span class="radio-txt"><b>' + esc(m.name) + '</b><span>' + (m.minSyp ? 'الحد الأدنى ' + fmtSyp(m.minSyp) + ' ل.س' : 'بدون حد أدنى محدد') + '</span></span></label>';
       }).join('') + '</div>';
     }
     var balance = p.balanceSyp === null || p.balanceSyp === undefined ? null : Number(p.balanceSyp);
@@ -1259,12 +1293,12 @@
       presets += '<button class="preset" type="button" data-action="preset" data-target="withdrawAmount" data-value="' + esc(balance) + '">الكل</button>';
     }
     [5000, 10000, 25000].forEach(function (v) {
-      if (balance === null || v <= balance) presets += '<button class="preset" type="button" data-action="preset" data-target="withdrawAmount" data-value="' + v + '">' + fmtNum(v) + '</button>';
+      if (balance === null || v <= balance) presets += '<button class="preset" type="button" data-action="preset" data-target="withdrawAmount" data-value="' + v + '">' + fmtSyp(v) + '</button>';
     });
     var body =
-      '<div class="amount-summary"><span>الرصيد المتاح</span><b dir="ltr">' + (balance === null ? '—' : fmtNum(balance)) + ' ل.س</b></div>' +
+      '<div class="amount-summary"><span>الرصيد المتاح</span><b dir="ltr">' + (balance === null ? '—' : fmtSyp(balance)) + ' ل.س</b></div>' +
       '<div class="field"><label for="withdrawAmount">المبلغ</label>' +
-        '<div class="input-wrap"><input id="withdrawAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value=""><span class="suffix">SYP</span></div>' +
+        '<div class="input-wrap"><input id="withdrawAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value=""><span class="suffix">SYP</span></div>' +
         (presets ? '<div class="presets">' + presets + '</div>' : '') +
       '</div>' +
       '<div class="field"><span class="field-label">طريقة السحب</span>' + methodsHtml + '</div>' +
@@ -1296,7 +1330,7 @@
     var rewardFacts = '';
     if (task.rewardDiamonds && task.rewardDiamonds > 0) rewardFacts += '<div class="success-fact"><span>المكافأة</span><b>' + fmtNum(task.rewardDiamonds) + ' ماسة</b></div>';
     if (task.rewardGems && task.rewardGems > 0) rewardFacts += '<div class="success-fact"><span>جواهر</span><b>' + fmtNum(task.rewardGems) + ' ماسة</b></div>';
-    if (task.rewardSyp && task.rewardSyp > 0) rewardFacts += '<div class="success-fact"><span>مكافأة نقدية</span><b>' + fmtNum(task.rewardSyp) + ' ل.س</b></div>';
+    if (task.rewardSyp && task.rewardSyp > 0) rewardFacts += '<div class="success-fact"><span>مكافأة نقدية</span><b>' + fmtSyp(task.rewardSyp) + ' ل.س</b></div>';
     if (!rewardFacts) rewardFacts = '<div class="success-fact"><span>المكافأة</span><b>غير محددة</b></div>';
     var body =
       '<div style="display:flex;align-items:flex-start;gap:12px;margin-top:4px">' +
@@ -1360,7 +1394,7 @@
         '<p>الطلب مسجّل عند الخادم وحالته قيد المراجعة. لن يُضاف الرصيد إلا بعد تأكيد الإيداع.</p>' +
         (payload.reference ? '<div class="ref-box"><span>المرجع</span><code>' + esc(payload.reference) + '</code><button type="button" data-action="copy-ref" data-text="' + esc(payload.reference) + '">' + icon('copy') + 'نسخ</button></div>' : '') +
         '<div class="success-facts">' +
-          '<div class="success-fact"><span>المبلغ</span><b>' + fmtNum(payload.amount) + ' ل.س</b></div>' +
+          '<div class="success-fact"><span>المبلغ</span><b>' + fmtSyp(payload.amount) + ' ل.س</b></div>' +
           '<div class="success-fact"><span>الحالة</span><b>قيد المراجعة</b></div>' +
         '</div>' +
       '</div>';
@@ -1375,10 +1409,10 @@
         '<h3>تم استلام طلب السحب</h3>' +
         '<p>طلبك مسجّل قيد المراجعة. المبلغ محجوز من رصيدك، ولا يُعتبر السحب مكتملًا حتى تتم معالجته.</p>' +
         '<div class="success-facts">' +
-          '<div class="success-fact"><span>المبلغ</span><b>' + fmtNum(payload.amount) + ' ل.س</b></div>' +
+          '<div class="success-fact"><span>المبلغ</span><b>' + fmtSyp(payload.amount) + ' ل.س</b></div>' +
           '<div class="success-fact"><span>الطريقة</span><b>' + esc(payload.methodName || 'طلب سحب') + '</b></div>' +
           '<div class="success-fact"><span>العنوان</span><b style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(payload.address || '—') + '</b></div>' +
-          (payload.balanceSyp !== null && payload.balanceSyp !== undefined ? '<div class="success-fact"><span>الرصيد بعد الحجز</span><b>' + fmtNum(payload.balanceSyp) + ' ل.س</b></div>' : '') +
+          (payload.balanceSyp !== null && payload.balanceSyp !== undefined ? '<div class="success-fact"><span>الرصيد بعد الحجز</span><b>' + fmtSyp(payload.balanceSyp) + ' ل.س</b></div>' : '') +
           '<div class="success-fact"><span>الحالة</span><b>قيد المراجعة</b></div>' +
         '</div>' +
       '</div>';
@@ -1683,6 +1717,7 @@
     renderAccount();
     if (state.gate) renderGate();
     translateDom($('phone') || document);
+    if (state.lang === 'en') setTimeout(function () { translateDom($('view-account')); }, 0);
     layoutIndicator();
     if (state.rateLimit) syncRateLimitUi();
   }
@@ -1710,7 +1745,7 @@
   }
 
   function openWithdrawSheet() {
-    if (!state.isPreview && state.withdrawMethods === null && !state.withdrawMethodsLoading && !state.errors.withdrawMethods) {
+    if (!state.isPreview && !state.withdrawMethodsLoading) {
       fetchWithdrawMethods();
     }
     openSheet('withdraw');
@@ -1893,7 +1928,7 @@
       msg = (info.extra && info.extra.reason) ? 'الحساب تحت المراجعة: ' + info.extra.reason : 'الحساب تحت المراجعة، ما فيك تنفّذ عمليات حاليًا.';
     }
     if (code === 'below_minimum' && info.extra && info.extra.min_syp) {
-      msg = 'المبلغ أقل من الحد الأدنى للسحب (' + fmtNum(info.extra.min_syp) + ' ل.س).';
+      msg = 'المبلغ أقل من الحد الأدنى للسحب (' + fmtSyp(info.extra.min_syp) + ' ل.س).';
     }
     if (code === 'network') msg = 'تعذّر الاتصال بالخدمة. تحقّق من الإنترنت وحاول مرة أخرى.';
     if (opts.formError) showFormError(opts.formError, msg);
@@ -1948,7 +1983,7 @@
     }
     var balance = state.profile && state.profile.balanceSyp !== null && state.profile.balanceSyp !== undefined ? Number(state.profile.balanceSyp) : NaN;
     if (isFinite(balance) && amount > balance) {
-      showFormError('withdrawError', 'المبلغ أكبر من رصيدك المتاح (' + fmtNum(balance) + ' ل.س).');
+      showFormError('withdrawError', 'المبلغ أكبر من رصيدك المتاح (' + fmtSyp(balance) + ' ل.س).');
       return;
     }
     var addressEl = $('withdrawAddress');
@@ -2199,7 +2234,7 @@
     var targetId = id === 'depositAmount' ? 'depositSummary' : 'withdrawSummary';
     var el = $(targetId);
     if (el) {
-      el.textContent = val === null ? '—' : (id === 'withdrawAmount' ? '-' : '') + fmtNum(val) + ' ل.س';
+      el.textContent = val === null ? '—' : (id === 'withdrawAmount' ? '-' : '') + fmtSyp(val) + ' ل.س';
       translateDom(el);
     }
     var field = input.closest ? input.closest('.field') : null;
@@ -2325,15 +2360,14 @@
 
   /* ================= التشغيل ================= */
   function boot() {
-    B.initTelegram();
     readPrefs();
     applyDocumentLang();
-    bindEvents();
-
     if (!B.isInsideTelegram()) {
       showGate({ type: 'telegram_required' });
       return;
     }
+    B.initTelegram();
+    bindEvents();
 
     if (state.isPreview) {
       state.status = 'ready';

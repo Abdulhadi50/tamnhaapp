@@ -50,7 +50,16 @@ export const FIXTURES = Object.freeze({
   taskOpen2: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
   taskInactive: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
   methodActive: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+  methodActive2: 'ffffffff-ffff-4fff-8fff-ffffffffffff',
   methodInactive: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd',
+});
+
+// مستخدمون إضافيون لاختبارات الإحالة (لا يتعارضون مع مستخدمي الـ seed).
+export const REF_TG_IDS = Object.freeze({
+  friend1: 777000611,
+  friend2: 777000622,
+  friend3: 777000633,
+  friend4: 777000644,
 });
 
 function signDataCheckString(params, token) {
@@ -165,6 +174,13 @@ export class FakeSupabase {
     this.calls = [];
     // أسماء مستخدمين محجوزة في القاعدة لاختبار صراع اسم المستخدم عند أول دخول.
     this.takenUsernames = new Set();
+    // إضافات 005/006 (اختبارات المسارات الجديدة)
+    this.diamondDeposits = new Map();
+    this.referrals = [];
+    this.telegramCalls = [];
+    this.telegramPlan = {};
+    this.rpcFailures = new Map();
+    this.dbFailures = new Map();
   }
 
   seed() {
@@ -175,6 +191,8 @@ export class FakeSupabase {
       username: 'user_a_fake',
       first_name: 'مستخدم أ',
       balance_syp: 50000,
+      diamonds: 0,
+      notify_friend_join: true,
       is_banned: false,
       status: 'active',
       photo_url: null,
@@ -186,6 +204,8 @@ export class FakeSupabase {
       username: 'user_b_fake',
       first_name: 'مستخدم ب',
       balance_syp: 90000,
+      diamonds: 0,
+      notify_friend_join: true,
       is_banned: false,
       status: 'active',
       photo_url: null,
@@ -197,6 +217,8 @@ export class FakeSupabase {
       username: 'banned_fake',
       first_name: 'موقوف',
       balance_syp: 100000,
+      diamonds: 0,
+      notify_friend_join: true,
       is_banned: true,
       status: 'banned',
       photo_url: null,
@@ -208,6 +230,8 @@ export class FakeSupabase {
       username: 'restricted_fake',
       first_name: 'قيد المراجعة',
       balance_syp: 20000,
+      diamonds: 0,
+      notify_friend_join: true,
       is_banned: false,
       status: 'restricted',
       photo_url: null,
@@ -232,8 +256,8 @@ export class FakeSupabase {
     ];
 
     this.withdrawMethods = [
-      { id: FIXTURES.methodActive, active: true, name: 'Sham Cash', min_syp: 1000 },
-      { id: FIXTURES.methodInactive, active: false, name: 'طريقة معطلة', min_syp: 1000 },
+      { id: FIXTURES.methodActive, active: true, name: 'Sham Cash', icon: 'wallet', min_syp: 1000 },
+      { id: FIXTURES.methodInactive, active: false, name: 'طريقة معطلة', icon: 'wallet', min_syp: 1000 },
     ];
 
     this.withdrawals.push(
@@ -288,12 +312,60 @@ export class FakeSupabase {
     });
   }
 
+  // اختبارات الفشل: rpcFailures.set(name, status) يفشل نداء RPC بـ HTTP، dbFailures.set(key, status) يفشل مسار REST.
+  shouldFailRpc(name) {
+    return this.rpcFailures.has(name) ? this.rpcFailures.get(name) : null;
+  }
+
+  failDb(key) {
+    if (!this.dbFailures.has(key)) return null;
+    return jsonResponse({ message: 'injected db failure' }, this.dbFailures.get(key));
+  }
+
   async handle(url, init = {}) {
     this.recordCall(url, init);
     const method = (init.method || 'GET').toUpperCase();
     const pathname = url.pathname;
     const search = url.searchParams;
     const body = init.body ? JSON.parse(init.body) : null;
+
+    if (pathname === '/rest/v1/withdraw_methods' && method === 'GET') {
+      const injected = this.failDb('withdraw_methods');
+      if (injected) return injected;
+      let rows = [...this.withdrawMethods];
+      for (const [key, value] of eqFilter(search)) rows = rows.filter((m) => String(m[key]) === value);
+      const order = search.get('order') || '';
+      if (order.startsWith('min_syp.asc')) rows.sort((a, b) => Number(a.min_syp) - Number(b.min_syp));
+      if (order.startsWith('min_syp.desc')) rows.sort((a, b) => Number(b.min_syp) - Number(a.min_syp));
+      const limit = Number(search.get('limit') || 0);
+      if (limit > 0) rows = rows.slice(0, limit);
+      return jsonResponse(rows);
+    }
+
+    if (pathname === '/rest/v1/transactions' && method === 'GET') {
+      const injected = this.failDb('transactions');
+      if (injected) return injected;
+      let rows = [...this.transactions];
+      for (const [key, value] of eqFilter(search)) rows = rows.filter((t) => String(t[key]) === value);
+      const order = search.get('order') || '';
+      if (order.startsWith('created_at.desc')) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      const limit = Number(search.get('limit') || 0);
+      if (limit > 0) rows = rows.slice(0, limit);
+      return jsonResponse(rows);
+    }
+
+    if (pathname === '/rest/v1/withdrawals' && method === 'GET') {
+      const injected = this.failDb('withdrawals');
+      if (injected) return injected;
+      let rows = [...this.withdrawals];
+      for (const [key, value] of eqFilter(search)) rows = rows.filter((w) => String(w[key]) === value);
+      const order = search.get('order') || '';
+      if (order.startsWith('created_at.desc')) rows.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      const limit = Number(search.get('limit') || 0);
+      if (limit > 0) rows = rows.slice(0, limit);
+      return jsonResponse(rows);
+    }
+
 
     if (pathname.startsWith('/rest/v1/rpc/')) {
       return this.handleRpc(pathname.slice('/rest/v1/rpc/'.length), body || {});
@@ -370,27 +442,19 @@ export class FakeSupabase {
       return jsonResponse([row], 201);
     }
 
-    if (pathname === '/rest/v1/withdrawals' && method === 'GET') {
-      let rows = [...this.withdrawals];
-      for (const [key, value] of eqFilter(search)) rows = rows.filter((w) => String(w[key]) === value);
-      return jsonResponse(rows);
-    }
-
-    if (pathname === '/rest/v1/transactions' && method === 'GET') {
-      let rows = [...this.transactions];
-      for (const [key, value] of eqFilter(search)) rows = rows.filter((t) => String(t[key]) === value);
-      return jsonResponse(rows);
-    }
-
     throw new Error(`FakeSupabase: unhandled ${method} ${pathname}${url.search}`);
   }
 
   async handleRpc(name, args) {
+    const injected = this.shouldFailRpc(name);
+    if (injected) return jsonResponse({ message: 'injected rpc failure' }, injected);
+
     if (name === 'tamnha_upsert_user') {
       let user = this.userByTelegramId(args.p_id);
       if (args.p_username && this.takenUsernames.has(args.p_username)) {
         return jsonResponse({ ok: false, code: 'username_conflict' });
       }
+      const isNew = !user;
       if (!user) {
         user = {
           id: randomUUID(),
@@ -401,6 +465,8 @@ export class FakeSupabase {
           language_code: args.p_lang || 'ar',
           photo_url: args.p_photo || null,
           balance_syp: 0,
+          diamonds: 0,
+          notify_friend_join: true,
           is_banned: false,
           status: 'active',
           created_at: new Date().toISOString(),
@@ -411,7 +477,28 @@ export class FakeSupabase {
         if (args.p_first) user.first_name = args.p_first;
         if (args.p_photo) user.photo_url = args.p_photo;
       }
-      return jsonResponse({ ok: true, user });
+      // 006: إحالة تُسجَّل مرة واحدة فقط عند إنشاء مستخدم جديد، وبلا إحالة ذاتية.
+      const referral = { recorded: false, referrer: null };
+      const ref = args.p_ref === null || args.p_ref === undefined || args.p_ref === '' ? null : Number(args.p_ref);
+      if (isNew && ref !== null && Number.isSafeInteger(ref) && ref > 0 && ref !== Number(args.p_id)) {
+        const referrer = this.userByTelegramId(ref);
+        if (referrer && referrer.id !== user.id && !this.referrals.some((r) => r.referred_id === user.id)) {
+          this.referrals.push({
+            id: randomUUID(),
+            referrer_id: referrer.id,
+            referred_id: user.id,
+            ref,
+            created_at: new Date().toISOString(),
+          });
+          referral.recorded = true;
+          referral.referrer = {
+            telegram_id: referrer.telegram_id,
+            first_name: referrer.first_name ?? null,
+            notify_friend_join: referrer.notify_friend_join === true,
+          };
+        }
+      }
+      return jsonResponse({ ok: true, user, referral });
     }
 
     if (name === 'tamnha_submit_task') {
@@ -495,6 +582,111 @@ export class FakeSupabase {
       return jsonResponse({ ok: true, duplicate: false });
     }
 
+    if (name === 'tamnha_create_diamond_deposit') {
+      const ref = typeof args.p_ref === 'string' ? args.p_ref.trim() : '';
+      if (!ref || ref.length < 3 || ref.length > 128) return jsonResponse({ ok: false, code: 'invalid_ref' });
+      const diamonds = Number(args.p_diamonds);
+      const stars = Number(args.p_stars);
+      if (!Number.isInteger(diamonds) || !Number.isInteger(stars) || diamonds <= 0 || stars <= 0) {
+        return jsonResponse({ ok: false, code: 'invalid_quantity' });
+      }
+      if (diamonds !== stars * 10) return jsonResponse({ ok: false, code: 'invalid_quantity' });
+      const user = this.users.get(args.p_user);
+      if (!user) return jsonResponse({ ok: false, code: 'user_not_found' });
+      if (user.is_banned || user.status === 'banned') return jsonResponse({ ok: false, code: 'banned' });
+      if (this.diamondDeposits.has(ref)) return jsonResponse({ ok: false, code: 'duplicate_ref' });
+      const dep = {
+        id: randomUUID(),
+        user_id: args.p_user,
+        ref,
+        diamonds,
+        stars,
+        status: 'pending',
+        invoice_link: null,
+        telegram_payment_charge_id: null,
+        paid_at: null,
+        created_at: new Date().toISOString(),
+      };
+      this.diamondDeposits.set(ref, dep);
+      return jsonResponse({ ok: true, deposit: dep });
+    }
+
+    if (name === 'tamnha_set_diamond_invoice') {
+      const dep = this.diamondDeposits.get(args.p_ref);
+      if (!dep) return jsonResponse({ ok: false, code: 'deposit_not_found' });
+      if (dep.status !== 'pending') return jsonResponse({ ok: false, code: 'deposit_not_pending' });
+      const link = typeof args.p_link === 'string' ? args.p_link.trim() : '';
+      if (!link || link.length > 1024) return jsonResponse({ ok: false, code: 'invalid_link' });
+      dep.invoice_link = link;
+      return jsonResponse({ ok: true });
+    }
+
+    if (name === 'tamnha_fail_diamond_deposit') {
+      const dep = this.diamondDeposits.get(args.p_ref);
+      if (!dep) return jsonResponse({ ok: false, code: 'deposit_not_found' });
+      if (dep.status === 'failed') return jsonResponse({ ok: true, duplicate: true });
+      if (dep.status !== 'pending') return jsonResponse({ ok: false, code: 'deposit_not_pending' });
+      dep.status = 'failed';
+      return jsonResponse({ ok: true, duplicate: false });
+    }
+
+    if (name === 'tamnha_check_diamond_deposit') {
+      if (args.p_currency !== 'XTR') return jsonResponse({ ok: false, code: 'invalid_currency' });
+      const dep = this.diamondDeposits.get(args.p_ref);
+      if (!dep) return jsonResponse({ ok: false, code: 'deposit_not_found' });
+      if (dep.status !== 'pending') return jsonResponse({ ok: false, code: 'deposit_not_pending' });
+      if (args.p_stars === null || args.p_stars === undefined || Number(args.p_stars) !== dep.stars) {
+        return jsonResponse({ ok: false, code: 'amount_mismatch' });
+      }
+      return jsonResponse({ ok: true, diamonds: dep.diamonds, stars: dep.stars });
+    }
+
+    if (name === 'tamnha_confirm_diamond_deposit') {
+      if (args.p_currency !== 'XTR') return jsonResponse({ ok: false, code: 'invalid_currency' });
+      const charge = typeof args.p_charge === 'string' ? args.p_charge.trim() : '';
+      if (!charge || charge.length > 256) return jsonResponse({ ok: false, code: 'invalid_charge' });
+      const dep = this.diamondDeposits.get(args.p_ref);
+      if (!dep) return jsonResponse({ ok: false, code: 'deposit_not_found' });
+      if (dep.status === 'paid') {
+        const owner = this.users.get(dep.user_id);
+        return jsonResponse({
+          ok: true,
+          duplicate: true,
+          diamonds: dep.diamonds,
+          balance_diamonds: owner ? owner.diamonds : 0,
+        });
+      }
+      if (dep.status !== 'pending') return jsonResponse({ ok: false, code: 'deposit_not_pending' });
+      if (args.p_stars === null || args.p_stars === undefined || Number(args.p_stars) !== dep.stars) {
+        return jsonResponse({ ok: false, code: 'amount_mismatch' });
+      }
+      if ([...this.diamondDeposits.values()].some((d) => d.id !== dep.id && d.telegram_payment_charge_id === charge)) {
+        return jsonResponse({ ok: false, code: 'charge_conflict' });
+      }
+      const user = this.users.get(dep.user_id);
+      if (!user) return jsonResponse({ ok: false, code: 'user_not_found' });
+      dep.status = 'paid';
+      dep.telegram_payment_charge_id = charge;
+      dep.paid_at = new Date().toISOString();
+      user.diamonds = Number(user.diamonds || 0) + dep.diamonds;
+      this.transactions.push({
+        id: randomUUID(),
+        user_id: dep.user_id,
+        kind: 'diamond_deposit',
+        amount_syp: 0,
+        amount_diamonds: dep.diamonds,
+        note: 'إيداع ماسات بالنجوم',
+        ref: dep.ref,
+        created_at: new Date().toISOString(),
+      });
+      return jsonResponse({
+        ok: true,
+        duplicate: false,
+        diamonds: dep.diamonds,
+        balance_diamonds: user.diamonds,
+      });
+    }
+
     if (name === 'tamnha_admin_stats') {
       const users = [...this.users.values()];
       return jsonResponse({
@@ -518,10 +710,46 @@ export class FakeSupabase {
   }
 }
 
+const TELEGRAM_API_PREFIX = 'https://api.telegram.org/bot';
+
+// شبكة وهمية لتيليجرام: لا تُسجّل التوكن أبدًا، فقط الميثود والـ payload.
+// db.telegramPlan[method] يحدد السلوك: 'throw' | { ok:false, status?, description? } | { ok:true, result } | دالة (payload) => ...
+function defaultTelegramResult(method, payload) {
+  if (method === 'createInvoiceLink') {
+    const seq = (payload && payload.payload) || 'invoice';
+    return { ok: true, result: `https://t.me/$fake_invoice_${String(seq).replace(/[^A-Za-z0-9_]/g, '_')}` };
+  }
+  return { ok: true, result: true };
+}
+
 export function installFakeNetwork(db) {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init = {}) => {
     const urlString = typeof input === 'string' ? input : input?.url;
+    if (urlString && urlString.startsWith(TELEGRAM_API_PREFIX)) {
+      const rest = urlString.slice(TELEGRAM_API_PREFIX.length);
+      const slash = rest.lastIndexOf('/');
+      const method = slash === -1 ? rest : rest.slice(slash + 1);
+      const payload = init.body ? JSON.parse(init.body) : null;
+      db.telegramCalls.push({ method, payload });
+      const plan = db.telegramPlan[method] !== undefined ? db.telegramPlan[method] : null;
+      let outcome;
+      if (typeof plan === 'function') outcome = await plan(payload);
+      else if (plan === 'throw' || plan === 'http500') outcome = plan;
+      else if (plan && typeof plan === 'object') outcome = plan;
+      else outcome = defaultTelegramResult(method, payload);
+      if (outcome === 'throw') throw new Error('simulated telegram network failure');
+      if (outcome === 'http500') {
+        return new Response(JSON.stringify({ ok: false, description: 'simulated telegram failure' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(outcome), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
     if (!urlString || !urlString.startsWith(TEST_ENV.SUPABASE_URL)) {
       throw new Error(`Unexpected external network call in test: ${urlString}`);
     }

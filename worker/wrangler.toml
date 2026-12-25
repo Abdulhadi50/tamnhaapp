@@ -6,8 +6,8 @@ workers_dev = true
 [vars]
 SUPABASE_URL = "https://cxahboyqpnchcomlbiwi.supabase.co"
 # يقبل أصل واحد أو أكثر مفصولة بفاصلة (مثال: "https://tamnha.pages.dev,https://abboud.github.io").
-# "*" مفتوح للجميع — يُضيَّق لأصل الواجهة الفعلي قبل النشر.
-ALLOWED_ORIGIN = "*"
+# أصل الواجهة المنشورة على GitHub Pages (المخطط + المضيف فقط، بلا مسار).
+ALLOWED_ORIGIN = "https://abdulhadi50.github.io"
 
 # حدود المعدل على الحواف (Wrangler 4.36+): لكل مستخدم/عنوان IP في كل موقع Cloudflare.
 # namespace_id يجب أن يكون رقمًا فريدًا ضمن حسابك — غيّره إذا تعارض مع Worker آخر.
