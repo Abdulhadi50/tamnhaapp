@@ -691,7 +691,10 @@ transition:transform .18s ease, border-color .2s ease, background .2s ease;
   transition:border-color .18s ease, background .18s ease;
 }
 .star-pack.selected{border-color:var(--ink); background:var(--surface-2)}
-.star-pack-name{font-size:13px; line-height:1.4; color:var(--ink)}
+.star-pack-name{display:inline-flex; align-items:center; gap:5px; font-size:13px; line-height:1.4; color:var(--ink)}
+.star-gem{width:13px; height:13px; flex:none; color:var(--ink)}
+.star-gem-lg{width:17px; height:17px}
+.star-rate{display:inline-flex; align-items:center; gap:6px}
 .star-pack-price{font-size:11px; line-height:1.5; color:var(--muted); display:flex; align-items:center; gap:4px}
 .star-pack-price .star-img-btn{width:14px; height:14px}
 .star-pack-check{
@@ -2738,6 +2741,14 @@ window.TAMNHA_ASSETS = {"star":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABD
     'إيداع الماسات بالنجوم': 'Deposit diamonds with Stars',
     'إيداع الماسات بنجوم تيليجرام': 'Deposit diamonds with Telegram Stars',
     'إيداع الماسات': 'Deposit diamonds',
+    'تمت إضافة ماساتك': 'Diamonds added',
+    'تم الإيداع': 'Deposit complete',
+    'الماسات المضافة': 'Diamonds added',
+    'النجوم المدفوعة': 'Stars paid',
+    'رصيدك بعد الإيداع': 'Balance after deposit',
+    'المرجع': 'Reference',
+    'أُكّد الدفع من تيليجرام وأُضيفت الماسات إلى رصيدك.': 'Telegram confirmed the payment and the diamonds were added to your balance.',
+    'إذا لم يظهر الرصيد الجديد فورًا فسيُحدَّث تلقائيًا خلال ثوانٍ بعد تأكيد الخادم.': 'If the new balance does not appear right away, it updates automatically within seconds once the server confirms.',
     'إيداع': 'Deposit',
     'سحب': 'Withdraw',
     '100 ماسة = 10 نجوم': '100 diamonds = 10 Stars',
@@ -4165,7 +4176,7 @@ window.TAMNHA_ASSETS = {"star":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABD
       var stars = diamondStars(d);
       var on = d === state.starPack;
       return '<button class="star-pack' + (on ? ' selected' : '') + '" type="button" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-action="select-star-pack" data-diamonds="' + d + '">' +
-        '<span class="star-pack-name">' + fmtNum(d) + ' ماسة</span>' +
+        '<span class="star-pack-name">' + icon('gem', 'star-gem') + '<span>' + fmtNum(d) + ' ماسة</span></span>' +
         '<span class="star-pack-price">' + starImg('star-img-btn') + '<span>' + fmtNum(stars) + ' نجوم</span></span>' +
         '<span class="star-pack-check" aria-hidden="true">' + icon('check') + '</span>' +
       '</button>';
@@ -4173,13 +4184,13 @@ window.TAMNHA_ASSETS = {"star":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABD
     var body =
       '<div class="star-hero">' +
         '<span class="star-hero-ico">' + starImg('star-img star-img-lg') + '</span>' +
-        '<span><div class="star-rate">100 ماسة = 10 نجوم</div><div class="star-rate-sub">10 ماسات لكل نجمة · الدفع عبر Telegram Stars</div></span>' +
+        '<span><div class="star-rate">' + icon('gem', 'star-gem star-gem-lg') + '<span>100 ماسة = 10 نجوم</span></div><div class="star-rate-sub">10 ماسات لكل نجمة · الدفع عبر Telegram Stars</div></span>' +
       '</div>' +
       '<div class="field"><span class="field-label" id="starPackLabel">اختر الباقة</span>' +
         '<div class="star-packs" role="radiogroup" aria-labelledby="starPackLabel">' + packsHtml + '</div>' +
       '</div>' +
       '<div class="star-summary">' +
-        '<div class="star-summary-row"><span>ستحصل على</span><b id="starSummaryDiamonds">' + fmtNum(state.starPack) + ' ماسة</b></div>' +
+        '<div class="star-summary-row"><span>ستحصل على</span><b id="starSummaryDiamonds">' + icon('gem', 'star-gem') + '<span>' + fmtNum(state.starPack) + ' ماسة</span></b></div>' +
         '<div class="star-summary-row"><span>التكلفة بالنجوم</span><b id="starSummaryStars">' + starImg('star-img-btn') + '<span>' + fmtNum(diamondStars(state.starPack)) + ' نجوم</span></b></div>' +
         '<div class="star-summary-row"><span>رصيدك الحالي</span><b id="starSummaryBalance">' + balText + '</b></div>' +
       '</div>' +
@@ -4201,7 +4212,7 @@ window.TAMNHA_ASSETS = {"star":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABD
       packs[i].setAttribute('aria-checked', on ? 'true' : 'false');
     }
     var dEl = $('starSummaryDiamonds');
-    if (dEl) dEl.textContent = fmtNum(d) + ' ماسة';
+    if (dEl) dEl.innerHTML = icon('gem', 'star-gem') + '<span>' + fmtNum(d) + ' ماسة</span>';
     var sEl = $('starSummaryStars');
     if (sEl) sEl.innerHTML = starImg('star-img-btn') + '<span>' + fmtNum(s) + ' نجوم</span>';
     var bEl = $('starSummaryBalance');
@@ -4265,10 +4276,7 @@ window.TAMNHA_ASSETS = {"star":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABD
           try {
             if (tg.HapticFeedback && typeof tg.HapticFeedback.notificationOccurred === 'function') tg.HapticFeedback.notificationOccurred('success');
           } catch (e) { /* تجاهل */ }
-          closeSheet();
-          toast('تم الدفع. ستُضاف ' + fmtNum(res.diamonds) + ' ماسة إلى رصيدك بعد تأكيد الخادم.');
-          refreshQuiet(['profile', 'transactions']);
-          setTimeout(function () { refreshQuiet(['profile', 'transactions']); }, 2500);
+          openStarSuccess(res);
         } else if (status === 'failed') {
           settled = true;
           showFormError('starError', 'فشلت عملية الدفع. لم تُضف أي ماسة. جرّب مرة أخرى.');
@@ -4282,6 +4290,109 @@ window.TAMNHA_ASSETS = {"star":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABD
     }
   }
 
+  // ==== نجاح إيداع الماسات: حركة TGS (Lottie) + بديل SVG متحرك ====
+  var _tgsPromise = null;
+  var _diaAnim = null;
+  function diamondFallbackSvg() {
+    return '<svg class="dia-fallback" viewBox="0 0 160 160" role="presentation" focusable="false" aria-hidden="true">' +
+      '<circle class="dia-ring" cx="80" cy="80" r="52" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="2"/>' +
+      '<circle class="dia-ring dia-ring-2" cx="80" cy="80" r="52" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="2"/>' +
+      '<path class="dia-star" d="M80 34l11.8 24 26.5 3.9-19.2 18.7 4.5 26.4L80 94.5 56.4 107l4.5-26.4L41.7 61.9 68.2 58z" fill="currentColor"/>' +
+      '<path class="dia-spark" d="M126 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="currentColor"/>' +
+      '<path class="dia-spark s2" d="M32 112l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z" fill="currentColor"/>' +
+      '<path class="dia-spark s3" d="M132 104l2 4.6 4.6 2-4.6 2-2 4.6-2-4.6-4.6-2 4.6-2z" fill="currentColor"/>' +
+    '</svg>';
+  }
+  function loadTgsData() {
+    if (_tgsPromise) return _tgsPromise;
+    _tgsPromise = (async function () {
+      var src = asset('tgs');
+      if (!src || !window.lottie || typeof DecompressionStream !== 'function' || typeof atob !== 'function') return null;
+      try {
+        var b64 = src.slice(src.indexOf(',') + 1);
+        var bin = atob(b64);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        var text = await new Response(stream).text();
+        var data = JSON.parse(text);
+        return data && typeof data === 'object' ? data : null;
+      } catch (e) { return null; }
+    })();
+    return _tgsPromise;
+  }
+  function destroyDiamondAnim() {
+    if (_diaAnim) { try { _diaAnim.destroy(); } catch (e) {} _diaAnim = null; }
+  }
+  async function mountDiamondAnim() {
+    destroyDiamondAnim();
+    var box = $('diamondAnim');
+    if (!box) return;
+    var reduce = false;
+    try { reduce = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+    if (reduce) return;
+    var data = await loadTgsData();
+    if (!data || !window.lottie) return;
+    var now = $('diamondAnim');
+    if (now !== box || !state.sheet || state.sheet.type !== 'star-deposit-success') return;
+    try {
+      _diaAnim = window.lottie.loadAnimation({
+        container: box,
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        animationData: JSON.parse(JSON.stringify(data)),
+        rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: true }
+      });
+      box.classList.add('is-lottie');
+    } catch (e) { _diaAnim = null; }
+  }
+  function starSuccessBalanceText() {
+    var p = state.profile;
+    if (p && p.diamonds !== null && p.diamonds !== undefined && isFinite(Number(p.diamonds))) return fmtNum(p.diamonds) + ' ماسة';
+    return '—';
+  }
+  function updateStarSuccessBalance() {
+    var el = $('starSuccessBalance');
+    if (el) el.textContent = starSuccessBalanceText();
+  }
+  async function pollStarCredit(want) {
+    for (var i = 0; i < 6; i++) {
+      if (!state.sheet || state.sheet.type !== 'star-deposit-success') return;
+      updateStarSuccessBalance();
+      var cur = state.profile ? Number(state.profile.diamonds) : NaN;
+      if (isFinite(cur) && cur >= want) break;
+      await new Promise(function (r) { setTimeout(r, 1200); });
+      try { await refreshQuiet(['profile']); } catch (e) {}
+    }
+    updateStarSuccessBalance();
+    if (state.sheet && state.sheet.type === 'star-deposit-success') refreshQuiet(['transactions']);
+  }
+  function openStarSuccess(res) {
+    var before = state.profile && isFinite(Number(state.profile.diamonds)) ? Number(state.profile.diamonds) : 0;
+    var want = before + Number(res.diamonds || 0);
+    openSheet('star-deposit-success', { diamonds: res.diamonds, stars: res.stars, reference: res.reference || '', want: want });
+    mountDiamondAnim();
+    pollStarCredit(want);
+  }
+  function starSuccessSheet(payload) {
+    var d = Number(payload.diamonds) || 0, s = Number(payload.stars) || 0;
+    var body =
+      '<div class="success-view diamond-success">' +
+        '<div class="diamond-anim" id="diamondAnim" aria-hidden="true">' + diamondFallbackSvg() + '</div>' +
+        '<h3>تمت إضافة ماساتك</h3>' +
+        '<p>أُكّد الدفع من تيليجرام وأُضيفت الماسات إلى رصيدك.</p>' +
+        '<div class="success-facts">' +
+          '<div class="success-fact"><span>الماسات المضافة</span><b>' + esc(fmtNum(d)) + ' ماسة</b></div>' +
+          '<div class="success-fact"><span>النجوم المدفوعة</span><b>' + esc(fmtNum(s)) + ' نجمة</b></div>' +
+          '<div class="success-fact"><span>رصيدك بعد الإيداع</span><b id="starSuccessBalance">' + esc(starSuccessBalanceText()) + '</b></div>' +
+          (payload.reference ? '<div class="success-fact"><span>المرجع</span><b style="font-size:11px;direction:ltr;unicode-bidi:plaintext">' + esc(payload.reference) + '</b></div>' : '') +
+        '</div>' +
+        '<p class="hint">إذا لم يظهر الرصيد الجديد فورًا فسيُحدَّث تلقائيًا خلال ثوانٍ بعد تأكيد الخادم.</p>' +
+      '</div>';
+    var foot = '<button class="btn primary block" type="button" data-action="close-sheet">' + icon('check') + '<span>تم</span></button>';
+    return sheetShell('تم الإيداع', 'إيداع الماسات بنجوم تيليجرام', body, foot);
+  }
   function renderSheet() {
     var sheet = $('sheet');
     if (!sheet) return;
@@ -4290,6 +4401,7 @@ window.TAMNHA_ASSETS = {"star":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABD
     var payload = state.sheet.payload || {};
     if (type === 'deposit') sheet.innerHTML = depositSheet();
     else if (type === 'diamond-deposit') { sheet.innerHTML = diamondDepositSheet(); renderStarSummary(); }
+    else if (type === 'star-deposit-success') { sheet.innerHTML = starSuccessSheet(payload); mountDiamondAnim(); }
     else if (type === 'withdraw') sheet.innerHTML = withdrawSheet();
     else if (type === 'deposit-success') sheet.innerHTML = depositSuccessSheet(payload);
     else if (type === 'withdraw-success') sheet.innerHTML = withdrawSuccessSheet(payload);
@@ -4437,6 +4549,7 @@ window.TAMNHA_ASSETS = {"star":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABD
     var phone = $('phone');
     var wasOpen = Boolean(state.sheet) || (layer && layer.classList.contains('open'));
     state.sheet = null;
+    destroyDiamondAnim();
     if (layer) { layer.classList.remove('open'); layer.setAttribute('aria-hidden', 'true'); }
     if (phone) phone.classList.remove('sheet-open');
     if (silent) {
