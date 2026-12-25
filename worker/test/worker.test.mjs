@@ -395,11 +395,20 @@ test('deposit validates amount and method, creates pending deposit for own user'
     const res = await worker.fetch(new Request('https://api.test/api/deposit', { method: 'POST', headers, body: JSON.stringify(body) }), env());
     assert.equal(res.status, 400);
   }
+  // شام كاش معطّل للإيداع (007): 400 method_disabled ولا يلمس Supabase.
+  for (const body of [{ amount_syp: '5000', method: 'sham_cash' }, { amount_syp: '5000' }, { amount_syp: '5000', method: ' Sham_Cash ' }]) {
+    const disabled = await worker.fetch(new Request('https://api.test/api/deposit', { method: 'POST', headers, body: JSON.stringify(body) }), env());
+    assert.equal(disabled.status, 400);
+    const disabledBody = await disabled.json();
+    assert.equal(disabledBody.ok, false);
+    assert.equal(disabledBody.error.code, 'method_disabled');
+  }
+  assert.equal(calls.some((c) => c.url.endsWith('/rest/v1/deposits')), false);
   const res = await worker.fetch(
     new Request('https://api.test/api/deposit', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ amount_syp: '5000', method: 'sham_cash', user_id: '44444444-4444-4444-8444-444444444444', status: 'confirmed' }),
+      body: JSON.stringify({ amount_syp: '5000', method: 'binance', user_id: '44444444-4444-4444-8444-444444444444', status: 'confirmed' }),
     }),
     env(),
   );
@@ -408,7 +417,7 @@ test('deposit validates amount and method, creates pending deposit for own user'
   assert.equal(inserted.body.user_id, USER_UUID);
   assert.equal(inserted.body.amount_syp, 5000);
   assert.equal(inserted.body.status, 'pending');
-  assert.equal(inserted.body.method, 'sham_cash');
+  assert.equal(inserted.body.method, 'binance');
 });
 
 test('webhook requires secret and confirms via RPC with exact amount', async () => {
@@ -780,4 +789,336 @@ test('POST /api/auth/telegram also sends referral notice once', async () => {
   const sends = calls.filter((c) => c.url.endsWith('/sendMessage'));
   assert.equal(sends.length, 1);
   assert.equal(sends[0].body.chat_id, 777000222);
+});
+
+// ---------- 007: TON top-up, admin protection, admin diamonds, three withdrawal methods ----------
+
+const TON_ADDR = 'UQD6aGy2f718h3kGsEAXNDwSS6-4dOgmfCOCoSZbpdHWVIur';
+const TON_B64 = (s) => Buffer.from(s, 'utf8').toString('base64');
+
+function tonEnv(overrides = {}) {
+  return env({ ADMIN_IDS: '1199298908', ...overrides });
+}
+
+function tonTx({ hash, lt = '100', utime, value = '100000000', text = 'TMAAAA1111', source = 'EQSourceWallet', dataType = 'msg.dataText' }) {
+  return {
+    '@type': 'ext.transaction',
+    utime,
+    transaction_id: { '@type': 'internal.transactionId', lt, hash },
+    in_msg: {
+      '@type': 'ext.message',
+      source,
+      value,
+      msg_data: dataType === 'msg.dataText' ? { '@type': 'msg.dataText', text: TON_B64(text) } : { '@type': dataType, data: 'x' },
+      message: text,
+    },
+  };
+}
+
+function tonMock({ txs = [], memo = 'TMAAAA1111', creditHandler, settings = [{ diamonds_per_ton: 150, min_ton: 0.01 }] } = {}) {
+  let runningBalance = 5;
+  return mockFetch(({ url, body }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile({ diamonds: 5 }) });
+    if (url.includes('/rest/v1/ton_settings')) return jsonResponse(settings);
+    if (url.endsWith('/rpc/tamnha_ton_intent')) return jsonResponse([{ memo }]);
+    if (url.endsWith('/rpc/tamnha_ton_credit')) {
+      if (creditHandler) return creditHandler(body);
+      runningBalance += body.p_diamonds;
+      return jsonResponse({ credited: true, balance: runningBalance });
+    }
+    if (url.startsWith('https://toncenter.com/api/v2/getTransactions')) return jsonResponse({ ok: true, result: txs });
+    return jsonResponse({ error: `unexpected ${url}` }, 500);
+  });
+}
+
+test('POST /api/ton/intent requires auth and returns address, memo, rate and minimum', async () => {
+  const calls = tonMock();
+  const anon = await worker.fetch(new Request('https://api.test/api/ton/intent', { method: 'POST' }), tonEnv());
+  assert.equal(anon.status, 401);
+  assert.equal(calls.length, 0);
+  const res = await worker.fetch(
+    new Request('https://api.test/api/ton/intent', { method: 'POST', headers: { Authorization: `tma ${validInitData()}` } }),
+    tonEnv(),
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.address, TON_ADDR);
+  assert.equal(body.memo, 'TMAAAA1111');
+  assert.equal(body.diamonds_per_ton, 150);
+  assert.equal(body.min_ton, 0.01);
+  const intentCall = calls.find((c) => c.url.endsWith('/rpc/tamnha_ton_intent'));
+  assert.equal(intentCall.body.p_telegram_id, 777000111);
+  // address قابل للتجاوز عبر env.TON_RECEIVE_ADDRESS
+  const custom = await worker.fetch(
+    new Request('https://api.test/api/ton/intent', { method: 'POST', headers: { Authorization: `tma ${validInitData()}` } }),
+    tonEnv({ TON_RECEIVE_ADDRESS: 'UQCustomAddr' }),
+  );
+  assert.equal((await custom.json()).address, 'UQCustomAddr');
+});
+
+test('POST /api/ton/check credits matching memo once, ignores others, and reports has_recent', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const txs = [
+    tonTx({ hash: 'hash-match-1', utime: now - 60, value: '100000000' }), // 0.1 TON = 15 ماسة
+    tonTx({ hash: 'hash-other-memo', utime: now - 60, text: 'TMOTHER999' }),
+    tonTx({ hash: 'hash-too-small', utime: now - 60, value: '5000000' }), // 0.005 TON < 0.01
+    tonTx({ hash: 'hash-no-source', utime: now - 60, source: '' }),
+    tonTx({ hash: 'hash-old', utime: now - 48 * 3600 }),
+    tonTx({ hash: 'hash-nontext', utime: now - 60, dataType: 'msg.dataRaw' }),
+    tonTx({ hash: 'hash-match-2', utime: now - 30, value: '1550000000' }), // 1.55 TON = 232 ماسة (floor)
+  ];
+  const calls = tonMock({ txs });
+  const res = await worker.fetch(
+    new Request('https://api.test/api/ton/check', { method: 'POST', headers: { Authorization: `tma ${validInitData()}` } }),
+    tonEnv(),
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.has_recent, true);
+  assert.deepEqual(body.credited, [
+    { tx_hash: 'hash-match-1', diamonds: 15, amount_ton: 0.1 },
+    { tx_hash: 'hash-match-2', diamonds: 232, amount_ton: 1.55 },
+  ]);
+  assert.equal(body.balance, 5 + 15 + 232);
+  const credits = calls.filter((c) => c.url.endsWith('/rpc/tamnha_ton_credit'));
+  assert.equal(credits.length, 2);
+  assert.deepEqual(credits[0].body, {
+    p_tx_hash: 'hash-match-1',
+    p_lt: 100,
+    p_utime: now - 60,
+    p_from_addr: 'EQSourceWallet',
+    p_amount_nano: '100000000',
+    p_memo: 'TMAAAA1111',
+    p_telegram_id: 777000111,
+    p_diamonds: 15,
+  });
+  const tonCall = calls.find((c) => c.url.startsWith('https://toncenter.com'));
+  assert.ok(tonCall.url.includes(`address=${TON_ADDR}`));
+});
+
+test('POST /api/ton/check does not double-credit and has_recent is false for old-only matches', async () => {
+  const now = Math.floor(Date.now() / 1000);
+  const txs = [tonTx({ hash: 'hash-dup', utime: now - 3600, value: '100000000' })];
+  const calls = tonMock({ txs, creditHandler: () => jsonResponse({ credited: false, balance: 20 }) });
+  const res = await worker.fetch(
+    new Request('https://api.test/api/ton/check', { method: 'POST', headers: { Authorization: `tma ${validInitData()}` } }),
+    tonEnv(),
+  );
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.deepEqual(body.credited, []);
+  assert.equal(body.balance, 20);
+  assert.equal(body.has_recent, false);
+  assert.equal(calls.filter((c) => c.url.endsWith('/rpc/tamnha_ton_credit')).length, 1);
+});
+
+test('POST /api/ton/check returns 502 ton_unreachable when toncenter fails, and skips TONCENTER_API_KEY header unless set', async () => {
+  mockFetch(({ url }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile() });
+    if (url.includes('/rest/v1/ton_settings')) return jsonResponse([{ diamonds_per_ton: 150, min_ton: 0.01 }]);
+    if (url.endsWith('/rpc/tamnha_ton_intent')) return jsonResponse([{ memo: 'TMAAAA1111' }]);
+    if (url.startsWith('https://toncenter.com')) return jsonResponse({ ok: false, error: 'rate limited' }, 429);
+    return jsonResponse({}, 500);
+  });
+  const res = await worker.fetch(
+    new Request('https://api.test/api/ton/check', { method: 'POST', headers: { Authorization: `tma ${validInitData()}` } }),
+    tonEnv(),
+  );
+  assert.equal(res.status, 502);
+  assert.equal((await res.json()).error.code, 'ton_unreachable');
+
+  const calls = tonMock({ txs: [] });
+  const okRes = await worker.fetch(
+    new Request('https://api.test/api/ton/check', { method: 'POST', headers: { Authorization: `tma ${validInitData()}` } }),
+    tonEnv({ TONCENTER_API_KEY: 'tc-key' }),
+  );
+  assert.equal(okRes.status, 200);
+  const tonCall = calls.find((c) => c.url.startsWith('https://toncenter.com'));
+  assert.equal(tonCall.init.headers['X-API-Key'], 'tc-key');
+});
+
+test('POST /api/ton/check blocks banned and restricted users before contacting toncenter', async () => {
+  const calls = mockFetch(({ url }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile({ is_banned: true, status: 'banned' }) });
+    return jsonResponse({}, 500);
+  });
+  const banned = await worker.fetch(
+    new Request('https://api.test/api/ton/check', { method: 'POST', headers: { Authorization: `tma ${validInitData()}` } }),
+    tonEnv(),
+  );
+  assert.equal(banned.status, 403);
+  assert.equal(calls.length, 1);
+  mockFetch(({ url }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile({ status: 'restricted' }) });
+    return jsonResponse({}, 500);
+  });
+  const restricted = await worker.fetch(
+    new Request('https://api.test/api/ton/intent', { method: 'POST', headers: { Authorization: `tma ${validInitData()}` } }),
+    tonEnv(),
+  );
+  assert.equal(restricted.status, 403);
+  assert.equal((await restricted.json()).error.code, 'restricted');
+});
+
+const ADMIN_UUID = '55555555-5555-4555-8555-555555555555';
+const ADMIN_ID = '66666666-6666-4666-8666-666666666666';
+function adminInit() {
+  return validInitData({ user: JSON.stringify({ id: 1199298908, first_name: 'أدمن', username: 'admin' }) });
+}
+function adminEnv(overrides = {}) {
+  return env({ ADMIN_IDS: '1199298908', ...overrides });
+}
+
+test('admin ban: admin account in ADMIN_IDS is refused with 403 admin_protected before RPC', async () => {
+  const calls = mockFetch(({ url }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile({ id: ADMIN_ID, telegram_id: 1199298908 }) });
+    if (url.includes('/rest/v1/users?id=eq.')) return jsonResponse([{ id: ADMIN_ID, telegram_id: 1199298908 }]);
+    return jsonResponse({ error: `unexpected ${url}` }, 500);
+  });
+  const headers = { Authorization: `tma ${adminInit()}`, 'Content-Type': 'application/json' };
+  const res = await worker.fetch(
+    new Request('https://api.test/api/admin/users/ban', { method: 'POST', headers, body: JSON.stringify({ user_id: ADMIN_ID, banned: true, reason: 'خطأ' }) }),
+    adminEnv(),
+  );
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).error.code, 'admin_protected');
+  assert.equal(calls.some((c) => c.url.endsWith('/rpc/tamnha_admin_set_ban')), false);
+  // unban (banned:false) مسموح ويمر للـRPC
+  const calls2 = mockFetch(({ url }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile({ id: ADMIN_ID, telegram_id: 1199298908 }) });
+    if (url.endsWith('/rpc/tamnha_admin_set_ban')) return jsonResponse({ ok: true, user: { id: ADMIN_ID, is_banned: false } });
+    return jsonResponse({ error: `unexpected ${url}` }, 500);
+  });
+  const unban = await worker.fetch(
+    new Request('https://api.test/api/admin/users/ban', { method: 'POST', headers, body: JSON.stringify({ user_id: ADMIN_ID, banned: false }) }),
+    adminEnv(),
+  );
+  assert.equal(unban.status, 200);
+  assert.equal(calls2.some((c) => c.url.endsWith('/rpc/tamnha_admin_set_ban')), true);
+});
+
+test('admin ban: DB-side admin_protected is surfaced as 403', async () => {
+  mockFetch(({ url }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile({ id: ADMIN_ID, telegram_id: 1199298908 }) });
+    if (url.includes('/rest/v1/users?id=eq.')) return jsonResponse([{ id: ADMIN_UUID, telegram_id: 999 }]);
+    if (url.endsWith('/rpc/tamnha_admin_set_ban')) return jsonResponse({ ok: false, code: 'admin_protected' });
+    return jsonResponse({ error: `unexpected ${url}` }, 500);
+  });
+  const headers = { Authorization: `tma ${adminInit()}`, 'Content-Type': 'application/json' };
+  const res = await worker.fetch(
+    new Request('https://api.test/api/admin/users/ban', { method: 'POST', headers, body: JSON.stringify({ user_id: ADMIN_UUID, banned: true }) }),
+    adminEnv(),
+  );
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).error.code, 'admin_protected');
+});
+
+test('admin balance: diamonds-only adjustment calls tamnha_admin_adjust_diamonds with integer delta', async () => {
+  const calls = mockFetch(({ url }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile({ id: ADMIN_ID, telegram_id: 1199298908 }) });
+    if (url.endsWith('/rpc/tamnha_admin_adjust_diamonds')) {
+      return jsonResponse({ ok: true, balance_diamonds: 75, transaction: { id: 't1', kind: 'admin_adjust', amount_syp: 0, amount_diamonds: 50 } });
+    }
+    return jsonResponse({ error: `unexpected ${url}` }, 500);
+  });
+  const headers = { Authorization: `tma ${adminInit()}`, 'Content-Type': 'application/json' };
+  const res = await worker.fetch(
+    new Request('https://api.test/api/admin/users/balance', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ user_id: ADMIN_UUID, delta_diamonds: 50, note: 'مكافأة' }),
+    }),
+    adminEnv(),
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.diamonds, 75);
+  assert.equal(body.balance_diamonds, 75);
+  assert.equal(calls.some((c) => c.url.endsWith('/rpc/tamnha_admin_adjust_balance')), false);
+  const call = calls.find((c) => c.url.endsWith('/rpc/tamnha_admin_adjust_diamonds'));
+  assert.deepEqual(call.body, { p_user: ADMIN_UUID, p_delta: 50, p_note: 'مكافأة' });
+});
+
+test('admin balance: syp + diamonds together call both RPCs; invalid diamonds rejected; insufficient diamonds is 409', async () => {
+  const calls = mockFetch(({ url }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile({ id: ADMIN_ID, telegram_id: 1199298908 }) });
+    if (url.endsWith('/rpc/tamnha_admin_adjust_balance')) return jsonResponse({ ok: true, balance_syp: 1500, transaction: { id: 't1' } });
+    if (url.endsWith('/rpc/tamnha_admin_adjust_diamonds')) return jsonResponse({ ok: true, balance_diamonds: 30, transaction: { id: 't2' } });
+    return jsonResponse({ error: `unexpected ${url}` }, 500);
+  });
+  const headers = { Authorization: `tma ${adminInit()}`, 'Content-Type': 'application/json' };
+  const res = await worker.fetch(
+    new Request('https://api.test/api/admin/users/balance', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ user_id: ADMIN_UUID, delta: '1000', delta_diamonds: '-20' }),
+    }),
+    adminEnv(),
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.balance_syp, 1500);
+  assert.equal(body.diamonds, 30);
+  assert.equal(calls.filter((c) => c.url.endsWith('/rpc/tamnha_admin_adjust_balance')).length, 1);
+  assert.equal(calls.filter((c) => c.url.endsWith('/rpc/tamnha_admin_adjust_diamonds')).length, 1);
+
+  for (const bad of [1.5, 'abc', true, '1e3']) {
+    const r = await worker.fetch(
+      new Request('https://api.test/api/admin/users/balance', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ user_id: ADMIN_UUID, delta: 100, delta_diamonds: bad }),
+      }),
+      adminEnv(),
+    );
+    assert.equal(r.status, 400, `delta_diamonds ${bad}`);
+  }
+  const none = await worker.fetch(
+    new Request('https://api.test/api/admin/users/balance', { method: 'POST', headers, body: JSON.stringify({ user_id: ADMIN_UUID }) }),
+    adminEnv(),
+  );
+  assert.equal(none.status, 400);
+  assert.equal((await none.json()).error.code, 'invalid_amount');
+
+  mockFetch(({ url }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile({ id: ADMIN_ID, telegram_id: 1199298908 }) });
+    if (url.endsWith('/rpc/tamnha_admin_adjust_diamonds')) return jsonResponse({ ok: false, code: 'insufficient_diamonds', balance_diamonds: 5 });
+    return jsonResponse({ error: `unexpected ${url}` }, 500);
+  });
+  const neg = await worker.fetch(
+    new Request('https://api.test/api/admin/users/balance', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ user_id: ADMIN_UUID, delta_diamonds: -100 }),
+    }),
+    adminEnv(),
+  );
+  assert.equal(neg.status, 409);
+  const negBody = await neg.json();
+  assert.equal(negBody.error.code, 'insufficient_diamonds');
+  assert.equal(negBody.error.balance_diamonds, 5);
+});
+
+test('withdraw-methods returns only active methods (شام كاش + بايننس نشطتين، ليرتك معطلة)', async () => {
+  mockFetch(({ url }) => {
+    if (url.endsWith('/rpc/tamnha_upsert_user')) return jsonResponse({ ok: true, user: profile() });
+    if (url.includes('/rest/v1/withdraw_methods?')) {
+      return jsonResponse([
+        { id: 'm1', name: 'شام كاش', icon: 'wallet', min_syp: '5000.00', active: true },
+        { id: 'm2', name: 'بايننس', icon: 'exchange', min_syp: '5000.00', active: true },
+      ]);
+    }
+    return jsonResponse({ error: `unexpected ${url}` }, 500);
+  });
+  const res = await worker.fetch(
+    new Request('https://api.test/api/withdraw-methods', { headers: { Authorization: `tma ${validInitData()}` } }),
+    env(),
+  );
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(body.items.map((m) => m.name), ['شام كاش', 'بايننس']);
+  assert.equal(body.items.some((m) => m.name === 'ليرتك'), false);
 });

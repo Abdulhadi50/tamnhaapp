@@ -24,14 +24,27 @@
     me: '/api/me',
     tasks: '/api/tasks',
     taskSubmit: '/api/tasks/submit',
-    deposit: '/api/deposit',
     diamondDeposit: '/api/deposit/diamonds',
+    tonIntent: '/api/ton/intent',
+    tonCheck: '/api/ton/check',
     withdraw: '/api/withdraw',
     transactions: '/api/transactions',
     withdrawals: '/api/withdrawals',
     settings: '/api/settings',
     // مسار طرق السحب النشطة (GET مع Authorization tma)
     withdrawMethods: '/api/withdraw-methods',
+    // الإحالة: GET/POST يرجع { code, link, invited_count, earnings, reward_amount }
+    referral: '/api/referral',
+    // القسائم: GET /api/vouchers → { vouchers:[...] }، الشراء POST /api/vouchers/buy { voucher_id }
+    vouchers: '/api/vouchers',
+    voucherBuy: '/api/vouchers/buy',
+    myVouchers: '/api/my-vouchers',
+    // استرداد كود: POST /api/redeem { code }
+    redeem: '/api/redeem',
+    // بحث المستخدمين (مصادق): GET /api/users/search?q=... → [{ telegram_id, username, first_name, photo_url }]
+    usersSearch: '/api/users/search',
+    // تحويل: POST /api/transfer { username | telegram_id, amount_syp } → { ok, to:{ name, username, photo_url }, amount_syp, balance }
+    transfer: '/api/transfer',
     // مسارات غير مثبتة بعد في الخلفية — تبقى null حتى يتفق عليها الفريق
     rewards: null,
     notifications: null
@@ -40,9 +53,18 @@
   var DIAMOND_PACKS = Object.freeze([
     { diamonds: 100, stars: 10 },
     { diamonds: 200, stars: 20 },
+    { diamonds: 300, stars: 30 },
     { diamonds: 500, stars: 50 },
-    { diamonds: 1000, stars: 100 }
+    { diamonds: 750, stars: 75 },
+    { diamonds: 1000, stars: 100 },
+    { diamonds: 2000, stars: 200 },
+    { diamonds: 5000, stars: 500 }
   ]);
+
+  // عنوان استلام TON المعتمد (يُستخدم إن لم يُرجعه الخادم مع الميمو).
+  var TON_ADDRESS = 'UQD6aGy2f718h3kGsEAXNDwSS6-4dOgmfCOCoSZbpdHWVIur';
+  var TON_DEFAULT_RATE = 150;
+  var TON_MIN = 0.01;
 
   var DEFAULT_CONFIG = {
     apiBase: '',
@@ -56,15 +78,15 @@
 
   var MESSAGES = {
     network: 'تعذّر الاتصال بالخدمة. تحقّق من الإنترنت وحاول مرة أخرى.',
-    bad_response: 'وصل رد غير متوقع من الخادم. حاول مرة أخرى.',
+    bad_response: 'وصل رد غير متوقع. حاول مرة أخرى.',
     unauthorized: 'افتح التطبيق من داخل تيليجرام لتأكيد حسابك.',
     missing_initdata: 'افتح التطبيق من داخل تيليجرام لتأكيد حسابك.',
     invalid_initdata: 'انتهت صلاحية الجلسة. أغلق التطبيق وافتحه من جديد.',
     banned: 'هذا الحساب موقوف.',
     restricted: 'الحساب تحت المراجعة، ما فيك تنفّذ عمليات حاليًا.',
-    db_error: 'تعذّر قراءة البيانات من الخادم. حاول بعد قليل.',
-    server_error: 'صار خطأ غير متوقع في الخادم. جرّب مرة أخرى.',
-    not_configured: 'الخدمة لم تكتمل تهيئتها بعد.',
+    db_error: 'تعذّر قراءة المعلومات. حاول بعد قليل.',
+    server_error: 'صار خطأ غير متوقع. جرّب مرة أخرى.',
+    not_configured: 'الخدمة غير متاحة حاليًا. حاول لاحقًا.',
     invalid_json: 'صيغة الطلب غير صحيحة.',
     invalid_task: 'معرّف المهمة غير صحيح.',
     task_not_found: 'هذه المهمة لم تعد متاحة.',
@@ -76,7 +98,7 @@
     below_minimum: 'المبلغ أقل من الحد الأدنى للسحب.',
     insufficient_balance: 'رصيدك غير كافٍ.',
     rate_limited: 'تم تجاوز عدد الطلبات المسموح به. انتظر قليلًا ثم حاول مرة أخرى.',
-    invalid_quantity: 'الكمية غير صحيحة. اختر 100 أو 200 أو 500 أو 1000 ماسة.',
+    invalid_quantity: 'الكمية غير صحيحة. اختر إحدى الباقات المتاحة.',
     invoice_failed: 'تعذّر إنشاء فاتورة النجوم. حاول مرة أخرى.',
     invalid_currency: 'عملة الدفع غير مدعومة.',
     amount_mismatch: 'عدد النجوم المدفوع لا يطابق الطلب.',
@@ -86,9 +108,40 @@
     payment_unavailable: 'الدفع بالنجوم متاح فقط من داخل تيليجرام.',
     payment_failed: 'فشلت عملية الدفع. لم تُضف أي ماسة.',
     payment_cancelled: 'أُلغيت عملية الدفع. لم تُضف أي ماسة.',
-    star_deposit_unavailable: 'إيداع الماسات بالنجوم غير متاح حاليًا: مسار الدفع بالنجوم غير مهيأ.',
-    preview: 'هذه معاينة تصميم فقط؛ الربط مع الخادم غير مفعّل.'
+    star_deposit_unavailable: 'إيداع الماسات بالنجوم غير متاح حاليًا.',
+    ton_unavailable: 'إيداع TON غير متاح حاليًا.',
+    vouchers_unavailable: 'القسائم غير متاحة حاليًا.',
+    voucher_unavailable: 'هذه القسيمة غير متاحة حاليًا.',
+    voucher_not_found: 'هذه القسيمة غير متاحة حاليًا.',
+    sold_out: 'نفدت هذه القسيمة حاليًا.',
+    out_of_stock: 'نفدت هذه القسيمة حاليًا.',
+    invalid_code: 'الكود غير صحيح.',
+    used_up: 'تم استخدام هذا الكود بالكامل.',
+    expired: 'انتهت صلاحية هذا الكود.',
+    already_used: 'استخدمت هذا الكود من قبل.',
+    insufficient: 'رصيدك غير كافٍ.',
+    not_found: 'المستخدم غير موجود.',
+    self: 'ما فيك تحوّل لنفسك.',
+    preview: 'هذا الخيار غير متاح حاليًا.'
   };
+
+  // تنظيف أي نص قادم من الخادم قبل عرضه في الواجهة (بدون أسماء خدمات أو مصطلحات تقنية).
+  function cleanServerText(value) {
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/الخادم/g, 'الخدمة')
+      .replace(/خادم/g, 'خدمة')
+      .replace(/قاعدة البيانات/g, 'الخدمة')
+      .replace(/قواعد البيانات/g, 'الخدمة')
+      .replace(/Cloudflare|Supabase|Worker|JSON/gi, '')
+      .replace(/وضع المعاينة/g, '')
+      .replace(/المعاينة/g, '')
+      .replace(/معاينة/g, '')
+      .replace(/تجريبية/g, '')
+      .replace(/تجريبي/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\s+([،.!؟])/g, '$1')
+      .trim();
+  }
 
   function BridgeError(code, message, extra) {
     this.name = 'BridgeError';
@@ -148,7 +201,13 @@
     try {
       if (typeof tg.ready === 'function') tg.ready();
       if (typeof tg.expand === 'function') tg.expand();
-      if (typeof tg.enableClosingConfirmation === 'function') tg.enableClosingConfirmation();
+      try {
+        if (typeof tg.requestFullscreen === 'function') {
+          var fs = tg.requestFullscreen();
+          if (fs && typeof fs.catch === 'function') fs.catch(function () {});
+        }
+      } catch (e) { /* نسخة قديمة لا تدعم ملء الشاشة */ }
+      if (typeof tg.disableClosingConfirmation === 'function') tg.disableClosingConfirmation();
       if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#ffffff');
       if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#ffffff');
       if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
@@ -213,7 +272,8 @@
       retryAfter = Number(retryAfter);
       if (isFinite(retryAfter) && retryAfter > 0) extra.retryAfter = retryAfter;
     }
-    return new BridgeError(code, err.message || MESSAGES[code], extra);
+    var msg = cleanServerText(err.message);
+    return new BridgeError(code, msg || MESSAGES[code] || cleanServerText('صار خطأ غير متوقع.'), extra);
   }
 
   async function parseResponse(res) {
@@ -342,6 +402,8 @@
       icon: str(t.icon) || iconForTask(t),
       status: status,
       proofRequired: Boolean(pick(t, 'proof_required', 'requires_proof', 'need_proof')),
+      imageUrl: str(pick(t, 'image_url', 'imageUrl', 'image')) || '',
+      isDaily: Boolean(pick(t, 'is_daily', 'isDaily')) || String(pick(t, 'kind', 'type', 'category')) === 'daily',
       submissionId: str(pick(t, 'submission_id', 'submissionId')) || null,
       note: str(pick(t, 'reject_reason', 'review_note', 'admin_note')) || '',
       createdAt: str(pick(t, 'created_at', 'createdAt')) || null
@@ -377,7 +439,12 @@
     if (kind === 'withdraw') return 'سحب';
     if (kind === 'task') return 'مكافأة مهمة';
     if (kind === 'reward') return 'استبدال جائزة';
-    return 'حركة';
+    if (kind === 'voucher_buy') return 'شراء قسيمة';
+    if (kind === 'voucher_redeem') return 'استرداد كود';
+    if (kind === 'transfer_in') return 'تحويل وارد';
+    if (kind === 'transfer_out') return 'تحويل صادر';
+    if (kind === 'ton_deposit') return 'إيداع ماسات عبر TON';
+    return '';
   }
 
   function normalizeTransaction(x) {
@@ -387,7 +454,7 @@
     return {
       id: str(pick(x, 'id', 'transaction_id')) || '',
       kind: kind,
-      title: note || kindLabel(kind),
+      title: note,
       amountSyp: num(pick(x, 'amount_syp', 'amountSyp', 'amount')),
       amountDiamonds: num(pick(x, 'amount_diamonds', 'amountDiamonds')),
       status: normalizeStatus(pick(x, 'status', 'state')),
@@ -422,9 +489,9 @@
       profile: {
         id: 'preview',
         telegramId: null,
-        firstName: 'زائر',
+        firstName: 'ضيف',
         lastName: '',
-        username: 'tamnha_preview',
+        username: 'tamnha_guest',
         photoUrl: '',
         balanceSyp: 125000,
         diamonds: 340,
@@ -435,22 +502,23 @@
         createdAt: daysAgo(54)
       },
       tasks: [
-        { id: 'demo-t1', title: 'مشاهدة إعلان قصير', description: 'شاهد إعلانًا مدته 15 ثانية حتى النهاية.', kind: 'video', url: '', rewardSyp: null, rewardDiamonds: 25, rewardGems: null, active: true, icon: 'video', status: 'available', proofRequired: false, submissionId: null, note: '', createdAt: daysAgo(1) },
-        { id: 'demo-t2', title: 'دعوة صديق', description: 'ادعُ صديقًا للانضمام إلى تمنّها واحصل على المكافأة عند أول نشاط له.', kind: 'invite', url: '', rewardSyp: null, rewardDiamonds: 150, rewardGems: null, active: true, icon: 'user-plus', status: 'available', proofRequired: false, submissionId: null, note: '', createdAt: daysAgo(2) },
-        { id: 'demo-t3', title: 'مشاركة التطبيق', description: 'شارك رابط التطبيق مع أصدقائك.', kind: 'share', url: 'https://t.me/tamnhaapp', rewardSyp: null, rewardDiamonds: 20, rewardGems: null, active: true, icon: 'share', status: 'available', proofRequired: false, submissionId: null, note: '', createdAt: daysAgo(2) },
-        { id: 'demo-t4', title: 'تسجيل الدخول اليومي', description: 'سجّل دخولك اليومي إلى التطبيق.', kind: 'daily', url: '', rewardSyp: null, rewardDiamonds: 10, rewardGems: null, active: true, icon: 'calendar-check', status: 'approved', proofRequired: false, submissionId: 'demo-s4', note: '', createdAt: daysAgo(3) },
-        { id: 'demo-t5', title: 'إكمال الملف الشخصي', description: 'أضف اسمك وصورتك الشخصية.', kind: 'profile', url: '', rewardSyp: null, rewardDiamonds: 15, rewardGems: null, active: true, icon: 'user', status: 'pending', proofRequired: true, submissionId: 'demo-s5', note: '', createdAt: daysAgo(4) },
-        { id: 'demo-t6', title: 'تجربة دعوة صديق', description: 'مهمة سابقة لم تُقبل بسبب عدم اكتمال الشرط.', kind: 'invite', url: '', rewardSyp: null, rewardDiamonds: 30, rewardGems: null, active: true, icon: 'user-plus', status: 'rejected', proofRequired: false, submissionId: 'demo-s6', note: 'لم يكتمل شرط الدعوة.', createdAt: daysAgo(6) }
+        { id: 'demo-t1', title: 'مشاهدة إعلان قصير', description: 'شاهد إعلانًا مدته 15 ثانية حتى النهاية.', kind: 'video', url: '', imageUrl: '', isDaily: false, rewardSyp: null, rewardDiamonds: 25, rewardGems: null, active: true, icon: 'video', status: 'available', proofRequired: false, submissionId: null, note: '', createdAt: daysAgo(1) },
+        { id: 'demo-t2', title: 'دعوة صديق', description: 'ادعُ صديقًا للانضمام إلى تمنّها واحصل على المكافأة عند أول نشاط له.', kind: 'invite', url: '', imageUrl: '', isDaily: false, rewardSyp: null, rewardDiamonds: 150, rewardGems: null, active: true, icon: 'user-plus', status: 'available', proofRequired: false, submissionId: null, note: '', createdAt: daysAgo(2) },
+        { id: 'demo-t3', title: 'مشاركة التطبيق', description: 'شارك رابط التطبيق مع أصدقائك.', kind: 'share', url: 'https://t.me/tamnhaapp', imageUrl: '', isDaily: false, rewardSyp: null, rewardDiamonds: 20, rewardGems: null, active: true, icon: 'share', status: 'available', proofRequired: false, submissionId: null, note: '', createdAt: daysAgo(2) },
+        { id: 'demo-t4', title: 'تسجيل الدخول اليومي', description: 'سجّل دخولك اليومي إلى التطبيق.', kind: 'daily', url: '', imageUrl: '', isDaily: true, rewardSyp: null, rewardDiamonds: 10, rewardGems: null, active: true, icon: 'calendar-check', status: 'approved', proofRequired: false, submissionId: 'demo-s4', note: '', createdAt: daysAgo(3) },
+        { id: 'demo-t5', title: 'إكمال الملف الشخصي', description: 'أضف اسمك وصورتك الشخصية.', kind: 'profile', url: '', imageUrl: '', isDaily: false, rewardSyp: null, rewardDiamonds: 15, rewardGems: null, active: true, icon: 'user', status: 'pending', proofRequired: true, submissionId: 'demo-s5', note: '', createdAt: daysAgo(4) },
+        { id: 'demo-t6', title: 'دعوة صديق سابقة', description: 'مهمة سابقة لم تُقبل بسبب عدم اكتمال الشرط.', kind: 'invite', url: '', imageUrl: '', isDaily: false, rewardSyp: null, rewardDiamonds: 30, rewardGems: null, active: true, icon: 'user-plus', status: 'rejected', proofRequired: false, submissionId: 'demo-s6', note: 'لم يكتمل شرط الدعوة.', createdAt: daysAgo(6) }
       ],
       rewards: [
         { id: 'demo-r1', title: 'بطاقة رصيد 5,000 ل.س', description: 'تُرسل إلى محفظتك بعد المراجعة.', cost: 120, icon: 'wallet', available: true },
         { id: 'demo-r2', title: 'شحن موبايل 5,000 ل.س', description: 'شحن لأي خط سوري.', cost: 150, icon: 'phone', available: true },
         { id: 'demo-r3', title: 'بطاقة رصيد 10,000 ل.س', description: 'قيمة أكبر بعدد ماسات أقل.', cost: 220, icon: 'gift', available: true },
-        { id: 'demo-r4', title: 'بطاقة رصيد 25,000 ل.س', description: 'جائزة تجريبية للعرض فقط.', cost: 500, icon: 'sparkles', available: true }
+        { id: 'demo-r4', title: 'بطاقة رصيد 25,000 ل.س', description: 'قيمة أكبر بعدد ماسات أقل.', cost: 500, icon: 'sparkles', available: true }
       ],
       withdrawMethods: [
-        { id: 'demo-m1', name: 'شام كاش', minSyp: 5000, note: 'الحد الأدنى 5,000 ل.س' },
-        { id: 'demo-m2', name: 'تحويل بنكي', minSyp: 10000, note: 'الحد الأدنى 10,000 ل.س' }
+        { id: 'demo-m1', name: 'شام كاش', minSyp: 5000, note: 'الحد الأدنى 5,000 ل.س', active: true },
+        { id: 'demo-m2', name: 'بايننس', minSyp: 10000, note: 'الحد الأدنى 10,000 ل.س', active: true },
+        { id: 'demo-m3', name: 'ليرتك', minSyp: 0, note: '', active: false }
       ],
       transactions: [
         { id: 'demo-x1', kind: 'task', title: 'مكافأة مهمة: تسجيل الدخول اليومي', amountSyp: null, amountDiamonds: 10, status: 'approved', createdAt: daysAgo(0), ref: null },
@@ -461,6 +529,24 @@
       ],
       withdrawals: [
         { id: 'demo-w1', amountSyp: 25000, status: 'pending', methodId: 'demo-m1', methodName: 'شام كاش', address: '•••• 0912', createdAt: daysAgo(1), processedAt: null, ref: 'WD-DEMO01' }
+      ],
+      referral: {
+        code: 'TAMNHA',
+        link: 'https://t.me/tamnhaapp_bot?startapp=TAMNHA',
+        invitedCount: 3,
+        earnings: 30,
+        earningsSyp: null,
+        rewardReferrerDiamonds: 20,
+        rewardReferredDiamonds: 10,
+        available: true
+      },
+      vouchers: [
+        { id: 'demo-v1', titleAr: 'بطاقة رصيد 10,000 ل.س', titleEn: '10,000 SYP balance card', imageUrl: '', amountSyp: 10000, priceSyp: 9000, availableCount: 12 },
+        { id: 'demo-v2', titleAr: 'بطاقة رصيد 25,000 ل.س', titleEn: '25,000 SYP balance card', imageUrl: '', amountSyp: 25000, priceSyp: 22000, availableCount: 6 },
+        { id: 'demo-v3', titleAr: 'شحن موبايل 5,000 ل.س', titleEn: '5,000 SYP mobile top-up', imageUrl: '', amountSyp: 5000, priceSyp: 4500, availableCount: 0 }
+      ],
+      myVouchers: [
+        { id: 'demo-mv1', code: 'TAMNHA-DEMO-4821', titleAr: 'بطاقة رصيد 10,000 ل.س', titleEn: '10,000 SYP balance card', imageUrl: '', amountSyp: 10000, priceSyp: 9000, purchasedAt: daysAgo(1), status: 'active' }
       ],
       notifications: [
         { id: 'demo-n1', title: 'طلب سحب قيد المراجعة', body: 'طلب سحب 25,000 ل.س عن طريق شام كاش قيد المراجعة.', time: daysAgo(1), icon: 'clock', unread: true },
@@ -497,12 +583,151 @@
   }
   async function loadWithdrawMethods() {
     if (Array.isArray(config.withdrawMethods)) {
-      return config.withdrawMethods.map(normalizeMethod).filter(function (m) { return m.active !== false; });
+      return config.withdrawMethods.map(normalizeMethod);
     }
     if (!config.endpoints.withdrawMethods) return null;
     var data = await request(config.endpoints.withdrawMethods);
     var list = data.methods || data.items || (Array.isArray(data) ? data : []);
-    return (Array.isArray(list) ? list : []).map(normalizeMethod).filter(function (m) { return m.active !== false; });
+    return (Array.isArray(list) ? list : []).map(normalizeMethod);
+  }
+  function normalizeReferral(data) {
+    data = data || {};
+    var code = str(pick(data, 'code', 'referral_code', 'ref_code'));
+    var link = str(pick(data, 'link', 'referral_link', 'share_link'));
+    if (!link && code) link = 'https://t.me/tamnhaapp_bot?startapp=' + encodeURIComponent(code);
+    // الأرباح بالماسات: earnings_diamonds، وإن لم يوجد نعتبر earnings نفسها ماسات (عقد /api/referral).
+    var earningsDiamonds = num(pick(data, 'earnings_diamonds', 'earningsDiamonds', 'earnings', 'total_earnings', 'earned'));
+    var earningsSyp = num(pick(data, 'earnings_syp', 'earningsSyp'));
+    var rewardReferrer = num(pick(data, 'reward_referrer_diamonds', 'rewardReferrerDiamonds', 'referrer_reward_diamonds', 'reward_amount', 'rewardAmount', 'reward'));
+    var rewardReferred = num(pick(data, 'reward_referred_diamonds', 'rewardReferredDiamonds', 'referred_reward_diamonds'));
+    return {
+      code: code,
+      link: link,
+      invitedCount: num(pick(data, 'invited_count', 'invitedCount', 'invites')) || 0,
+      earnings: earningsDiamonds || 0,
+      earningsDiamonds: earningsDiamonds || 0,
+      earningsSyp: earningsSyp,
+      rewardReferrerDiamonds: rewardReferrer || 0,
+      rewardReferredDiamonds: rewardReferred || 0,
+      available: true
+    };
+  }
+  function isReferralAvailable() {
+    return Boolean(config.endpoints && config.endpoints.referral);
+  }
+  async function loadReferral() {
+    if (!isReferralAvailable()) return null;
+    var data = await request(config.endpoints.referral);
+    return normalizeReferral(data.referral || data);
+  }
+  async function createReferral() {
+    if (isPreview) throw new BridgeError('preview', MESSAGES.preview);
+    if (!isReferralAvailable()) throw new BridgeError('not_configured', 'الإحالة غير متاحة حاليًا.');
+    var data = await request(config.endpoints.referral, { method: 'POST', body: {} });
+    return normalizeReferral(data.referral || data);
+  }
+  /* ---------------- القسائم والاسترداد والتحويل ---------------- */
+  function normalizeVoucher(v) {
+    v = v || {};
+    return {
+      id: str(pick(v, 'id', 'voucher_id')) || '',
+      titleAr: str(pick(v, 'title_ar', 'titleAr', 'title')) || 'قسيمة',
+      titleEn: str(pick(v, 'title_en', 'titleEn')) || '',
+      imageUrl: str(pick(v, 'image_url', 'imageUrl', 'image')) || '',
+      amountSyp: num(pick(v, 'amount_syp', 'amountSyp', 'amount')) || 0,
+      priceSyp: num(pick(v, 'price_syp', 'priceSyp', 'price')) || 0,
+      availableCount: num(pick(v, 'available_count', 'availableCount', 'stock')) || 0,
+      active: v.active !== false
+    };
+  }
+  function normalizeMyVoucher(v) {
+    v = v || {};
+    var inner = v.voucher || {};
+    return {
+      id: str(pick(v, 'id', 'voucher_id', 'purchase_id')) || '',
+      code: str(pick(v, 'code', 'voucher_code')) || str(inner.code) || '',
+      titleAr: str(pick(v, 'title_ar', 'titleAr')) || str(pick(inner, 'title_ar', 'title')) || 'قسيمة',
+      titleEn: str(pick(v, 'title_en', 'titleEn')) || str(pick(inner, 'title_en')) || '',
+      imageUrl: str(pick(v, 'image_url', 'imageUrl')) || str(pick(inner, 'image_url', 'image')) || '',
+      amountSyp: num(pick(v, 'amount_syp', 'amountSyp')) || num(pick(inner, 'amount_syp', 'amount')) || 0,
+      priceSyp: num(pick(v, 'price_syp', 'priceSyp')) || num(pick(inner, 'price_syp', 'price')) || 0,
+      purchasedAt: str(pick(v, 'created_at', 'purchased_at', 'createdAt')) || null,
+      status: str(pick(v, 'status', 'state')) || 'active'
+    };
+  }
+  function isVouchersAvailable() {
+    return Boolean(config.endpoints && config.endpoints.vouchers);
+  }
+  async function loadVouchers() {
+    if (!isVouchersAvailable()) return null;
+    var data = await request(config.endpoints.vouchers);
+    var list = data.vouchers || data.items || (Array.isArray(data) ? data : []);
+    return (Array.isArray(list) ? list : []).map(normalizeVoucher);
+  }
+  async function loadMyVouchers() {
+    if (!config.endpoints || !config.endpoints.myVouchers) return null;
+    var data = await request(config.endpoints.myVouchers);
+    var list = data.vouchers || data.items || data.my_vouchers || (Array.isArray(data) ? data : []);
+    return (Array.isArray(list) ? list : []).map(normalizeMyVoucher);
+  }
+  async function buyVoucher(voucherId) {
+    if (isPreview) throw new BridgeError('preview', MESSAGES.preview);
+    if (!config.endpoints || !config.endpoints.voucherBuy) throw new BridgeError('not_configured', MESSAGES.vouchers_unavailable);
+    var data = await request(config.endpoints.voucherBuy, { method: 'POST', body: { voucher_id: voucherId } });
+    return {
+      code: str(pick(data, 'code', 'voucher_code')) || '',
+      voucher: normalizeVoucher(data.voucher || {}),
+      balance: num(pick(data, 'balance', 'balance_syp')) || 0,
+      diamonds: num(pick(data, 'diamonds')) || 0
+    };
+  }
+  async function redeemCode(code) {
+    if (isPreview) throw new BridgeError('preview', MESSAGES.preview);
+    if (!config.endpoints || !config.endpoints.redeem) throw new BridgeError('not_configured', 'استرداد الكود غير متاح حاليًا.');
+    var data = await request(config.endpoints.redeem, { method: 'POST', body: { code: String(code || '').trim() } });
+    return {
+      amountSyp: num(pick(data, 'amount_syp', 'amountSyp', 'amount')) || 0,
+      balance: num(pick(data, 'balance', 'balance_syp')) || 0
+    };
+  }
+  function normalizeTransferUser(u) {
+    u = u || {};
+    var name = str(pick(u, 'name', 'first_name', 'firstName')) || '';
+    var username = str(pick(u, 'username')).replace(/^@/, '');
+    return {
+      telegramId: str(pick(u, 'telegram_id', 'telegramId', 'id')) || '',
+      username: username,
+      name: name || username || 'مستخدم',
+      photoUrl: str(pick(u, 'photo_url', 'photoUrl', 'avatar_url')) || ''
+    };
+  }
+  function isUsersSearchAvailable() {
+    return Boolean(config.endpoints && config.endpoints.usersSearch);
+  }
+  async function searchUsers(queryText) {
+    var q = String(queryText || '').trim();
+    if (!q) return [];
+    if (isPreview) return [];
+    if (!isUsersSearchAvailable()) throw new BridgeError('not_configured', 'البحث عن المستخدمين غير متاح حاليًا.');
+    var data = await request(config.endpoints.usersSearch + '?q=' + encodeURIComponent(q));
+    var list = Array.isArray(data) ? data : (data.users || data.items || []);
+    return (Array.isArray(list) ? list : []).map(normalizeTransferUser);
+  }
+  async function transferAmount(payload) {
+    if (isPreview) throw new BridgeError('preview', MESSAGES.preview);
+    if (!config.endpoints || !config.endpoints.transfer) throw new BridgeError('not_configured', 'التحويل غير متاح حاليًا.');
+    var body = { amount_syp: payload.amountSyp };
+    if (payload.telegramId) body.telegram_id = payload.telegramId;
+    else body.username = String(payload.username || '').replace(/^@/, '');
+    var data = await request(config.endpoints.transfer, { method: 'POST', body: body });
+    var to = normalizeTransferUser(data.to || { name: pick(data, 'to_name', 'toName', 'name'), username: payload.username || '', photo_url: data.photo_url });
+    return {
+      ok: true,
+      to: to,
+      toName: to.name,
+      amountSyp: num(pick(data, 'amount_syp', 'amountSyp')) || payload.amountSyp,
+      balance: num(pick(data, 'balance', 'balance_syp')) || 0
+    };
   }
   async function loadNotifications() {
     if (!config.endpoints.notifications) return null;
@@ -532,6 +757,9 @@
     var optional = {
       rewards: loadRewards(),
       withdrawMethods: loadWithdrawMethods(),
+      referral: loadReferral(),
+      vouchers: loadVouchers(),
+      myVouchers: loadMyVouchers(),
       notifications: loadNotifications()
     };
     Object.keys(optional).forEach(function (k) { jobs[k] = optional[k]; });
@@ -558,20 +786,6 @@
     };
   }
 
-  async function createDeposit(amountSyp, method) {
-    if (isPreview) throw new BridgeError('preview', MESSAGES.preview);
-    var data = await request(config.endpoints.deposit, {
-      method: 'POST',
-      body: { amount_syp: amountSyp, method: method || 'sham_cash' }
-    });
-    var dep = data.deposit || {};
-    return {
-      reference: data.reference || dep.ref || null,
-      deposit: dep,
-      status: normalizeStatus(dep.status) === 'available' ? 'pending' : normalizeStatus(dep.status)
-    };
-  }
-
   async function createWithdraw(amountSyp, methodId, address) {
     if (isPreview) throw new BridgeError('preview', MESSAGES.preview);
     var data = await request(config.endpoints.withdraw, {
@@ -595,7 +809,7 @@
   }
   async function setSettings(settings) {
     if (isPreview) throw new BridgeError('preview', MESSAGES.preview);
-    if (!isSettingsAvailable()) throw new BridgeError('settings_unavailable', 'إعدادات الحساب غير متاحة حاليًا: مسار الإعدادات غير مهيأ على الخادم.');
+    if (!isSettingsAvailable()) throw new BridgeError('settings_unavailable', 'إعدادات الحساب غير متاحة حاليًا.');
     var payload = {};
     if (settings && settings.notify_friend_join !== undefined) payload.notify_friend_join = Boolean(settings.notify_friend_join);
     var data = await request(config.endpoints.settings, { method: 'POST', body: payload });
@@ -634,6 +848,68 @@
     };
   }
 
+  /* ---------------- إيداع TON ---------------- */
+  function isTonAvailable() {
+    return Boolean(config.endpoints && config.endpoints.tonIntent && config.endpoints.tonCheck);
+  }
+
+  function tonMissingError(err) {
+    var info = toErrorInfo(err);
+    if (info.status === 404 || info.status === 405 || info.status === 501 ||
+        info.code === 'not_found' || info.code === 'not_configured' ||
+        info.code === 'ton_unavailable' || info.code === 'http_404' || info.code === 'http_405') {
+      return new BridgeError('ton_unavailable', MESSAGES.ton_unavailable, { status: info.status || 404 });
+    }
+    return err;
+  }
+
+  async function createTonIntent() {
+    if (isPreview || !isTonAvailable()) throw new BridgeError('ton_unavailable', MESSAGES.ton_unavailable);
+    var data;
+    try {
+      data = await request(config.endpoints.tonIntent, { method: 'POST', body: {} });
+    } catch (e) {
+      throw tonMissingError(e);
+    }
+    var memo = str(pick(data, 'memo', 'memo_id', 'comment', 'memoId'));
+    if (!memo) throw new BridgeError('ton_unavailable', MESSAGES.ton_unavailable);
+    var address = str(pick(data, 'address', 'ton_address', 'wallet')) || TON_ADDRESS;
+    var rate = num(pick(data, 'diamonds_per_ton', 'diamondsPerTon', 'rate'));
+    var minTon = num(pick(data, 'min_ton', 'minTon', 'minimum'));
+    return {
+      address: address,
+      memo: memo,
+      diamondsPerTon: rate && rate > 0 ? rate : TON_DEFAULT_RATE,
+      minTon: minTon && minTon > 0 ? minTon : TON_MIN
+    };
+  }
+
+  async function checkTonDeposit() {
+    if (isPreview || !isTonAvailable()) throw new BridgeError('ton_unavailable', MESSAGES.ton_unavailable);
+    var data;
+    try {
+      data = await request(config.endpoints.tonCheck, { method: 'POST', body: {} });
+    } catch (e) {
+      throw tonMissingError(e);
+    }
+    var raw = Array.isArray(data.credited) ? data.credited : (data.credited ? [data.credited] : []);
+    var items = [];
+    var total = 0;
+    raw.forEach(function (it) {
+      var d = typeof it === 'number' ? it : num(pick(it, 'diamonds', 'amount_diamonds', 'amount'));
+      if (d && d > 0) {
+        total += d;
+        items.push({ diamonds: d, reference: it && typeof it === 'object' ? (str(pick(it, 'reference', 'ref', 'tx_hash')) || null) : null });
+      }
+    });
+    return {
+      creditedDiamonds: total,
+      credited: items,
+      balance: num(pick(data, 'balance', 'diamonds', 'diamond_balance')),
+      hasRecent: Boolean(data.has_recent || data.hasRecent)
+    };
+  }
+
   window.TamnhaBridge = {
     isPreview: isPreview,
     config: config,
@@ -653,14 +929,27 @@
     loadRewards: loadRewards,
     loadWithdrawMethods: loadWithdrawMethods,
     loadNotifications: loadNotifications,
+    isReferralAvailable: isReferralAvailable,
+    loadReferral: loadReferral,
+    createReferral: createReferral,
+    isVouchersAvailable: isVouchersAvailable,
+    loadVouchers: loadVouchers,
+    loadMyVouchers: loadMyVouchers,
+    buyVoucher: buyVoucher,
+    redeemCode: redeemCode,
+    searchUsers: searchUsers,
+    isUsersSearchAvailable: isUsersSearchAvailable,
+    transferAmount: transferAmount,
     refreshProfileOnly: refreshProfileOnly,
     isSettingsAvailable: isSettingsAvailable,
     setSettings: setSettings,
     submitTask: submitTask,
-    createDeposit: createDeposit,
     diamondPacks: diamondPacks,
     isDiamondDepositAvailable: isDiamondDepositAvailable,
     createDiamondDeposit: createDiamondDeposit,
+    isTonAvailable: isTonAvailable,
+    createTonIntent: createTonIntent,
+    checkTonDeposit: checkTonDeposit,
     createWithdraw: createWithdraw,
     BridgeError: BridgeError,
     toErrorInfo: toErrorInfo,

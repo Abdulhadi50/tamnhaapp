@@ -308,7 +308,7 @@ test('Security: amount boundaries are enforced for withdraw and deposit', async 
   const stringAmount = await callWorker('/api/deposit', {
     method: 'POST',
     initData: initDataFor('a'),
-    body: { amount_syp: ' 1500.5 ' },
+    body: { amount_syp: ' 1500.5 ', method: 'binance' },
   });
   assert.equal(stringAmount.status, 201);
   assert.equal(stringAmount.json.deposit.amount_syp, 1500.5);
@@ -335,7 +335,7 @@ test('Security: client-supplied user ids in bodies are ignored and cannot redire
   const dep = await callWorker('/api/deposit', {
     method: 'POST',
     initData: initDataFor('a'),
-    body: { amount_syp: 1000, user_id: FIXTURES.userB },
+    body: { amount_syp: 1000, method: 'binance', user_id: FIXTURES.userB },
   });
   assert.equal(dep.status, 201);
   assert.equal(dep.json.deposit.user_id, FIXTURES.userA);

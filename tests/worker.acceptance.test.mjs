@@ -298,15 +298,26 @@ test('Acceptance: deposit is pending-only, rejects invalid amounts, and never cr
     assert.equal(res.json.error.code, 'invalid_amount');
   }
 
+  // شام كاش معطّل للإيداع (007): 400 method_disabled وبلا أي نداء Supabase.
+  const inserts = () => db.calls.filter((c) => c.path === '/rest/v1/deposits' && c.method === 'POST').length;
+  const insertsBefore = inserts();
+  for (const body of [{ amount_syp: 2500.75, method: 'sham_cash' }, { amount_syp: 2500.75 }, { amount_syp: 100, method: ' Sham_Cash ' }]) {
+    const disabled = await callWorker('/api/deposit', { method: 'POST', initData: initDataFor('a'), body });
+    assert.equal(disabled.status, 400, JSON.stringify(body));
+    assert.equal(disabled.json.error.code, 'method_disabled');
+    assert.equal(disabled.json.ok, false);
+  }
+  assert.equal(inserts(), insertsBefore, 'no deposit insert for disabled method');
   const res = await callWorker('/api/deposit', {
     method: 'POST',
     initData: initDataFor('a'),
-    body: { amount_syp: '2500.75', method: 'sham_cash' },
+    body: { amount_syp: '2500.75', method: 'binance' },
   });
   assert.equal(res.status, 201);
   assert.equal(res.json.deposit.status, 'pending');
   assert.equal(res.json.deposit.user_id, FIXTURES.userA);
   assert.equal(res.json.deposit.amount_syp, 2500.75);
+  assert.equal(res.json.deposit.method, 'binance');
   assert.match(res.json.reference, /^DEP-[0-9A-F]{16}$/);
   assert.equal(db.users.get(FIXTURES.userA).balance_syp, 50000, 'pending deposit must not credit balance');
 });

@@ -53,3 +53,19 @@
 - Bot tamnha-bot: https://tamnha-bot.starlimitedcom.workers.dev، webhook https://tamnha-bot.starlimitedcom.workers.dev/telegram/webhook، menu button web_app → https://abdulhadi50.github.io/tamnhaapp/.
 - أُرسل رابط الفتح للعبود 22:47.
 - متبقٍّ محتمل: اختبار المستخدم الحي من داخل تيليجرام؛ تحديث docs/index.html بعد أي تعديل ui/ جديد (cp ui/index.html docs/index.html ثم commit+push)؛ اختبار ويب هوك دفع نجوم تجريبي.
+
+## طلب المستخدم 23:08 (25/12)
+- أُزيل حظر الأدمن 1199298908 (is_banned=false, status=active) — تم.
+- إزالة قسم «إدارة البيانات» بالكامل من حسابي + أي ذكر لخوادم/قواعد/Cloudflare/Supabase/Worker/JSON بالواجهة. حذف الحساب: طلب من الدعم فقط (لاحقًا).
+- فتح البوت = شاشة كاملة (requestFullscreen) + تباعد بين العنوان وصورة الملف الشخصي والإشعارات وأزرار تيليجرام + تباعد بين البطاقات بكل الصفحات.
+- الإيداع والسحب داخل صفحة (مش شيت)، بطاقة الرصيد تعرض الرصيد والماسات فقط بدون أزرار.
+- إيداع: باقات أكثر + إيداع TON بعنوان وميمو + تحقق تلقائي (مثل الجوائز)، إزالة شام كاش من الإيداع.
+  - عنوان TON من Worker الجوائز: UQD6aGy2f718h3kGsEAXNDwSS6-4dOgmfCOCoSZbpdHWVIur ، السعر 150 ماسة لكل TON، الحد الأدنى 0.01 TON (ton_settings: diamonds_per_ton=150).
+- سحب: شام كاش + بايننس + ليرتك (ليرتك مقفلة مؤقتًا).
+- خلفية الأزرار السفلية ضبابية أقل.
+- إخفاء الرصيد يخفي كل الأرقام بالتطبيق بشكل مموّه ضبابي (blur) عبر Telegram إذا توفر.
+- إزالة تأكيد الخروج (enableClosingConfirmation → disableClosingConfirmation).
+- إزالة عنوان الصفحة «تمنّها» (الشريط العلوي).
+- لوحة الإدارة: تعديل الرصيد يشمل الماسات وكل ما يخص المستخدم + منع حظر حساب الأدمن.
+- أيقونة نجاح الإيداع الجديدة: /home/ubuntu/upload/DKYnqKxbZaerbPs6PaKjXz/HalloDuck-090-tgs-by-StickerEmojiRobot.zip → /tmp/duckzip/HalloDuck-090-by-StickerEmojiRobot.tgs (19379 بايت) — بدل success.tgs الحالي.
+- طرق السحب الحالية: شام كاش فقط (active). app_settings: app={currency:SYP,diamonds_per_syp:0}.

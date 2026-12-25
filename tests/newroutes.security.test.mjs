@@ -228,7 +228,7 @@ test('Referral: first login via an invite records the referral and notifies the 
   const sent = db.telegramCalls.filter((c) => c.method === 'sendMessage');
   assert.equal(sent.length, 1, 'exactly one notification');
   assert.equal(sent[0].payload.chat_id, TG_IDS.userA);
-  assert.match(sent[0].payload.text, /^مستخدم أ، انضم صديق جديد إلى تمنّها عبر رابط دعوتك\.$/);
+  assert.equal(sent[0].payload.text, 'مستخدم أ، دخل صديق جديد عبر رابطك: +20 ماسة.');
 
   // لا يُسرَّب توكن البوت في أي استدعاء مسجَّل
   assert.equal(JSON.stringify(db.telegramCalls).includes(TEST_ENV.TELEGRAM_BOT_TOKEN), false);
@@ -251,7 +251,7 @@ test('Referral: /api/auth/telegram records the referral and notifies the referre
   const sent = db.telegramCalls.filter((c) => c.method === 'sendMessage');
   assert.equal(sent.length, 1);
   assert.equal(sent[0].payload.chat_id, TG_IDS.userB);
-  assert.match(sent[0].payload.text, /^مستخدم ب، انضم صديق جديد إلى تمنّها عبر رابط دعوتك\.$/);
+  assert.equal(sent[0].payload.text, 'مستخدم ب، دخل صديق جديد عبر رابطك: +20 ماسة.');
 });
 
 test('Referral: no notification when the referrer disabled notify_friend_join, but the referral is still recorded', async () => {
@@ -343,7 +343,7 @@ test('Referral: notification omits the name prefix when the referrer has no firs
   assert.equal(res.status, 200);
   const sent = db.telegramCalls.filter((c) => c.method === 'sendMessage');
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].payload.text, 'انضم صديق جديد إلى تمنّها عبر رابط دعوتك.');
+  assert.equal(sent[0].payload.text, 'دخل صديق جديد عبر رابطك: +20 ماسة.');
 });
 
 // ---------------------------------------------------------------------------

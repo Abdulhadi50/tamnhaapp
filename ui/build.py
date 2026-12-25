@@ -25,10 +25,12 @@ lottie_js = re.sub(r"</script", r"<\/script", lottie_js, flags=re.I)
 # أصول إيداع الماسات: أيقونة النجمة المرفوعة + ملصق TGS (نجاح) من تطبيق الجوائز.
 star_b64 = base64.b64encode((ROOT / "assets" / "star.png").read_bytes()).decode("ascii")
 tgs_b64 = base64.b64encode((ROOT / "assets" / "success.tgs").read_bytes()).decode("ascii")
+gem_b64 = base64.b64encode((ROOT / "assets" / "gem.tgs").read_bytes()).decode("ascii")
 assets_json = json.dumps(
     {
         "star": "data:image/png;base64," + star_b64,
         "tgs": "data:application/x-tgsticker;base64," + tgs_b64,
+        "gem": "data:application/x-tgsticker;base64," + gem_b64,
     },
     separators=(",", ":"),
 )

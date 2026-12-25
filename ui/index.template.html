@@ -33,6 +33,11 @@
       <circle cx="5.4" cy="7.2" r="3"/><path d="m4.1 7.2.9.9 1.6-1.7"/><path d="M11 7.2h9.4"/>
       <circle cx="5.4" cy="16.6" r="3"/><path d="m4.1 16.6.9.9 1.6-1.7"/><path d="M11 16.6h9.4"/>
     </symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.4"/>
+      <path d="M3.6 12h16.8"/>
+      <path d="M12 3.6c2.3 2.4 3.4 5.2 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.2-3.4-8.4s1.1-6 3.4-8.4z"/>
+    </symbol>
     <symbol id="i-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <rect x="3.6" y="8.2" width="16.8" height="4" rx="1.2"/>
       <path d="M5.4 12.2v6.6a1.6 1.6 0 0 0 1.6 1.6h10a1.6 1.6 0 0 0 1.6-1.6v-6.6"/>
@@ -84,6 +89,9 @@
     </symbol>
     <symbol id="i-chev-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M14.6 5.6 8.2 12l6.4 6.4"/>
+    </symbol>
+    <symbol id="i-chev-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.4 5.6 15.8 12l-6.4 6.4"/>
     </symbol>
     <symbol id="i-chev-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="m5.6 9.4 6.4 6.4 6.4-6.4"/>
@@ -190,7 +198,6 @@
   </div>
 
   <header class="topbar">
-    <button class="brand" id="brandBtn" type="button" data-action="go-home" aria-label="تمنّها — الرئيسية">تمنّها<i aria-hidden="true"></i></button>
     <div class="top-actions">
       <button class="icon-btn" id="bellBtn" type="button" data-action="open-notifications" aria-label="الإشعارات">
         <svg><use href="#i-bell"/></svg>
@@ -204,7 +211,6 @@
 
   <!-- المحتوى -->
   <main class="screen" id="screen">
-    <div id="previewBanner"></div>
     <div id="globalNotice"></div>
 
     <section class="view" id="view-home" role="tabpanel" aria-labelledby="tab-home"></section>
@@ -218,20 +224,21 @@
   <nav class="capsule" id="nav" role="tablist" aria-label="التنقل الرئيسي">
     <span class="indicator" id="indicator" aria-hidden="true"></span>
 
-    <button class="nav-btn active" id="tab-home" type="button" role="tab" aria-selected="true" aria-controls="view-home" data-action="tab" data-tab="home">
-      <svg><use href="#i-home"/></svg><span>الرئيسية</span>
+    <button class="nav-btn active" id="tab-home" type="button" role="tab" aria-selected="true" aria-controls="view-home" aria-label="الرئيسية" title="الرئيسية" data-action="tab" data-tab="home">
+      <svg aria-hidden="true"><use href="#i-home"/></svg>
     </button>
-    <button class="nav-btn" id="tab-tasks" type="button" role="tab" aria-selected="false" aria-controls="view-tasks" data-action="tab" data-tab="tasks">
-      <svg><use href="#i-tasks"/></svg><span>المهام</span>
+    <button class="nav-btn" id="tab-tasks" type="button" role="tab" aria-selected="false" aria-controls="view-tasks" aria-label="المهام" title="المهام" data-action="tab" data-tab="tasks">
+      <svg aria-hidden="true"><use href="#i-tasks"/></svg>
     </button>
-    <button class="nav-btn" id="tab-rewards" type="button" role="tab" aria-selected="false" aria-controls="view-rewards" data-action="tab" data-tab="rewards">
-      <svg><use href="#i-gift"/></svg><span>الجوائز</span>
+    <button class="nav-btn" id="tab-rewards" type="button" role="tab" aria-selected="false" aria-controls="view-rewards" aria-label="الجوائز" title="الجوائز" data-action="tab" data-tab="rewards">
+      <svg aria-hidden="true"><use href="#i-gift"/></svg>
     </button>
-    <button class="nav-btn" id="tab-transactions" type="button" role="tab" aria-selected="false" aria-controls="view-transactions" data-action="tab" data-tab="transactions">
-      <svg><use href="#i-list"/></svg><span>السجل</span>
+    <button class="nav-btn" id="tab-transactions" type="button" role="tab" aria-selected="false" aria-controls="view-transactions" aria-label="السجل" title="السجل" data-action="tab" data-tab="transactions">
+      <svg aria-hidden="true"><use href="#i-list"/></svg>
     </button>
-    <button class="nav-btn" id="tab-account" type="button" role="tab" aria-selected="false" aria-controls="view-account" data-action="tab" data-tab="account">
-      <svg><use href="#i-user"/></svg><span>حسابي</span>
+    <button class="nav-btn" id="tab-account" type="button" role="tab" aria-selected="false" aria-controls="view-account" aria-label="حسابي" title="حسابي" data-action="tab" data-tab="account">
+      <img class="nav-gear" src="https://img.icons8.com/sf-regular/999/gear.png" alt="حسابي" width="24" height="24" referrerpolicy="no-referrer" data-nav-gear>
+      <svg class="nav-gear-fb" aria-hidden="true" hidden><use href="#i-user"/></svg>
     </button>
   </nav>
 

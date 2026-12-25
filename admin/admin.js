@@ -16,7 +16,8 @@
     { id: 'tasks', label: 'مهام', icon: 'tasks' },
     { id: 'submissions', label: 'طلبات', icon: 'clipboard', badge: 'submissions_pending' },
     { id: 'withdrawals', label: 'سحب', icon: 'wallet', badge: 'withdrawals_pending' },
-    { id: 'deposits', label: 'إيداعات', icon: 'deposit', badge: 'deposits_pending' },
+    { id: 'vouchers', label: 'القسائم', icon: 'gift' },
+    { id: 'redeem', label: 'أكواد الاسترداد', icon: 'ticket' },
     { id: 'settings', label: 'إعدادات', icon: 'settings' }
   ];
 
@@ -33,6 +34,8 @@
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
     chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>',
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="4" rx="1.2"/><path d="M5.5 12v6.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V12M12 8v12"/><path d="M12 8c-1.2-2.4-2.6-3.4-4-3-1.6.5-1.8 2.6 0 3zM12 8c1.2-2.4 2.6-3.4 4-3 1.6.5 1.8 2.6 0 3z"/></svg>',
+    ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5v2a2 2 0 0 0 0 3.6v1.4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5v-1.4a2 2 0 0 0 0-3.6z"/><path d="M10 7v10" stroke-dasharray="2 2"/></svg>',
     empty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="4"/><path d="M8 10h8M8 14h5"/></svg>'
   };
 
@@ -65,6 +68,8 @@
     submissions: { filter: 'pending', items: [], total: 0 },
     withdrawals: { filter: 'pending', items: [], total: 0 },
     deposits: { filter: 'pending', items: [], total: 0 },
+    vouchers: { items: [] },
+    redeemCodes: { items: [] },
     settings: [],
     methods: []
   };
@@ -183,7 +188,7 @@
       '<div class="tadm-app" role="dialog" aria-modal="true" aria-label="لوحة الإدارة">' +
         '<header class="tadm-top">' +
           '<button class="tadm-icon-btn" type="button" data-act="close" aria-label="إغلاق">' + ICONS.close + '</button>' +
-          '<div class="tadm-top-txt"><h1>لوحة الإدارة</h1><p id="tadmSub">تمنّها</p></div>' +
+          '<div class="tadm-top-txt"><h1>لوحة الإدارة</h1><p id="tadmSub"></p></div>' +
           '<button class="tadm-icon-btn" type="button" data-act="refresh" aria-label="تحديث">' + ICONS.refresh + '</button>' +
         '</header>' +
         '<div class="tadm-scroll" id="tadmScroll"></div>' +
@@ -275,6 +280,8 @@
     else if (state.tab === 'submissions') html += renderSubmissions();
     else if (state.tab === 'withdrawals') html += renderWithdrawals();
     else if (state.tab === 'deposits') html += renderDeposits();
+    else if (state.tab === 'vouchers') html += renderVouchers();
+    else if (state.tab === 'redeem') html += renderRedeemCodes();
     else if (state.tab === 'settings') html += renderSettings();
     els.scroll.innerHTML = html;
   }
@@ -290,7 +297,6 @@
       '<div class="tadm-stat"><span class="tadm-stat-label">المستخدمون</span><span class="tadm-stat-num">' + fmtNum(s.users) + '</span><span class="tadm-stat-sub">نشط ' + fmtNum(s.users_active) + ' · موقوف ' + fmtNum(s.users_banned) + '</span></div>' +
       '<div class="tadm-stat"><span class="tadm-stat-label">المهام</span><span class="tadm-stat-num">' + fmtNum(s.tasks) + '</span><span class="tadm-stat-sub">مفعّلة ' + fmtNum(s.tasks_active) + ' · تقديمات معلّقة ' + fmtNum(s.submissions_pending) + '</span></div>' +
       '<div class="tadm-stat"><span class="tadm-stat-label">طلبات السحب</span><span class="tadm-stat-num">' + fmtNum(s.withdrawals_pending) + '</span><span class="tadm-stat-sub">معلّق ' + fmtNum(s.withdrawals_pending_syp) + ' ل.س</span></div>' +
-      '<div class="tadm-stat"><span class="tadm-stat-label">الإيداعات</span><span class="tadm-stat-num">' + fmtNum(s.deposits_pending) + '</span><span class="tadm-stat-sub">معلّق ' + fmtNum(s.deposits_pending_syp) + ' ل.س</span></div>' +
     '</div>';
   }
 
@@ -345,9 +351,11 @@
 
   function openBalanceSheet(u) {
     openSheet('تعديل رصيد',
-      '<p class="tadm-sheet-desc">' + esc(userName(u)) + ' — الرصيد الحالي: <b>' + fmtNum(u.balance_syp) + ' ل.س</b></p>' +
-      '<div class="tadm-field"><label for="tadmDelta">المبلغ (موجب للإضافة، سالب للخصم)</label>' +
+      '<p class="tadm-sheet-desc">' + esc(userName(u)) + ' — الرصيد الحالي: <b>' + fmtNum(u.balance_syp) + ' ل.س</b> · الماسات: <b>' + fmtNum(u.diamonds) + ' ماسة</b></p>' +
+      '<div class="tadm-field"><label for="tadmDelta">مبلغ الليرة (موجب للإضافة، سالب للخصم)</label>' +
         '<input id="tadmDelta" type="text" inputmode="decimal" placeholder="مثال: 5000 أو -2500" autocomplete="off"></div>' +
+      '<div class="tadm-field"><label for="tadmDeltaDiamonds">الماسات (عدد صحيح موجب للإضافة، سالب للخصم)</label>' +
+        '<input id="tadmDeltaDiamonds" type="text" inputmode="numeric" placeholder="مثال: 100 أو -50" autocomplete="off"></div>' +
       '<div class="tadm-field"><label for="tadmNote">ملاحظة (تظهر في سجل الحركات)</label>' +
         '<input id="tadmNote" type="text" maxlength="200" placeholder="سبب التعديل" autocomplete="off"></div>' +
       '<div class="tadm-sheet-actions">' +
@@ -355,19 +363,75 @@
         '<button class="tadm-btn solid" type="button" data-act="sheet-submit">حفظ التعديل</button>' +
       '</div>',
       function () {
-        var delta = (document.getElementById('tadmDelta') || {}).value || '';
+        var deltaRaw = String((document.getElementById('tadmDelta') || {}).value || '').trim().replace(/,/g, '');
+        var diaRaw = String((document.getElementById('tadmDeltaDiamonds') || {}).value || '').trim().replace(/,/g, '');
         var note = (document.getElementById('tadmNote') || {}).value || '';
-        delta = String(delta).trim().replace(/,/g, '');
-        if (!/^[+-]?\d+(\.\d{1,2})?$/.test(delta) || Number(delta) === 0) {
+        if (deltaRaw && !/^[+-]?\d+(\.\d{1,2})?$/.test(deltaRaw)) {
           toast('أدخل مبلغاً صحيحاً (مثلاً 5000 أو -2500).');
           return Promise.resolve(false);
         }
-        return api('/api/admin/users/balance', {
-          method: 'POST',
-          body: { user_id: u.id, delta: delta, note: note }
-        }).then(function (res) {
-          toast('تم التعديل — الرصيد: ' + fmtNum(res.balance_syp) + ' ل.س');
-          return loadAll(false);
+        if (diaRaw && !/^[+-]?\d+$/.test(diaRaw)) {
+          toast('أدخل عدد ماسات صحيحاً (مثلاً 100 أو -50).');
+          return Promise.resolve(false);
+        }
+        var delta = deltaRaw ? Number(deltaRaw) : 0;
+        var deltaDiamonds = diaRaw ? Number(diaRaw) : 0;
+        if (!delta && !deltaDiamonds) {
+          toast('أدخل مبلغاً أو عدد ماسات مختلفاً عن صفر.');
+          return Promise.resolve(false);
+        }
+        function diamondsUnsupported(err) {
+          if (!err) return false;
+          if (err.status === 404 || err.status === 405 || err.status === 501) return true;
+          var code = String(err.code || '').toLowerCase();
+          if (code === 'not_found' || code === 'not_configured' || code === 'unsupported' || code === 'invalid_amount' || code === 'unknown_field') return true;
+          var msg = String(err.message || '');
+          return msg.indexOf('غير مدعوم') !== -1 || msg.indexOf('not supported') !== -1 || msg.indexOf('Unknown field') !== -1 || msg.indexOf('Could not find the function') !== -1;
+        }
+        function pickDiamonds(res) {
+          if (!res) return null;
+          if (res.diamonds !== undefined && res.diamonds !== null) return res.diamonds;
+          if (res.balance_diamonds !== undefined && res.balance_diamonds !== null) return res.balance_diamonds;
+          if (res.diamond_balance !== undefined && res.diamond_balance !== null) return res.diamond_balance;
+          if (res.profile && res.profile.diamonds !== undefined && res.profile.diamonds !== null) return res.profile.diamonds;
+          if (res.user && res.user.diamonds !== undefined && res.user.diamonds !== null) return res.user.diamonds;
+          return null;
+        }
+        function addDiamonds() {
+          return api('/api/admin/users/diamonds', { method: 'POST', body: { user_id: u.id, delta_diamonds: deltaDiamonds, p_delta_diamonds: deltaDiamonds, note: note } });
+        }
+        if (!delta) {
+          return addDiamonds().then(function (res) {
+            var d = pickDiamonds(res);
+            toast('تم التعديل — الماسات: ' + (d !== null ? fmtNum(d) + ' ماسة' : 'تم التحديث'));
+            return loadAll(false);
+          }).catch(function (err) {
+            if (diamondsUnsupported(err)) {
+              toast('تعديل الماسات غير مدعوم حاليًا.');
+              return false;
+            }
+            throw err;
+          });
+        }
+        return api('/api/admin/users/balance', { method: 'POST', body: { user_id: u.id, delta: delta, note: note } }).then(function (res) {
+          var msg = 'تم التعديل — الرصيد: ' + fmtNum(res && res.balance_syp) + ' ل.س';
+          if (!deltaDiamonds) {
+            toast(msg);
+            return loadAll(false);
+          }
+          return addDiamonds().then(function (res2) {
+            var d = pickDiamonds(res2);
+            if (d !== null) msg += ' · الماسات: ' + fmtNum(d) + ' ماسة';
+            toast(msg);
+            return loadAll(false);
+          }).catch(function (err2) {
+            if (diamondsUnsupported(err2)) {
+              toast('تم تعديل الرصيد، لكن تعديل الماسات غير مدعوم حاليًا.');
+              return loadAll(false);
+            }
+            toast('تم تعديل الرصيد، لكن تعذّر تعديل الماسات: ' + ((err2 && err2.message) || 'خطأ غير معروف'));
+            return loadAll(false);
+          });
         });
       });
   }
@@ -402,27 +466,45 @@
   }
 
   // ---------- Tasks ----------
-
+  var KIND_LABELS = {
+    visit: 'زيارة', video: 'فيديو', social: 'تواصل', share: 'مشاركة',
+    invite: 'دعوة', daily: 'مهمة يومية', profile: 'الملف الشخصي', other: 'أخرى'
+  };
+  function kindLabel(k) { return KIND_LABELS[k] || k || 'أخرى'; }
+  function taskTitle(t) {
+    if (!t) return '—';
+    return t.title_ar || t.title || t.title_en || 'مهمة';
+  }
   function renderTasks() {
     var html = renderStats();
     html += '<div class="tadm-section-title"><h2>المهام</h2>' +
       '<button class="tadm-btn solid small" type="button" data-act="task-new">' + ICONS.plus + ' مهمة جديدة</button></div>';
     if (state.loading) return html + loadingHtml();
     if (!state.tasks.length) return html + emptyHtml('ما في مهام بعد. أضف أول مهمة.');
+    html += '<div class="tadm-field"><label for="tadmTaskPick">اختر مهمة لتعديلها</label>' +
+      '<select id="tadmTaskPick" data-input="task-pick">' +
+        '<option value="">— اختر المهمة —</option>' +
+        state.tasks.map(function (t) {
+          return '<option value="' + esc(t.id) + '">' + esc(taskTitle(t)) + (t.is_daily ? ' (يومية)' : '') + '</option>';
+        }).join('') +
+      '</select></div>';
     html += state.tasks.map(function (t) {
       var reward = [];
       if (num(t.reward_syp) > 0) reward.push(fmtNum(t.reward_syp) + ' ل.س');
       if (num(t.reward_diamonds) > 0) reward.push(fmtNum(t.reward_diamonds) + ' ماسة');
+      var img = safeImg(t.image_url);
       return '<article class="tadm-card">' +
         '<div class="tadm-card-head">' +
           '<div class="tadm-card-main">' +
-            '<div class="tadm-card-title">' + esc(t.title) + '</div>' +
-            '<div class="tadm-card-sub">' + esc(t.description || 'بدون وصف') + '</div>' +
+            '<div class="tadm-card-title">' + esc(taskTitle(t)) + '</div>' +
+            '<div class="tadm-card-sub">' + esc(t.is_daily ? 'مهمة يومية — تُحتسب فورًا بدون مراجعة' : (t.description || 'بدون وصف')) + '</div>' +
           '</div>' +
           '<span class="tadm-tag ' + (t.active ? 'solid' : 'muted') + '">' + (t.active ? 'مفعّلة' : 'موقوفة') + '</span>' +
         '</div>' +
+        (img ? '<img class="tadm-task-img" src="' + esc(img) + '" alt="" referrerpolicy="no-referrer">' : '') +
         '<div class="tadm-card-meta">' +
-          '<span class="tadm-tag">' + esc(t.kind || 'visit') + '</span>' +
+          '<span class="tadm-tag">' + esc(kindLabel(t.kind)) + '</span>' +
+          (t.is_daily ? '<span class="tadm-tag solid">يومية</span>' : '') +
           (reward.length ? '<span class="tadm-tag solid">' + esc(reward.join(' + ')) + '</span>' : '') +
           '<span class="tadm-tag muted">تقديمات ' + fmtNum(t.submissions_count) + ' · معلّق ' + fmtNum(t.pending_count) + '</span>' +
         '</div>' +
@@ -440,8 +522,13 @@
     return state.tasks.filter(function (t) { return t.id === id; })[0] || null;
   }
 
+  function safeImg(u) {
+    var v = String(u || '').trim();
+    if (/^https?:\/\//i.test(v) || /^data:image\//i.test(v)) return v;
+    return '';
+  }
   function openTaskSheet(task) {
-    var t = task || { title: '', description: '', kind: 'visit', url: '', reward_syp: 0, reward_diamonds: 0, active: true };
+    var t = task || { title: '', description: '', kind: 'visit', url: '', reward_syp: 0, reward_diamonds: 0, active: true, image_url: '', is_daily: false };
     var kinds = ['visit', 'video', 'social', 'share', 'invite', 'daily', 'profile', 'other'];
     if (kinds.indexOf(t.kind) < 0 && t.kind) kinds.push(t.kind);
     openSheet(task ? 'تعديل المهمة' : 'مهمة جديدة',
@@ -451,7 +538,7 @@
         '<textarea id="tadmDesc" maxlength="2000">' + esc(t.description || '') + '</textarea></div>' +
       '<div class="tadm-field-row">' +
         '<div class="tadm-field"><label for="tadmKind">النوع</label><select id="tadmKind">' +
-          kinds.map(function (k) { return '<option value="' + esc(k) + '"' + (k === t.kind ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') +
+          kinds.map(function (k) { return '<option value="' + esc(k) + '"' + (k === t.kind ? ' selected' : '') + '>' + esc(kindLabel(k)) + '</option>'; }).join('') +
         '</select></div>' +
         '<div class="tadm-field"><label for="tadmActive">الحالة</label><select id="tadmActive">' +
           '<option value="1"' + (t.active ? ' selected' : '') + '>مفعّلة</option>' +
@@ -460,6 +547,13 @@
       '</div>' +
       '<div class="tadm-field"><label for="tadmUrl">الرابط (اختياري)</label>' +
         '<input id="tadmUrl" type="text" inputmode="url" maxlength="1000" placeholder="https://..." value="' + esc(t.url || '') + '" autocomplete="off"></div>' +
+      '<div class="tadm-field"><label for="tadmImageUrl">رابط صورة المهمة (اختياري)</label>' +
+        '<input id="tadmImageUrl" type="text" inputmode="url" maxlength="2000" placeholder="https://..." value="' + esc(t.image_url || '') + '" autocomplete="off">' +
+        (safeImg(t.image_url) ? '<img class="tadm-task-img" src="' + esc(safeImg(t.image_url)) + '" alt="" referrerpolicy="no-referrer">' : '') + '</div>' +
+      '<div class="tadm-field"><label for="tadmDaily">مهمة يومية؟</label><select id="tadmDaily">' +
+        '<option value="1"' + ((t.is_daily || t.kind === 'daily') ? ' selected' : '') + '>نعم — بدون وصف وبدون مراجعة</option>' +
+        '<option value="0"' + (!(t.is_daily || t.kind === 'daily') ? ' selected' : '') + '>لا</option>' +
+      '</select></div>' +
       '<div class="tadm-field-row">' +
         '<div class="tadm-field"><label for="tadmSyp">مكافأة ل.س</label>' +
           '<input id="tadmSyp" type="text" inputmode="decimal" value="' + esc(num(t.reward_syp)) + '" autocomplete="off"></div>' +
@@ -480,6 +574,8 @@
           url: ((document.getElementById('tadmUrl') || {}).value || '').trim(),
           reward_syp: ((document.getElementById('tadmSyp') || {}).value || '0').trim(),
           reward_diamonds: Number((document.getElementById('tadmGems') || {}).value || 0),
+          image_url: ((document.getElementById('tadmImageUrl') || {}).value || '').trim(),
+          is_daily: (document.getElementById('tadmDaily') || {}).value === '1',
           active: (document.getElementById('tadmActive') || {}).value === '1'
         };
         if (task) body.id = task.id;
@@ -511,7 +607,7 @@
       return '<article class="tadm-card">' +
         '<div class="tadm-card-head">' + avatarHtml(s) +
           '<div class="tadm-card-main">' +
-            '<div class="tadm-card-title">' + esc(s.task_title || 'مهمة محذوفة') + '</div>' +
+            '<div class="tadm-card-title">' + esc(s.task_title || taskTitle(taskById(s.task_id)) || 'مهمة محذوفة') + '</div>' +
             '<div class="tadm-card-sub">' + esc(userName(s)) + (userSub(s) ? ' · ' + esc(userSub(s)) : '') + '</div>' +
           '</div>' + statusTag(s.status) +
         '</div>' +
@@ -612,6 +708,194 @@
 
   // ---------- Settings & Methods ----------
 
+  // ---------- Vouchers ----------
+  function voucherById(id) {
+    return state.vouchers.items.filter(function (v) { return v.id === id; })[0] || null;
+  }
+  function renderVouchers() {
+    var html = renderStats();
+    html += '<div class="tadm-section-title"><h2>القسائم</h2>' +
+      '<button class="tadm-btn solid small" type="button" data-act="voucher-new">' + ICONS.plus + ' قسيمة جديدة</button></div>';
+    if (state.loading) return html + loadingHtml();
+    if (!state.vouchers.items.length) return html + emptyHtml('ما في قسائم بعد. أضف أول قسيمة.');
+    html += state.vouchers.items.map(function (v) {
+      var img = safeImg(v.image_url);
+      var available = num(v.available_count);
+      var sold = num(v.sold_count);
+      return '<article class="tadm-card">' +
+        '<div class="tadm-card-head">' +
+          '<div class="tadm-card-main">' +
+            '<div class="tadm-card-title">' + esc(v.title_ar || v.title || 'قسيمة') + '</div>' +
+            '<div class="tadm-card-sub">' + esc(v.title_en || 'بدون عنوان إنجليزي') + '</div>' +
+          '</div>' +
+          '<span class="tadm-tag ' + (v.active !== false ? 'solid' : 'muted') + '">' + (v.active !== false ? 'مفعّلة' : 'موقوفة') + '</span>' +
+        '</div>' +
+        (img ? '<img class="tadm-task-img" src="' + esc(img) + '" alt="" referrerpolicy="no-referrer">' : '') +
+        '<div class="tadm-card-meta">' +
+          '<span class="tadm-tag solid">المبلغ ' + fmtNum(v.amount_syp) + ' ل.س</span>' +
+          '<span class="tadm-tag">السعر ' + fmtNum(v.price_syp) + ' ل.س</span>' +
+          '<span class="tadm-tag">المتاح ' + fmtNum(available) + '</span>' +
+          '<span class="tadm-tag muted">المباع ' + fmtNum(sold) + ' · الترتيب ' + fmtNum(v.sort_order) + '</span>' +
+        '</div>' +
+        '<div class="tadm-card-actions">' +
+          '<button class="tadm-btn small" type="button" data-act="voucher-edit" data-id="' + esc(v.id) + '">تعديل</button>' +
+          '<button class="tadm-btn small" type="button" data-act="voucher-codes" data-id="' + esc(v.id) + '">الرموز</button>' +
+          '<button class="tadm-btn small' + (v.active !== false ? '' : ' solid') + '" type="button" data-act="voucher-toggle" data-id="' + esc(v.id) + '" data-active="' + (v.active !== false ? '0' : '1') + '">' + (v.active !== false ? 'إيقاف' : 'تفعيل') + '</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+    return html;
+  }
+  function openVoucherSheet(v) {
+    var t = v || { title_ar: '', title_en: '', image_url: '', amount_syp: 0, price_syp: 0, sort_order: 0, active: true };
+    openSheet(v ? 'تعديل القسيمة' : 'قسيمة جديدة',
+      '<div class="tadm-field"><label for="tadmVTitleAr">الاسم بالعربية</label>' +
+        '<input id="tadmVTitleAr" type="text" maxlength="200" value="' + esc(t.title_ar || '') + '" autocomplete="off"></div>' +
+      '<div class="tadm-field"><label for="tadmVTitleEn">الاسم بالإنجليزية</label>' +
+        '<input id="tadmVTitleEn" type="text" maxlength="200" dir="ltr" value="' + esc(t.title_en || '') + '" autocomplete="off"></div>' +
+      '<div class="tadm-field"><label for="tadmVImage">رابط الصورة (اختياري)</label>' +
+        '<input id="tadmVImage" type="text" inputmode="url" maxlength="2000" dir="ltr" placeholder="https://..." value="' + esc(t.image_url || '') + '" autocomplete="off">' +
+        (safeImg(t.image_url) ? '<img class="tadm-task-img" src="' + esc(safeImg(t.image_url)) + '" alt="" referrerpolicy="no-referrer">' : '') + '</div>' +
+      '<div class="tadm-field-row">' +
+        '<div class="tadm-field"><label for="tadmVAmount">المبلغ (ل.س)</label>' +
+          '<input id="tadmVAmount" type="text" inputmode="decimal" value="' + esc(num(t.amount_syp)) + '" autocomplete="off"></div>' +
+        '<div class="tadm-field"><label for="tadmVPrice">السعر (ل.س)</label>' +
+          '<input id="tadmVPrice" type="text" inputmode="decimal" value="' + esc(num(t.price_syp)) + '" autocomplete="off"></div>' +
+      '</div>' +
+      '<div class="tadm-field-row">' +
+        '<div class="tadm-field"><label for="tadmVSort">الترتيب</label>' +
+          '<input id="tadmVSort" type="number" step="1" value="' + esc(num(t.sort_order)) + '" autocomplete="off"></div>' +
+        '<div class="tadm-field"><label for="tadmVActive">الحالة</label><select id="tadmVActive">' +
+          '<option value="1"' + (t.active !== false ? ' selected' : '') + '>مفعّلة</option>' +
+          '<option value="0"' + (t.active === false ? ' selected' : '') + '>موقوفة</option>' +
+        '</select></div>' +
+      '</div>' +
+      '<div class="tadm-sheet-actions">' +
+        '<button class="tadm-btn" type="button" data-act="sheet-close">إلغاء</button>' +
+        '<button class="tadm-btn solid" type="button" data-act="sheet-submit">' + (v ? 'حفظ التعديلات' : 'إضافة القسيمة') + '</button>' +
+      '</div>',
+      function () {
+        var titleAr = ((document.getElementById('tadmVTitleAr') || {}).value || '').trim();
+        if (!titleAr) { toast('الاسم بالعربية مطلوب.'); return Promise.resolve(false); }
+        var amountRaw = String((document.getElementById('tadmVAmount') || {}).value || '0').trim().replace(/,/g, '');
+        var priceRaw = String((document.getElementById('tadmVPrice') || {}).value || '0').trim().replace(/,/g, '');
+        if (!/^\d+(\.\d{1,2})?$/.test(amountRaw) || Number(amountRaw) <= 0) { toast('أدخل مبلغًا صحيحًا أكبر من صفر.'); return Promise.resolve(false); }
+        if (!/^\d+(\.\d{1,2})?$/.test(priceRaw) || Number(priceRaw) <= 0) { toast('أدخل سعرًا صحيحًا أكبر من صفر.'); return Promise.resolve(false); }
+        var body = {
+          title_ar: titleAr,
+          title_en: ((document.getElementById('tadmVTitleEn') || {}).value || '').trim(),
+          image_url: ((document.getElementById('tadmVImage') || {}).value || '').trim(),
+          amount_syp: Number(amountRaw),
+          price_syp: Number(priceRaw),
+          sort_order: Number((document.getElementById('tadmVSort') || {}).value || 0),
+          active: (document.getElementById('tadmVActive') || {}).value === '1'
+        };
+        if (v) body.id = v.id;
+        return api('/api/admin/vouchers', { method: 'POST', body: body }).then(function () {
+          toast(v ? 'تم حفظ القسيمة.' : 'تمت إضافة القسيمة.');
+          return loadAll(false);
+        });
+      });
+  }
+  function openVoucherCodesSheet(v) {
+    var codes = Array.isArray(v.codes) ? v.codes : [];
+    var listHtml = codes.length ? codes.map(function (c) {
+      var codeTxt = typeof c === 'string' ? c : (c.code || '');
+      var used = typeof c === 'object' && c ? (c.used === true || c.used_at || c.purchase_id) : false;
+      var cid = typeof c === 'object' && c ? (c.id || '') : '';
+      return '<div class="tadm-code-row">' +
+        '<span class="tadm-code' + (used ? ' used' : '') + '" dir="ltr">' + esc(codeTxt) + '</span>' +
+        '<span class="tadm-tag ' + (used ? 'muted' : 'solid') + '">' + (used ? 'مباع' : 'متاح') + '</span>' +
+        '<button class="tadm-btn small" type="button" data-act="voucher-code-del" data-voucher="' + esc(v.id) + '" data-id="' + esc(cid) + '" data-code="' + esc(codeTxt) + '">حذف</button>' +
+      '</div>';
+    }).join('') : '<p class="tadm-sheet-desc">ما في رموز لهذه القسيمة بعد.</p>';
+    openSheet('رموز القسيمة — ' + (v.title_ar || ''),
+      '<p class="tadm-sheet-desc">المتاح: <b>' + fmtNum(v.available_count) + '</b> · المباع: <b>' + fmtNum(v.sold_count) + '</b></p>' +
+      '<div class="tadm-code-list">' + listHtml + '</div>' +
+      '<div class="tadm-field"><label for="tadmCodes">إضافة رموز دفعة واحدة (سطر لكل رمز)</label>' +
+        '<textarea id="tadmCodes" rows="5" dir="ltr" placeholder="CODE-0001&#10;CODE-0002"></textarea></div>' +
+      '<div class="tadm-sheet-actions">' +
+        '<button class="tadm-btn" type="button" data-act="sheet-close">إغلاق</button>' +
+        '<button class="tadm-btn solid" type="button" data-act="sheet-submit">إضافة الرموز</button>' +
+      '</div>',
+      function () {
+        var raw = String((document.getElementById('tadmCodes') || {}).value || '');
+        var codes = raw.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!codes.length) { toast('أدخل رمزًا واحدًا على الأقل.'); return Promise.resolve(false); }
+        return api('/api/admin/vouchers/codes', { method: 'POST', body: { voucher_id: v.id, codes: codes } }).then(function () {
+          toast('تمت إضافة ' + fmtNum(codes.length) + ' رمز.');
+          return loadAll(false);
+        });
+      });
+  }
+  function renderRedeemCodes() {
+    var html = renderStats();
+    html += '<div class="tadm-section-title"><h2>أكواد الاسترداد</h2>' +
+      '<button class="tadm-btn solid small" type="button" data-act="redeem-new">' + ICONS.plus + ' كود جديد</button></div>';
+    if (state.loading) return html + loadingHtml();
+    if (!state.redeemCodes.items.length) return html + emptyHtml('ما في أكواد استرداد بعد. أضف أول كود.');
+    html += state.redeemCodes.items.map(function (r) {
+      var maxUses = num(r.max_uses);
+      var used = num(r.used_count);
+      return '<article class="tadm-card">' +
+        '<div class="tadm-card-head">' +
+          '<div class="tadm-card-main">' +
+            '<div class="tadm-card-title" dir="ltr" style="text-align:right">' + esc(r.code || '—') + '</div>' +
+            '<div class="tadm-card-sub">المبلغ: ' + fmtNum(r.amount_syp) + ' ل.س · الاستخدامات: ' + fmtNum(used) + (maxUses > 0 ? ' / ' + fmtNum(maxUses) : ' / غير محدود') + (r.expires_at ? ' · ينتهي: ' + esc(fmtDate(r.expires_at)) : '') + '</div>' +
+          '</div>' +
+          '<span class="tadm-tag ' + (r.active !== false ? 'solid' : 'muted') + '">' + (r.active !== false ? 'مفعّل' : 'موقوف') + '</span>' +
+        '</div>' +
+        '<div class="tadm-card-actions">' +
+          '<button class="tadm-btn small" type="button" data-act="redeem-edit" data-id="' + esc(r.id) + '">تعديل</button>' +
+          '<button class="tadm-btn small' + (r.active !== false ? '' : ' solid') + '" type="button" data-act="redeem-toggle" data-id="' + esc(r.id) + '" data-active="' + (r.active !== false ? '0' : '1') + '">' + (r.active !== false ? 'إيقاف' : 'تفعيل') + '</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+    return html;
+  }
+  function redeemById(id) {
+    return state.redeemCodes.items.filter(function (r) { return r.id === id; })[0] || null;
+  }
+  function openRedeemSheet(r) {
+    var t = r || { code: '', amount_syp: 0, max_uses: 1, expires_at: null, active: true };
+    openSheet(r ? 'تعديل كود الاسترداد' : 'كود استرداد جديد',
+      '<div class="tadm-field"><label for="tadmRCode">الكود</label>' +
+        '<input id="tadmRCode" type="text" maxlength="64" dir="ltr" value="' + esc(t.code || '') + '" autocomplete="off"></div>' +
+      '<div class="tadm-field-row">' +
+        '<div class="tadm-field"><label for="tadmRAmount">المبلغ (ل.س)</label>' +
+          '<input id="tadmRAmount" type="text" inputmode="decimal" value="' + esc(num(t.amount_syp)) + '" autocomplete="off"></div>' +
+        '<div class="tadm-field"><label for="tadmRUses">عدد الاستخدامات (0 = غير محدود)</label>' +
+          '<input id="tadmRUses" type="number" min="0" step="1" value="' + esc(num(t.max_uses)) + '" autocomplete="off"></div>' +
+      '</div>' +
+      '<div class="tadm-field"><label for="tadmRExpiry">تاريخ الانتهاء (اختياري)</label>' +
+        '<input id="tadmRExpiry" type="text" dir="ltr" placeholder="2026-12-31T23:59" value="' + esc(t.expires_at || '') + '" autocomplete="off"></div>' +
+      '<div class="tadm-field"><label for="tadmRActive">الحالة</label><select id="tadmRActive">' +
+        '<option value="1"' + (t.active !== false ? ' selected' : '') + '>مفعّل</option>' +
+        '<option value="0"' + (t.active === false ? ' selected' : '') + '>موقوف</option>' +
+      '</select></div>' +
+      '<div class="tadm-sheet-actions">' +
+        '<button class="tadm-btn" type="button" data-act="sheet-close">إلغاء</button>' +
+        '<button class="tadm-btn solid" type="button" data-act="sheet-submit">' + (r ? 'حفظ التعديلات' : 'إضافة الكود') + '</button>' +
+      '</div>',
+      function () {
+        var code = ((document.getElementById('tadmRCode') || {}).value || '').trim();
+        if (!code) { toast('الكود مطلوب.'); return Promise.resolve(false); }
+        var amountRaw = String((document.getElementById('tadmRAmount') || {}).value || '0').trim().replace(/,/g, '');
+        if (!/^\d+(\.\d{1,2})?$/.test(amountRaw) || Number(amountRaw) <= 0) { toast('أدخل مبلغًا صحيحًا أكبر من صفر.'); return Promise.resolve(false); }
+        var body = {
+          code: code,
+          amount_syp: Number(amountRaw),
+          max_uses: Number((document.getElementById('tadmRUses') || {}).value || 0),
+          expires_at: ((document.getElementById('tadmRExpiry') || {}).value || '').trim() || null,
+          active: (document.getElementById('tadmRActive') || {}).value === '1'
+        };
+        if (r) body.id = r.id;
+        return api('/api/admin/redeem-codes', { method: 'POST', body: body }).then(function () {
+          toast(r ? 'تم حفظ الكود.' : 'تمت إضافة الكود.');
+          return loadAll(false);
+        });
+      });
+  }
   function renderSettings() {
     var html = renderStats();
     html += '<div class="tadm-section-title"><h2>إعدادات التطبيق</h2>' +
@@ -887,6 +1171,48 @@
       return;
     }
 
+    if (act === 'voucher-new') return openVoucherSheet(null);
+    if (act === 'voucher-edit') {
+      var vv = voucherById(id);
+      if (vv) openVoucherSheet(vv);
+      return;
+    }
+    if (act === 'voucher-codes') {
+      var vc = voucherById(id);
+      if (vc) openVoucherCodesSheet(vc);
+      return;
+    }
+    if (act === 'voucher-toggle') {
+      var vActive = el.getAttribute('data-active') === '1';
+      api('/api/admin/vouchers/toggle', { method: 'POST', body: { id: id, active: vActive } })
+        .then(function () { toast(vActive ? 'تم تفعيل القسيمة.' : 'تم إيقاف القسيمة.'); return loadTab('vouchers'); })
+        .catch(function (err) { toast((err && err.message) || 'تعذّر التحديث.'); });
+      return;
+    }
+    if (act === 'voucher-code-del') {
+      var vId = el.getAttribute('data-voucher');
+      var codeTxt = el.getAttribute('data-code');
+      confirmAction('حذف الرمز', 'حذف الرمز <b dir="ltr">' + esc(codeTxt) + '</b>؟', 'حذف', function () {
+        return api('/api/admin/vouchers/codes/delete', { method: 'POST', body: { voucher_id: vId, id: id || null, code: codeTxt } }).then(function () {
+          toast('تم حذف الرمز.');
+          return loadAll(false);
+        });
+      });
+      return;
+    }
+    if (act === 'redeem-new') return openRedeemSheet(null);
+    if (act === 'redeem-edit') {
+      var rr = redeemById(id);
+      if (rr) openRedeemSheet(rr);
+      return;
+    }
+    if (act === 'redeem-toggle') {
+      var rActive = el.getAttribute('data-active') === '1';
+      api('/api/admin/redeem-codes/toggle', { method: 'POST', body: { id: id, active: rActive } })
+        .then(function () { toast(rActive ? 'تم تفعيل الكود.' : 'تم إيقاف الكود.'); return loadTab('redeem'); })
+        .catch(function (err) { toast((err && err.message) || 'تعذّر التحديث.'); });
+      return;
+    }
     if (act === 'setting-new') return openSettingSheet(null);
     if (act === 'setting-edit') {
       var key = el.getAttribute('data-key');
@@ -933,7 +1259,13 @@
   }
 
   function onChange(e) {
-    // لا شيء حالياً: القوائم المنسدلة تُقرأ عند الحفظ.
+    var el = e.target;
+    if (!el) return;
+    if (el.getAttribute('data-input') === 'task-pick') {
+      var picked = taskById(el.value);
+      if (picked) openTaskSheet(picked);
+      el.value = '';
+    }
   }
 
   // ---------- Loading ----------
@@ -985,6 +1317,10 @@
         state.deposits.items = res.items || [];
         state.deposits.total = res.total || state.deposits.items.length;
       });
+    } else if (tab === 'vouchers') {
+      p = api('/api/admin/vouchers').then(function (res) { state.vouchers.items = res.items || res.vouchers || []; });
+    } else if (tab === 'redeem') {
+      p = api('/api/admin/redeem-codes').then(function (res) { state.redeemCodes.items = res.items || res.codes || []; });
     } else if (tab === 'settings') {
       p = Promise.all([
         api('/api/admin/settings').then(function (res) { state.settings = res.items || []; }),

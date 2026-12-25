@@ -170,7 +170,7 @@ test('Rate limit: repeated writes from one user return 429 and stop before the R
     const res = await callWorker('/api/deposit', {
       method: 'POST',
       initData: initDataFor('a'),
-      body: { amount_syp: 1000 },
+      body: { amount_syp: 1000, method: 'binance' },
     });
     assert.equal(res.status, 201, `write ${i + 1}`);
   }
@@ -178,7 +178,7 @@ test('Rate limit: repeated writes from one user return 429 and stop before the R
   const limited = await callWorker('/api/deposit', {
     method: 'POST',
     initData: initDataFor('a'),
-    body: { amount_syp: 1000 },
+    body: { amount_syp: 1000, method: 'binance' },
   });
   assert.equal(limited.status, 429);
   assert.equal(limited.json.error.code, 'rate_limited');
@@ -188,7 +188,7 @@ test('Rate limit: repeated writes from one user return 429 and stop before the R
   const otherUser = await callWorker('/api/deposit', {
     method: 'POST',
     initData: initDataFor('b'),
-    body: { amount_syp: 1000 },
+    body: { amount_syp: 1000, method: 'binance' },
   });
   assert.equal(otherUser.status, 201);
 });

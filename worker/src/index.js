@@ -119,19 +119,20 @@ function clientIp(request) {
 
 // ---------- Supabase helpers ----------
 
-async function sb(env, path, { method = 'GET', body, prefer } = {}) {
+async function sb(env, path, { method = 'GET', body, prefer, rawBody, contentType } = {}) {
   const headers = {
     apikey: env.SUPABASE_SERVICE_ROLE_KEY,
     Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
     Accept: 'application/json',
   };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (rawBody !== undefined) headers['Content-Type'] = contentType || 'application/octet-stream';
   if (prefer) headers.Prefer = prefer;
 
   const res = await fetch(env.SUPABASE_URL + path, {
     method,
     headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: rawBody !== undefined ? rawBody : body !== undefined ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();
   let data = null;
@@ -241,8 +242,44 @@ async function verifyTelegramInitData(initData, botToken, options = {}) {
 
 // ---------- Auth ----------
 
+// رابط الإحالة: t.me/tamnhaapp_bot?start=CODE يفتح البوت ويرد بزر web_app يحمل startapp=CODE
+// (صيغة startapp المباشرة تحتاج تفعيل Main Mini App من BotFather).
+const BOT_USERNAME = 'tamnhaapp_bot';
+const DEFAULT_MINI_APP_URL = 'https://abdulhadi50.github.io/tamnhaapp/';
+const REF_CODE_RE = /^[A-Za-z0-9]{4,16}$/;
+const TELEGRAM_ID_RE = /^\d{1,18}$/;
+
+function miniAppUrl(env) {
+  const raw = typeof env.MINI_APP_URL === 'string' ? env.MINI_APP_URL.trim() : '';
+  return /^https:\/\//i.test(raw) ? raw : DEFAULT_MINI_APP_URL;
+}
+
+function referralLink(code) {
+  return `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(code)}`;
+}
+
+// start_param: رقم = telegram_id المُحيل (الصيغة القديمة)، أو رمز إحالة قصير (ref_code) يُحوَّل عبر tamnha_resolve_ref_code.
+// أي قيمة أخرى تُتجاهل. أي فشل هنا لا يمنع تسجيل الدخول.
+async function resolveRefTelegramId(env, startParam) {
+  if (typeof startParam !== 'string') return null;
+  const raw = startParam.trim();
+  if (!raw) return null;
+  if (TELEGRAM_ID_RE.test(raw)) return raw;
+  if (!REF_CODE_RE.test(raw)) return null;
+  try {
+    const res = await rpc(env, 'tamnha_resolve_ref_code', { p_code: raw.toUpperCase() });
+    if (!res.ok) return null;
+    const id = res.data;
+    if (typeof id === 'number' && Number.isSafeInteger(id) && id > 0) return String(id);
+    if (typeof id === 'string' && TELEGRAM_ID_RE.test(id.trim())) return id.trim();
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function upsertTelegramUser(env, tg, startParam) {
-  const ref = typeof startParam === 'string' && /^\d{1,18}$/.test(startParam) ? startParam : null;
+  const ref = await resolveRefTelegramId(env, startParam);
   const base = {
     p_id: tg.id,
     p_first: tg.first_name || '',
@@ -274,10 +311,17 @@ async function notifyReferrer(env, tgUserId, referral) {
     if (ref.telegram_id === tgUserId) return;
     if (ref.notify_friend_join !== true) return;
     const name = typeof ref.first_name === 'string' && ref.first_name.trim() ? ref.first_name.trim().slice(0, 64) : '';
-    const text = name
-      ? `${name}، انضم صديق جديد إلى تمنّها عبر رابط دعوتك.`
+    const rewardRaw = referral.reward_referrer_diamonds !== undefined ? referral.reward_referrer_diamonds : referral.reward_referrer;
+    const reward = Number(rewardRaw);
+    const body = Number.isInteger(reward) && reward > 0
+      ? `دخل صديق جديد عبر رابطك: +${reward} ماسة.`
       : 'انضم صديق جديد إلى تمنّها عبر رابط دعوتك.';
-    await telegramApi(env, 'sendMessage', { chat_id: ref.telegram_id, text });
+    const text = name ? `${name}، ${body}` : body;
+    await telegramApi(env, 'sendMessage', {
+      chat_id: ref.telegram_id,
+      text,
+      reply_markup: { inline_keyboard: [[{ text: 'افتح تمنّها', web_app: { url: miniAppUrl(env) } }]] },
+    });
   } catch {
     // نتجاهل الفشل: الإشعار ثانوي.
   }
@@ -400,14 +444,14 @@ function parseAmount(v, { max = 1e12 } = {}) {
   return cents / 100;
 }
 
-async function readJson(request) {
+async function readJson(request, maxChars = MAX_BODY_CHARS) {
   let text;
   try {
     text = await request.text();
   } catch {
     return { error: 'invalid_json' };
   }
-  if (text.length > MAX_BODY_CHARS) return { error: 'payload_too_large' };
+  if (text.length > maxChars) return { error: 'payload_too_large' };
   if (!text) return { error: 'invalid_json' };
   try {
     const body = JSON.parse(text);
@@ -533,7 +577,7 @@ async function handleSettings(request, env) {
   return ok({ profile: publicProfile(row) }, env);
 }
 
-const TASK_SELECT_FIELDS = ['id', 'title', 'description', 'kind', 'url', 'reward_syp', 'reward_diamonds', 'active', 'created_at'];
+const TASK_SELECT_FIELDS = ['id', 'title', 'description', 'kind', 'url', 'image_url', 'is_daily', 'reward_syp', 'reward_diamonds', 'active', 'created_at'];
 const TASK_OUTPUT_FIELDS = [...TASK_SELECT_FIELDS, 'reward_gems'];
 
 function shapeTask(t) {
@@ -611,7 +655,16 @@ async function handleTaskSubmit(request, env) {
     const [status, message] = SUBMIT_ERRORS[data.code] || [400, 'تعذّر إرسال المهمة.'];
     return fail(data.code || 'submit_failed', message, env, status);
   }
-  return ok({ submission_id: data.submission_id, status: data.status }, env, 201);
+  // المهام اليومية تُعتمد فوراً وتُضاف مكافأتها (008): نرجّع الحالة والمكافأة والأرصدة الجديدة.
+  const out = { submission_id: data.submission_id, status: data.status };
+  if (data.auto_approved === true) {
+    out.auto_approved = true;
+    out.reward_syp = data.reward_syp;
+    out.reward_diamonds = data.reward_diamonds;
+    out.balance_syp = data.balance_syp;
+    out.balance_diamonds = data.balance_diamonds;
+  }
+  return ok(out, env, 201);
 }
 
 const WITHDRAW_ERRORS = {
@@ -656,6 +709,8 @@ async function handleWithdraw(request, env) {
 }
 
 const DEPOSIT_METHOD_RE = /^[a-z0-9_]{1,40}$/;
+// طرق الإيداع الموقوفة: شام كاش أُزيل من الإيداع (البديل: نجوم تيليجرام و TON).
+const DISABLED_DEPOSIT_METHODS = new Set(['sham_cash']);
 
 async function handleDeposit(request, env) {
   const { profile, response } = await requireUser(request, env, { write: true });
@@ -675,6 +730,9 @@ async function handleDeposit(request, env) {
     if (m) method = m;
   }
   if (!DEPOSIT_METHOD_RE.test(method)) return fail('invalid_method', 'طريقة الإيداع غير صحيحة.', env);
+  if (DISABLED_DEPOSIT_METHODS.has(method)) {
+    return fail('method_disabled', 'الإيداع عبر شام كاش متوقف حالياً. استخدم النجوم أو TON.', env, 400);
+  }
 
   const ref = randomRef('DEP');
   const inserted = await sb(env, '/rest/v1/deposits', {
@@ -893,6 +951,408 @@ const LIST_QUERIES = {
   withdrawals: 'id,user_id,method_id,address,amount_syp,status,created_at,processed_at',
 };
 
+// ---------- إيداع TON (TON Connect-less: عنوان + ميمو خاص بالمستخدم + تحقق عبر toncenter) ----------
+
+// عنوان استلام TON (نفس عنوان Worker الجوائز). يمكن تجاوزه عبر env.TON_RECEIVE_ADDRESS.
+const TON_DEFAULT_ADDRESS = 'UQD6aGy2f718h3kGsEAXNDwSS6-4dOgmfCOCoSZbpdHWVIur';
+const TON_DEFAULT_DIAMONDS_PER_TON = 150;
+const TON_DEFAULT_MIN_TON = 0.01;
+const TON_NANO = 1000000000n;
+const TON_TX_WINDOW_SECONDS = 24 * 60 * 60; // نافذة قبول المعاملات (ثانية)
+const TON_RECENT_SECONDS = 10 * 60; // معاملة مطابقة حديثة → has_recent
+const TON_MAX_TX = 25;
+const TONCENTER_TX_URL = 'https://toncenter.com/api/v2/getTransactions';
+
+function tonAddress(env) {
+  const a = typeof env.TON_RECEIVE_ADDRESS === 'string' ? env.TON_RECEIVE_ADDRESS.trim() : '';
+  return a || TON_DEFAULT_ADDRESS;
+}
+
+// إعدادات TON من ton_settings (صف واحد) مع افتراضيات آمنة إذا تعذّر القراءة.
+async function tonSettings(env) {
+  const out = { diamonds_per_ton: TON_DEFAULT_DIAMONDS_PER_TON, min_ton: TON_DEFAULT_MIN_TON };
+  try {
+    const res = await sb(env, '/rest/v1/ton_settings?select=diamonds_per_ton,min_ton&id=eq.1&limit=1');
+    const row = res.ok && Array.isArray(res.data) ? res.data[0] : null;
+    if (row) {
+      const dpt = Number(row.diamonds_per_ton);
+      const minTon = Number(row.min_ton);
+      if (Number.isInteger(dpt) && dpt > 0) out.diamonds_per_ton = dpt;
+      if (Number.isFinite(minTon) && minTon >= 0) out.min_ton = minTon;
+    }
+  } catch {
+    // نكمل بالافتراضيات.
+  }
+  return out;
+}
+
+// يستدعي tamnha_ton_intent(p_telegram_id) → memo ثابت للمستخدم (الميمو يولَّد ويُخزَّن أول مرة).
+async function tonIntentMemo(env, telegramId) {
+  if (!Number.isSafeInteger(telegramId) || telegramId <= 0) return { error: 'invalid_user' };
+  const res = await rpc(env, 'tamnha_ton_intent', { p_telegram_id: telegramId });
+  if (!res.ok) return { error: 'db_error' };
+  let memo = '';
+  if (Array.isArray(res.data)) {
+    const row = res.data[0];
+    if (row && typeof row.memo === 'string') memo = row.memo.trim();
+  } else if (res.data && typeof res.data.memo === 'string') {
+    memo = res.data.memo.trim();
+  }
+  if (!memo || memo.length > 128) return { error: 'db_error' };
+  return { memo };
+}
+
+function decodeBase64Utf8(b64) {
+  try {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return '';
+  }
+}
+
+// نص التعليق (memo) من رسالة TON الواردة: msg_data.text (base64) أو message.
+// إذا كان جسم الرسالة غير نصي (dataRaw/مشفّر) لا نطابق شيئاً.
+function tonTxMemo(msg) {
+  const md = msg && msg.msg_data;
+  if (md && typeof md === 'object') {
+    if (md['@type'] === 'msg.dataText' && typeof md.text === 'string') {
+      return decodeBase64Utf8(md.text).trim();
+    }
+    return '';
+  }
+  return msg && typeof msg.message === 'string' ? msg.message.trim() : '';
+}
+
+// POST /api/ton/intent — يرجع عنوان الاستلام + الميمو الخاص بالمستخدم + سعر الصرف والحد الأدنى.
+async function handleTonIntent(request, env) {
+  const { profile, response } = await requireUser(request, env, { write: true });
+  if (response) return response;
+
+  const intent = await tonIntentMemo(env, Number(profile.telegram_id));
+  if (intent.error) return fail('db_error', 'تعذّر تجهيز طلب الإيداع.', env, 502);
+  const settings = await tonSettings(env);
+  return ok(
+    {
+      address: tonAddress(env),
+      memo: intent.memo,
+      diamonds_per_ton: settings.diamonds_per_ton,
+      min_ton: settings.min_ton,
+      currency: 'TON',
+    },
+    env,
+  );
+}
+
+// POST /api/ton/check — يفحص معاملات المحفظة عبر toncenter v2 ويضيف الماسات مرة واحدة لكل tx (idempotent بالميمو + tx_hash).
+async function handleTonCheck(request, env) {
+  const { profile, response } = await requireUser(request, env, { write: true });
+  if (response) return response;
+
+  const telegramId = Number(profile.telegram_id);
+  const intent = await tonIntentMemo(env, telegramId);
+  if (intent.error) return fail('db_error', 'تعذّر قراءة طلب الإيداع.', env, 502);
+  const memo = intent.memo;
+  const settings = await tonSettings(env);
+  const minNano = BigInt(Math.max(0, Math.round(settings.min_ton * 1e9)));
+
+  let txs = [];
+  try {
+    const url = `${TONCENTER_TX_URL}?address=${encodeURIComponent(tonAddress(env))}&limit=${TON_MAX_TX}`;
+    const headers = { Accept: 'application/json' };
+    if (env.TONCENTER_API_KEY) headers['X-API-Key'] = env.TONCENTER_API_KEY;
+    const res = await fetch(url, { headers });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (!res.ok || !data || data.ok !== true || !Array.isArray(data.result)) {
+      return fail('ton_unreachable', 'تعذّر الاتصال بشبكة TON حالياً. جرّب بعد شوي.', env, 502);
+    }
+    txs = data.result;
+  } catch {
+    return fail('ton_unreachable', 'تعذّر الاتصال بشبكة TON حالياً. جرّب بعد شوي.', env, 502);
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  const credited = [];
+  let balance = Number.isFinite(Number(profile.diamonds)) ? Number(profile.diamonds) : 0;
+  let hasRecent = false;
+
+  for (const tx of txs) {
+    if (!tx || typeof tx !== 'object') continue;
+    const msg = tx.in_msg;
+    if (!msg || typeof msg !== 'object') continue;
+    const source = typeof msg.source === 'string' ? msg.source.trim() : '';
+    if (!source) continue; // رسالة خارجية بلا مرسل — ليست إيداع مستخدم
+    if (tonTxMemo(msg) !== memo) continue;
+    const valueStr = typeof msg.value === 'string' ? msg.value.trim() : '';
+    if (!/^\d{1,30}$/.test(valueStr)) continue;
+    const valueNano = BigInt(valueStr);
+    if (valueNano <= 0n || valueNano < minNano) continue;
+    const utime = Number(tx.utime);
+    if (!Number.isSafeInteger(utime) || utime <= 0) continue;
+    if (utime > now + 300) continue; // ساعة العقد متقدمة علينا
+    if (now - utime > TON_TX_WINDOW_SECONDS) continue; // معاملة قديمة خارج النافذة
+    if (now - utime <= TON_RECENT_SECONDS) hasRecent = true;
+
+    const tid = tx.transaction_id && typeof tx.transaction_id === 'object' ? tx.transaction_id : {};
+    const txHash = typeof tid.hash === 'string' ? tid.hash.trim() : '';
+    if (!txHash || txHash.length > 256) continue;
+    const ltRaw = tid.lt !== undefined && tid.lt !== null ? String(tid.lt).trim() : '';
+    const lt = /^\d{1,15}$/.test(ltRaw) ? Number(ltRaw) : null;
+
+    // diamonds = floor(amount_ton * diamonds_per_ton) — حساب صحيح بالـ nano لتفادي أخطاء العشريات.
+    const diamondsBig = (valueNano * BigInt(settings.diamonds_per_ton)) / TON_NANO;
+    const diamonds = Number(diamondsBig);
+    if (!Number.isSafeInteger(diamonds) || diamonds <= 0 || diamonds > 1000000000) continue;
+
+    const res = await rpc(env, 'tamnha_ton_credit', {
+      p_tx_hash: txHash,
+      p_lt: lt,
+      p_utime: utime,
+      p_from_addr: source,
+      p_amount_nano: valueStr,
+      p_memo: memo,
+      p_telegram_id: telegramId,
+      p_diamonds: diamonds,
+    });
+    if (!res.ok) return fail('db_error', 'تعذّر إضافة الماسات.', env, 502);
+    const data = res.data && typeof res.data === 'object' ? res.data : {};
+    if (typeof data.balance === 'number' && Number.isFinite(data.balance)) balance = data.balance;
+    if (data.credited === true) {
+      credited.push({ tx_hash: txHash, diamonds, amount_ton: Number(valueNano) / 1e9 });
+    }
+  }
+
+  return ok({ credited, balance, has_recent: hasRecent }, env);
+}
+
+// ---------- الإحالة (008/010) ----------
+
+// GET/POST /api/referral — رمز الإحالة الثابت + الرابط + عدد المدعوين + الأرباح (ماسات) + مكافآت الطرفين.
+async function handleReferral(request, env) {
+  const write = request.method === 'POST';
+  const { profile, response } = await requireUser(request, env, { write });
+  if (response) return response;
+
+  const res = await rpc(env, 'tamnha_referral_stats', { p_telegram_id: profile.telegram_id });
+  if (!res.ok) return fail('db_error', 'تعذّر جلب بيانات الإحالة.', env, 502);
+  const data = res.data && typeof res.data === 'object' ? res.data : {};
+  const code = typeof data.code === 'string' && data.code.trim() ? data.code.trim().toUpperCase() : null;
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : Number.isFinite(Number(v)) ? Number(v) : 0);
+  const rewardReferrer = num(data.reward_referrer_diamonds !== undefined ? data.reward_referrer_diamonds : data.reward_amount);
+  const rewardReferred = num(data.reward_referred_diamonds);
+  return ok(
+    {
+      code,
+      link: code ? referralLink(code) : null,
+      invited_count: num(data.invited_count),
+      earnings: num(data.earnings),
+      reward_amount: rewardReferrer,
+      reward_referrer_diamonds: rewardReferrer,
+      reward_referred_diamonds: rewardReferred,
+    },
+    env,
+  );
+}
+
+// ---------- القسائم وأكواد الاسترداد (009) ----------
+
+const VOUCHER_FIELDS = ['id', 'title_ar', 'title_en', 'image_url', 'amount_syp', 'price_syp', 'available_count', 'active', 'sort_order'];
+const MY_VOUCHER_FIELDS = ['id', 'code', 'title_ar', 'title_en', 'image_url', 'amount_syp', 'price_syp', 'created_at', 'status'];
+
+function pickFields(row, fields) {
+  const out = {};
+  if (!row || typeof row !== 'object') return out;
+  for (const key of fields) if (row[key] !== undefined) out[key] = row[key];
+  return out;
+}
+
+function rpcItems(data) {
+  if (Array.isArray(data)) return data;
+  if (!data || typeof data !== 'object') return [];
+  if (Array.isArray(data.items)) return data.items;
+  if (Array.isArray(data.vouchers)) return data.vouchers;
+  if (Array.isArray(data.users)) return data.users;
+  return [];
+}
+
+// GET /api/vouchers — القسائم الفعّالة مع عدد الرموز المتاحة.
+async function handleVouchers(request, env) {
+  const { response } = await requireUser(request, env);
+  if (response) return response;
+  const res = await rpc(env, 'tamnha_vouchers_list', {});
+  if (!res.ok) return fail('db_error', 'تعذّر جلب القسائم.', env, 502);
+  const items = rpcItems(res.data).map((v) => pickFields(v, VOUCHER_FIELDS));
+  return ok({ items, vouchers: items }, env);
+}
+
+// GET /api/my-vouchers — قسائم المستخدم مع رموزها.
+async function handleMyVouchers(request, env) {
+  const { profile, response } = await requireUser(request, env);
+  if (response) return response;
+  const res = await rpc(env, 'tamnha_my_vouchers', { p_telegram_id: profile.telegram_id });
+  if (!res.ok) return fail('db_error', 'تعذّر جلب قسائمك.', env, 502);
+  const items = rpcItems(res.data).map((v) => pickFields(v, MY_VOUCHER_FIELDS));
+  return ok({ items, vouchers: items }, env);
+}
+
+const VOUCHER_BUY_ERRORS = {
+  invalid_request: [400, 'الطلب غير مكتمل.'],
+  voucher_not_found: [404, 'القسيمة غير متاحة.'],
+  out_of_stock: [409, 'القسيمة غير متوفرة حاليًا.'],
+  insufficient_balance: [409, 'رصيدك غير كافٍ.'],
+  user_not_found: [404, 'الحساب غير موجود.'],
+  banned: [403, 'هذا الحساب موقوف.'],
+  restricted: [403, 'الحساب تحت المراجعة.'],
+};
+
+// POST /api/vouchers/buy {voucher_id}
+async function handleVoucherBuy(request, env) {
+  const { profile, response } = await requireUser(request, env, { write: true });
+  if (response) return response;
+  const parsed = await readJson(request);
+  if (parsed.error) return bodyError(parsed, env);
+  const voucherId = parsed.body.voucher_id;
+  if (!isUuid(voucherId)) return fail('invalid_voucher', 'معرّف القسيمة غير صحيح.', env);
+  const res = await rpc(env, 'tamnha_voucher_buy', { p_user: profile.id, p_voucher: voucherId });
+  if (!res.ok) return fail('db_error', 'تعذّر شراء القسيمة.', env, 502);
+  const data = res.data || {};
+  if (!data.ok) {
+    const [status, message] = VOUCHER_BUY_ERRORS[data.code] || [400, 'تعذّر شراء القسيمة.'];
+    const extra = {};
+    if (data.balance_syp !== undefined) extra.balance_syp = data.balance_syp;
+    if (data.price_syp !== undefined) extra.price_syp = data.price_syp;
+    return fail(data.code || 'voucher_buy_failed', message, env, status, extra);
+  }
+  return ok(
+    {
+      code: data.code,
+      balance: data.balance,
+      balance_syp: data.balance,
+      voucher: pickFields(data.voucher, VOUCHER_FIELDS),
+    },
+    env,
+    201,
+  );
+}
+
+const REDEEM_ERRORS = {
+  invalid_code: [400, 'الكود غير صحيح.'],
+  expired: [400, 'انتهت صلاحية الكود.'],
+  already_used: [409, 'استعملت هذا الكود من قبل.'],
+  used_up: [409, 'انتهى عدد استخدامات الكود.'],
+  user_not_found: [404, 'الحساب غير موجود.'],
+  banned: [403, 'هذا الحساب موقوف.'],
+  restricted: [403, 'الحساب تحت المراجعة.'],
+};
+
+// POST /api/redeem {code} — إضافة مبلغ الكود للرصيد (ليرة).
+async function handleRedeem(request, env) {
+  const { profile, response } = await requireUser(request, env, { write: true });
+  if (response) return response;
+  const parsed = await readJson(request);
+  if (parsed.error) return bodyError(parsed, env);
+  const raw = parsed.body.code;
+  if (typeof raw !== 'string') return fail('invalid_code', 'الكود غير صحيح.', env);
+  const code = raw.trim();
+  if (!code || code.length > 200) return fail('invalid_code', 'الكود غير صحيح.', env);
+  const res = await rpc(env, 'tamnha_redeem_code', { p_user: profile.id, p_code: code });
+  if (!res.ok) return fail('db_error', 'تعذّر استرداد الكود.', env, 502);
+  const data = res.data || {};
+  if (!data.ok) {
+    const [status, message] = REDEEM_ERRORS[data.code] || [400, 'تعذّر استرداد الكود.'];
+    return fail(data.code || 'redeem_failed', message, env, status);
+  }
+  return ok({ amount_syp: data.amount_syp, balance: data.balance, balance_syp: data.balance }, env);
+}
+
+// ---------- البحث عن المستخدمين والتحويل (009/010) ----------
+
+const SEARCH_USER_FIELDS = ['telegram_id', 'username', 'first_name', 'name', 'photo_url'];
+
+// GET /api/users/search?q= — بحث جزئي باليوزرنيم أو telegram_id، بدون أي بيانات حساسة، بدون نفس المستخدم.
+async function handleUsersSearch(request, env) {
+  const { profile, response } = await requireUser(request, env);
+  if (response) return response;
+  const url = new URL(request.url);
+  const q = (url.searchParams.get('q') || '').trim();
+  if (!q) return ok({ items: [], users: [] }, env);
+  if (q.length > 64) return fail('invalid_query', 'نص البحث طويل كتير.', env);
+  const res = await rpc(env, 'tamnha_users_search', { p_telegram_id: profile.telegram_id, p_q: q });
+  if (!res.ok) return fail('db_error', 'تعذّر البحث.', env, 502);
+  const items = rpcItems(res.data)
+    .filter((u) => u && String(u.telegram_id) !== String(profile.telegram_id))
+    .slice(0, 10)
+    .map((u) => pickFields(u, SEARCH_USER_FIELDS));
+  return ok({ items, users: items }, env);
+}
+
+const TRANSFER_ERRORS = {
+  user_not_found: [404, 'المستخدم غير موجود.'],
+  self: [400, 'ما فيك تحوّل لحسابك.'],
+  invalid_amount: [400, 'المبلغ غير صحيح.'],
+  insufficient: [409, 'رصيدك غير كافٍ.'],
+  banned: [403, 'هذا الحساب موقوف.'],
+  restricted: [403, 'الحساب تحت المراجعة.'],
+};
+
+// POST /api/transfer {to_telegram_id | telegram_id | username, amount_syp} — تحويل بالليرة فقط.
+async function handleTransfer(request, env) {
+  const { profile, response } = await requireUser(request, env, { write: true });
+  if (response) return response;
+  const parsed = await readJson(request);
+  if (parsed.error) return bodyError(parsed, env);
+  const body = parsed.body;
+
+  const amount = parseAmount(body.amount_syp, { max: 100000000 });
+  if (amount === null) return fail('invalid_amount', 'المبلغ غير صحيح.', env);
+
+  let target = null;
+  const tgRaw = body.to_telegram_id !== undefined && body.to_telegram_id !== null ? body.to_telegram_id : body.telegram_id;
+  if (tgRaw !== undefined && tgRaw !== null && tgRaw !== '') {
+    const s = typeof tgRaw === 'number' && Number.isSafeInteger(tgRaw) ? String(tgRaw) : typeof tgRaw === 'string' ? tgRaw.trim() : '';
+    if (!TELEGRAM_ID_RE.test(s)) return fail('user_not_found', 'المستخدم غير موجود.', env, 404);
+    target = s;
+  } else if (typeof body.username === 'string') {
+    const u = body.username.trim().replace(/^@/, '');
+    if (!u || !/^[A-Za-z0-9_]{3,32}$/.test(u)) return fail('user_not_found', 'المستخدم غير موجود.', env, 404);
+    target = u;
+  } else {
+    return fail('user_not_found', 'المستخدم غير موجود.', env, 404);
+  }
+
+  const res = await rpc(env, 'tamnha_transfer', { p_from: profile.id, p_to_username: target, p_amount: amount });
+  if (!res.ok) return fail('db_error', 'تعذّر تنفيذ التحويل.', env, 502);
+  const data = res.data || {};
+  if (!data.ok) {
+    const [status, message] = TRANSFER_ERRORS[data.code] || [400, 'تعذّر تنفيذ التحويل.'];
+    const extra = data.balance_syp !== undefined ? { balance_syp: data.balance_syp } : {};
+    return fail(data.code || 'transfer_failed', message, env, status, extra);
+  }
+  const to = data.to && typeof data.to === 'object' ? data.to : {};
+  const toName = to.name || data.to_name || to.username || data.to_username || 'مستخدم';
+  return ok(
+    {
+      to: {
+        telegram_id: to.telegram_id !== undefined ? to.telegram_id : null,
+        name: toName,
+        username: to.username !== undefined ? to.username : data.to_username || null,
+        photo_url: to.photo_url !== undefined ? to.photo_url : null,
+      },
+      amount_syp: data.amount_syp,
+      balance: data.balance,
+      balance_syp: data.balance,
+    },
+    env,
+  );
+}
+
 const WITHDRAW_METHOD_FIELDS = ['id', 'name', 'icon', 'min_syp'];
 
 async function handleWithdrawMethods(request, env) {
@@ -921,7 +1381,10 @@ async function handleList(request, env, table) {
     `/rest/v1/${table}?user_id=eq.${encodeURIComponent(profile.id)}&select=${select}&order=created_at.desc&limit=50`,
   );
   if (!res.ok) return fail('db_error', 'تعذّر جلب البيانات.', env, 502);
-  return ok({ items: Array.isArray(res.data) ? res.data : [] }, env);
+  let items = Array.isArray(res.data) ? res.data : [];
+  // سجل المعاملات: لا نكشف المراجع الداخلية (ref) للواجهة.
+  if (table === 'transactions') items = items.map((row) => { const { ref, ...rest } = row || {}; return rest; });
+  return ok({ items }, env);
 }
 
 // ---------- Router ----------
@@ -964,12 +1427,21 @@ export default {
       if (path === '/api/tasks/submit' && method === 'POST') return await handleTaskSubmit(request, scopedEnv);
       if (path === '/api/deposit' && method === 'POST') return await handleDeposit(request, scopedEnv);
       if (path === '/api/deposit/diamonds' && method === 'POST') return await handleDiamondDeposit(request, scopedEnv);
+      if (path === '/api/ton/intent' && method === 'POST') return await handleTonIntent(request, scopedEnv);
+      if (path === '/api/ton/check' && method === 'POST') return await handleTonCheck(request, scopedEnv);
       if (path === '/api/withdraw' && method === 'POST') return await handleWithdraw(request, scopedEnv);
       if (path === '/api/transactions' && method === 'GET') return await handleList(request, scopedEnv, 'transactions');
       if (path === '/api/withdrawals' && method === 'GET') return await handleList(request, scopedEnv, 'withdrawals');
       if (path === '/api/withdraw-methods' && method === 'GET') return await handleWithdrawMethods(request, scopedEnv);
+      if (path === '/api/referral' && (method === 'GET' || method === 'POST')) return await handleReferral(request, scopedEnv);
+      if (path === '/api/vouchers' && method === 'GET') return await handleVouchers(request, scopedEnv);
+      if (path === '/api/vouchers/buy' && method === 'POST') return await handleVoucherBuy(request, scopedEnv);
+      if (path === '/api/my-vouchers' && method === 'GET') return await handleMyVouchers(request, scopedEnv);
+      if (path === '/api/redeem' && method === 'POST') return await handleRedeem(request, scopedEnv);
+      if (path === '/api/users/search' && method === 'GET') return await handleUsersSearch(request, scopedEnv);
+      if (path === '/api/transfer' && method === 'POST') return await handleTransfer(request, scopedEnv);
       if (path === '/api/admin' || path.startsWith('/api/admin/')) {
-        return await handleAdmin(request, scopedEnv, { requireUser, ok, fail, rpc, readJson, bodyError, isUuid });
+        return await handleAdmin(request, scopedEnv, { requireUser, ok, fail, rpc, sb, readJson, bodyError, isUuid });
       }
 
       return fail('not_found', 'المسار غير موجود.', scopedEnv, 404);
