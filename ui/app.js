@@ -2357,11 +2357,14 @@
     var imgs = root.querySelectorAll('img[data-badge-img]');
     for (var i = 0; i < imgs.length; i++) {
       (function (img) {
-        img.addEventListener('error', function () {
+        function swap() {
           img.style.display = 'none';
           var fb = img.parentNode ? img.parentNode.querySelector('.result-badge-fb') : null;
           if (fb) fb.hidden = false;
-        });
+        }
+        img.addEventListener('error', swap);
+        // إن فشل تحميل الصورة قبل ربط المستمع (بلا إنترنت) نبدّل فورًا للبديل المحلي.
+        if (img.complete && !img.naturalWidth) swap();
       })(imgs[i]);
     }
   }
@@ -3427,11 +3430,14 @@
 
     var navGear = document.querySelector('[data-nav-gear]');
     if (navGear) {
-      navGear.addEventListener('error', function () {
+      var swapGear = function () {
         navGear.hidden = true;
         var fb = navGear.parentNode ? navGear.parentNode.querySelector('.nav-gear-fb') : null;
         if (fb) fb.hidden = false;
-      });
+      };
+      navGear.addEventListener('error', swapGear);
+      // إن فشل تحميل صورة الترس قبل ربط المستمع نبدّل فورًا للبديل المحلي (SVG).
+      if (navGear.complete && !navGear.naturalWidth) swapGear();
     }
     window.addEventListener('resize', layoutIndicator);
     window.addEventListener('orientationchange', function () { setTimeout(layoutIndicator, 220); });
