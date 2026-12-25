@@ -1509,7 +1509,7 @@
       var stars = diamondStars(d);
       var on = d === state.starPack;
       return '<button class="star-pack' + (on ? ' selected' : '') + '" type="button" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" data-action="select-star-pack" data-diamonds="' + d + '">' +
-        '<span class="star-pack-name">' + fmtNum(d) + ' ماسة</span>' +
+        '<span class="star-pack-name">' + icon('gem', 'star-gem') + '<span>' + fmtNum(d) + ' ماسة</span></span>' +
         '<span class="star-pack-price">' + starImg('star-img-btn') + '<span>' + fmtNum(stars) + ' نجوم</span></span>' +
         '<span class="star-pack-check" aria-hidden="true">' + icon('check') + '</span>' +
       '</button>';
@@ -1517,13 +1517,13 @@
     var body =
       '<div class="star-hero">' +
         '<span class="star-hero-ico">' + starImg('star-img star-img-lg') + '</span>' +
-        '<span><div class="star-rate">100 ماسة = 10 نجوم</div><div class="star-rate-sub">10 ماسات لكل نجمة · الدفع عبر Telegram Stars</div></span>' +
+        '<span><div class="star-rate">' + icon('gem', 'star-gem star-gem-lg') + '<span>100 ماسة = 10 نجوم</span></div><div class="star-rate-sub">10 ماسات لكل نجمة · الدفع عبر Telegram Stars</div></span>' +
       '</div>' +
       '<div class="field"><span class="field-label" id="starPackLabel">اختر الباقة</span>' +
         '<div class="star-packs" role="radiogroup" aria-labelledby="starPackLabel">' + packsHtml + '</div>' +
       '</div>' +
       '<div class="star-summary">' +
-        '<div class="star-summary-row"><span>ستحصل على</span><b id="starSummaryDiamonds">' + fmtNum(state.starPack) + ' ماسة</b></div>' +
+        '<div class="star-summary-row"><span>ستحصل على</span><b id="starSummaryDiamonds">' + icon('gem', 'star-gem') + '<span>' + fmtNum(state.starPack) + ' ماسة</span></b></div>' +
         '<div class="star-summary-row"><span>التكلفة بالنجوم</span><b id="starSummaryStars">' + starImg('star-img-btn') + '<span>' + fmtNum(diamondStars(state.starPack)) + ' نجوم</span></b></div>' +
         '<div class="star-summary-row"><span>رصيدك الحالي</span><b id="starSummaryBalance">' + balText + '</b></div>' +
       '</div>' +
@@ -1545,7 +1545,7 @@
       packs[i].setAttribute('aria-checked', on ? 'true' : 'false');
     }
     var dEl = $('starSummaryDiamonds');
-    if (dEl) dEl.textContent = fmtNum(d) + ' ماسة';
+    if (dEl) dEl.innerHTML = icon('gem', 'star-gem') + '<span>' + fmtNum(d) + ' ماسة</span>';
     var sEl = $('starSummaryStars');
     if (sEl) sEl.innerHTML = starImg('star-img-btn') + '<span>' + fmtNum(s) + ' نجوم</span>';
     var bEl = $('starSummaryBalance');
@@ -1626,6 +1626,7 @@
   // ==== نجاح إيداع الماسات: حركة TGS (Lottie) + بديل SVG متحرك ====
   var _tgsPromise = null;
   var _diaAnim = null;
+  var _diaToken = 0;
   function diamondFallbackSvg() {
     return '<svg class="dia-fallback" viewBox="0 0 160 160" role="presentation" focusable="false" aria-hidden="true">' +
       '<circle class="dia-ring" cx="80" cy="80" r="52" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="2"/>' +
@@ -1655,10 +1656,18 @@
     return _tgsPromise;
   }
   function destroyDiamondAnim() {
+    _diaToken += 1;
     if (_diaAnim) { try { _diaAnim.destroy(); } catch (e) {} _diaAnim = null; }
+    var old = document.querySelectorAll('#diamondAnim.is-lottie');
+    for (var i = 0; i < old.length; i++) {
+      old[i].classList.remove('is-lottie');
+      var extra = old[i].querySelectorAll('svg:not(.dia-fallback)');
+      for (var j = 0; j < extra.length; j++) { try { extra[j].parentNode.removeChild(extra[j]); } catch (e) {} }
+    }
   }
   async function mountDiamondAnim() {
     destroyDiamondAnim();
+    var token = _diaToken;
     var box = $('diamondAnim');
     if (!box) return;
     var reduce = false;
@@ -1667,7 +1676,8 @@
     var data = await loadTgsData();
     if (!data || !window.lottie) return;
     var now = $('diamondAnim');
-    if (now !== box || !state.sheet || state.sheet.type !== 'star-deposit-success') return;
+    if (token !== _diaToken || now !== box || !state.sheet || state.sheet.type !== 'star-deposit-success') return;
+    if (box.querySelector('svg:not(.dia-fallback)')) return;
     try {
       _diaAnim = window.lottie.loadAnimation({
         container: box,
@@ -1705,7 +1715,6 @@
     var before = state.profile && isFinite(Number(state.profile.diamonds)) ? Number(state.profile.diamonds) : 0;
     var want = before + Number(res.diamonds || 0);
     openSheet('star-deposit-success', { diamonds: res.diamonds, stars: res.stars, reference: res.reference || '', want: want });
-    mountDiamondAnim();
     pollStarCredit(want);
   }
   function starSuccessSheet(payload) {
