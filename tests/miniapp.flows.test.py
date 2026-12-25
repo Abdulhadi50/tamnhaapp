@@ -19,8 +19,7 @@
 - الوضع الحي يحمّل كسولًا: الرئيسية تجلب /api/me + /api/transactions فقط، ثم كل تبويب يجلب بياناته عند أول زيارة
   (المهام → /api/tasks، حسابي → /api/withdrawals، صفحة السحب → /api/withdraw-methods، صفحة الإحالة → /api/referral).
 - الصور الخارجية الوحيدة المسموح بها صور icons8 الزخرفية (ترس «حسابي» وشارة نتيجة التحويل)؛ الاختبار يقطعها محليًا
-  فلا يخرج أي طلب للشبكة، ويفشل أي مضيف خارجي آخر. بديل SVG للترس يُطبع WARN ولا يُسقط الاختبار
-  (السبب: swapGear تستخدم fb.hidden=false على عنصر <svg>، وخاصية hidden غير منعكسة على SVG فتبقى الخاصية ولا يظهر البديل).
+  فلا يخرج أي طلب للشبكة، ويفشل أي مضيف خارجي آخر. عند قطع صورة الترس يجب أن يظهر بديل SVG المحلي (fb.removeAttribute('hidden')).
 - طرق السحب الحالية: شام كاش (محددة) + بايننس (متاحة) + ليرتك (مقفلة «قريبًا»).
 """
 import json
@@ -801,14 +800,10 @@ def test_demo(browser):
         all(u.startswith(ALLOWED_IMG_HOSTS) for u in guard.images),
         "demo: الصور الخارجية المسموح بها وحدها صور icons8 الزخرفية: %s" % guard.images[:3],
     )
-    # ترس تبويب «حسابي» صورة خارجية؛ المفروض أن يظهر بديل SVG عند فشلها (بلا إنترنت).
-    # خلل واجهة مؤكد: swapGear تنفّذ fb.hidden = false على <svg class="nav-gear-fb">، وخاصية hidden
-    # غير منعكسة على عناصر SVG (تبقى خاصية hidden ولا يظهر البديل). الإصلاح: fb.removeAttribute('hidden').
+    # ترس تبويب «حسابي» صورة خارجية؛ عند قطعها محليًا (بلا إنترنت) يجب أن يظهر بديل SVG المحلي.
+    # (كان swapGear يستخدم fb.hidden=false على <svg> وهي غير منعكسة على SVG؛ أُصلح في 6e2ad0a.)
     gear_ok = page.locator("[data-nav-gear]").is_hidden() and page.locator(".nav-gear-fb").first.is_visible()
-    if gear_ok:
-        check(True, "demo: فشل صورة الترس يُظهر بديل SVG في تبويب حسابي")
-    else:
-        warn("خلل واجهة: صورة ترس «حسابي» فشلت لكن بديل SVG لم يظهر — fb.hidden=false لا تعمل على <svg>؛ استخدم fb.removeAttribute('hidden')")
+    check(gear_ok, "demo: فشل صورة الترس يُظهر بديل SVG في تبويب حسابي")
 
     # 16) اتجاه RTL وسلامة البنية
     check(page.locator("#toast").get_attribute("role") == "status", "demo: التوست منطقة إعلان للحالة")

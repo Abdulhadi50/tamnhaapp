@@ -17,7 +17,7 @@ python3 tests/miniapp.flows.test.py
 ```bash
 node --test tests/*.test.mjs && python3 tests/miniapp.flows.test.py
 ```
-النتيجة الحالية (2026-12-26 00:30): **164/164** لاختبارات Node (8 ملفات)، و**408/408** فحصًا لاختبار Playwright على `ui/` بتاريخ 00:00:10.
+النتيجة الحالية (2026-12-26 00:37): **164/164** لاختبارات Node (8 ملفات)، و**409/409** فحصًا لاختبار Playwright على `ui/` (commit `6e2ad0a`).
 
 ## الملفات
 - `helpers/workerHarness.mjs` — بيئة وهمية في الذاكرة:
@@ -52,12 +52,12 @@ node --test tests/*.test.mjs && python3 tests/miniapp.flows.test.py
   - أدمن أكواد الاسترداد: قائمة، إضافة (تطبيع upper، `invalid_code`، `invalid_amount`، `invalid_request` لـ max_uses/expires_at، `code_exists` 409)، تعديل PATCH يحفظ `used_count`، تبديل `active` (`redeem_code_not_found` 404)، غير الأدمن 403 على كل المسارات.
   - حدود المعدل: شراء/استرداد/تحويل يتشاركون 30 كتابة/دقيقة لكل مستخدم (الطلب 31 → 429 ولا يصل RPC)، مستخدم آخر غير متأثر.
   - السجل: `/api/transactions` يرجع `voucher_buy`, `voucher_redeem`, `transfer_out`, `transfer_in`, `referral` بلا `ref`، وكل مستخدم يرى حركاته فقط.
-- `miniapp.flows.test.py` — **408 فحوصات** Playwright على `ui/index.html` من `file://` (الواجهة الجديدة 00:00:10):
+- `miniapp.flows.test.py` — **409 فحوصات** Playwright على `ui/index.html` من `file://` (الواجهة الجديدة، commit `6e2ad0a`):
   - `window.Telegram.WebApp` وهمي و`LiveMock` يعترض API الوهمي فقط؛ يُسمح بمضيف `img.icons8.com` وحده (ترس «حسابي» وشارة نتيجة التحويل) مع قطعه محليًا فلا يخرج أي طلب شبكة، وأي مضيف آخر يفشل الاختبار.
   - التحميل الكسول: الرئيسية تجلب `/api/me` + `/api/transactions` فقط؛ `/api/tasks` لا يُطلب قبل زيارة تبويب المهام؛ أول زيارة لكل تبويب تجلب بياناته وحدها؛ إعادة الزيارة لا تعيد الطلب؛ `/api/referral` يُجلب عند فتح صفحة الإحالة فقط.
   - طرق السحب الثلاث: شام كاش (محددة، حد أدنى 5,000) + بايننس (متاحة، 10,000) + ليرتك (مقفلة «قريبًا» مع «الطريقة مقفلة مؤقتًا.») في التدفق الحي وسيناريو فشل الجلب وإعادة المحاولة.
   - الوضع الحي الوهمي: الرصيد والماسات، تبويبات بأيقونات بلا عناوين (أيقونة الترس لـ«حسابي»)، شيتات الإيداع/السحب/الماس، المهام (نجاح + pending)، فلاتر السجل، الإعدادات (`notify_friend_join`)، الإحالة، القسائم والتحويل والبحث، البوابات (`unauthorized`, `banned`, `rate_limited`, `down`, `restricted`، بلا تيليجرام، `initData` فارغ)، RTL/ar، صفر أخطاء JS.
-  - تحذير غير مُسقط (WARN) — خلل واجهة مؤكد: بديل SVG لترس «حسابي» لا يظهر عند فشل الصورة لأن `swapGear` تنفّذ `fb.hidden = false` على عنصر `<svg class="nav-gear-fb">`، وخاصية `hidden` غير منعكسة على SVG فتبقى الخاصية. الإصلاح في الواجهة: `fb.removeAttribute('hidden')` (وكذلك في `bindResultBadges` إن كان البديل عنصر SVG).
+  - فحص صارم: عند قطع صورة ترس «حسابي» محليًا يجب أن يظهر بديل SVG (`[data-nav-gear]` مخفية و`.nav-gear-fb` ظاهرة). كان `swapGear` يستخدم `fb.hidden = false` على `<svg>` وهي غير منعكسة على SVG؛ أُصلح في `6e2ad0a` بـ`fb.removeAttribute('hidden')`.
 ## ملاحظات عقد الـ Worker (للنسخة الحالية)
 - المصادقة: `Authorization: tma <initData>` حيث initData موقّع بتوكن البوت؛ المسارات المحمية: `/api/me`, `/api/tasks/submit`, `/api/deposit`, `/api/deposit/diamonds`, `/api/withdraw`, `/api/withdraw-methods`, `/api/transactions`, `/api/withdrawals`, `/api/settings`, `/api/referral`, `/api/vouchers`, `/api/vouchers/buy`, `/api/my-vouchers`, `/api/redeem`, `/api/users/search`, `/api/transfer`, `/api/ton/intent`, `/api/ton/check`. `/api/tasks` تعمل بدون توكن (بدون حالات إرسال) وبالتوكن (مع حالات المستخدم فقط). `/api/auth/telegram` تقبل `{ "init_data": "..." }` في الجسم.
 - الخطأ `unauthorized` يُرجع 401 لكل من الهيدر المفقود و initData المنتهي/المزوّر.
