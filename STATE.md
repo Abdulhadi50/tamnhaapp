@@ -45,3 +45,11 @@
 - موضوع رسالة Instinct (support@instinct.com) لم تُرسل؛ بطاقة Gmail أُغلقت؛ لا تعِد إرسالها إلا بطلب.
 - لا تلمس spotlight-awards أو hotbeehoney. لا تتواصل مع Pachat.
 - رسالة إشعارات المجموعة: group:3qeWHbGUWKim3dmkAiYCcz (Cue, حنين, عبود, هديل, يزن, نور) — الرد عليها عبر message_send(target="group:...").
+
+## النشر النهائي (25/12/2026 22:50 +03:00)
+- GitHub: https://github.com/Abdulhadi50/tamnhaapp (public، master). حساب Abdulhadi50.
+- الواجهة: GitHub Pages من docs/ → https://abdulhadi50.github.io/tamnhaapp/ (docs/index.html نسخة من ui/index.html النهائي 926KB، فيها لوحة الإدارة + عربي/إنجليزي + سجل معاملات + إعدادات + بوابة تيليجرام).
+- Worker tamnha-api: آخر نشر 22:48 (tag 123ded2c…)، index.js 40142 (sha 9da789de…) + admin.js 17346. ALLOWED_ORIGIN=https://abdulhadi50.github.io. الأسرار كلها موجودة (WEBHOOK_SECRET الحالي ضبطه عبود ليطابق tamnha-bot).
+- Bot tamnha-bot: https://tamnha-bot.starlimitedcom.workers.dev، webhook https://tamnha-bot.starlimitedcom.workers.dev/telegram/webhook، menu button web_app → https://abdulhadi50.github.io/tamnhaapp/.
+- أُرسل رابط الفتح للعبود 22:47.
+- متبقٍّ محتمل: اختبار المستخدم الحي من داخل تيليجرام؛ تحديث docs/index.html بعد أي تعديل ui/ جديد (cp ui/index.html docs/index.html ثم commit+push)؛ اختبار ويب هوك دفع نجوم تجريبي.
