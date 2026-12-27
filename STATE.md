@@ -69,3 +69,9 @@
 - لوحة الإدارة: تعديل الرصيد يشمل الماسات وكل ما يخص المستخدم + منع حظر حساب الأدمن.
 - أيقونة نجاح الإيداع الجديدة: /home/ubuntu/upload/DKYnqKxbZaerbPs6PaKjXz/HalloDuck-090-tgs-by-StickerEmojiRobot.zip → /tmp/duckzip/HalloDuck-090-by-StickerEmojiRobot.tgs (19379 بايت) — بدل success.tgs الحالي.
 - طرق السحب الحالية: شام كاش فقط (active). app_settings: app={currency:SYP,diamonds_per_syp:0}.
+
+## تشخيص 27/12
+- إيداع TON: /api/ton/check يرجع 502 ton_unreachable من الـWorker بينما toncenter v2 و tonapi.io يرجعان 200 من الساندبوكس. الحل: fallback إلى tonapi.io (يعمل بدون مفتاح) + مفتاح TONCENTER_API_KEY اختياري.
+- نجوم: Worker يقبل فقط {100,200,500,1000} بينما الواجهة تعرض [100,200,300,500,750,1000,2000,5000] → الباقات الكبيرة ترجع invalid_quantity. الحل: worker يقبل كل الباقات (10 ماسات = 1 نجمة).
+- طلب جديد: إعادة تصميم كاملة على نمط «برق» + إعادة تصميم الملف الشخصي + بطاقة «عجلة الحظ» بالرئيسية (جوائز ماسات حتى 2000 وليرات حتى 200 ل.س، الماسات بلونها الأصلي، تُستخدم بكل التطبيق).
+- مرجع برق: /workspace/tamnhaapp/review/barq-ref/x1.jpg, x2.jpg

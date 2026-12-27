@@ -476,19 +476,23 @@ function randomRef(prefix) {
 
 // ---------- إيداع الماسات بنجوم تيليجرام (Telegram Stars — XTR) ----------
 
-// السعر: كل 100 ماسة مقابل 10 نجوم تيليجرام (10 ماسات لكل نجمة واحدة).
+// السعر: 10 ماسات لكل نجمة واحدة (نجوم تيليجرام — XTR). الباقات المعروضة للواجهة فقط.
 const DIAMOND_RATE = 10;
 const DIAMOND_PACKS = Object.freeze({ 100: 10, 200: 20, 500: 50, 1000: 100 });
+// حدود الكمية المقبولة: أي عدد ماسات من مضاعفات 10 بين 10 و 100000 (النجوم = الماسات / 10).
+const DIAMOND_MIN = 10;
+const DIAMOND_MAX = 100000;
+const DIAMOND_STEP = 10;
 const INVOICE_LINK_RE = /^https:\/\/(t\.me|telegram\.me)\/[A-Za-z0-9_$+/=-]+$/;
 
-// يرجع { diamonds, stars } إذا كانت الكمية إحدى الباقات المسموحة، وإلا null.
+// يرجع { diamonds, stars } لأي كمية صحيحة من مضاعفات 10 ضمن [10, 100000]، وإلا null.
 function parseDiamondPack(value) {
   let n = null;
   if (typeof value === 'number') n = value;
   else if (typeof value === 'string' && /^\d{1,6}$/.test(value.trim())) n = Number(value.trim());
   if (n === null || !Number.isSafeInteger(n)) return null;
-  if (!Object.prototype.hasOwnProperty.call(DIAMOND_PACKS, n)) return null;
-  return { diamonds: n, stars: DIAMOND_PACKS[n] };
+  if (n < DIAMOND_MIN || n > DIAMOND_MAX || n % DIAMOND_STEP !== 0) return null;
+  return { diamonds: n, stars: n / DIAMOND_RATE };
 }
 
 // نداء Telegram Bot API. لا نسجّل التوكن ولا الرابط (الرابط يحتوي التوكن) في الأخطاء أو الردود.
@@ -784,7 +788,7 @@ async function handleWebhook(request, env) {
 }
 
 const DIAMOND_DEPOSIT_ERRORS = {
-  invalid_quantity: [400, 'الكمية غير صحيحة. اختر 100 أو 200 أو 500 أو 1000 ماسة.'],
+  invalid_quantity: [400, 'الكمية غير صحيحة. اختر عدد ماسات من مضاعفات 10 بين 10 و 100000.'],
   user_not_found: [404, 'الحساب غير موجود.'],
   banned: [403, 'هذا الحساب موقوف.'],
   duplicate_ref: [409, 'تعذّر إنشاء مرجع فريد للطلب. جرّب مرة أخرى.'],
@@ -801,8 +805,11 @@ async function handleDiamondDeposit(request, env) {
 
   const pack = parseDiamondPack(body.diamonds);
   if (!pack) {
-    return fail('invalid_quantity', 'الكمية غير صحيحة. اختر 100 أو 200 أو 500 أو 1000 ماسة.', env, 400, {
+    return fail('invalid_quantity', 'الكمية غير صحيحة. اختر عدد ماسات من مضاعفات 10 بين 10 و 100000.', env, 400, {
       allowed: Object.keys(DIAMOND_PACKS).map(Number),
+      min_diamonds: DIAMOND_MIN,
+      max_diamonds: DIAMOND_MAX,
+      step_diamonds: DIAMOND_STEP,
     });
   }
   if (!env.TELEGRAM_BOT_TOKEN) return fail('not_configured', 'الدفع بالنجوم غير مفعّل.', env, 503);
@@ -1046,7 +1053,128 @@ async function handleTonIntent(request, env) {
   );
 }
 
-// POST /api/ton/check — يفحص معاملات المحفظة عبر toncenter v2 ويضيف الماسات مرة واحدة لكل tx (idempotent بالميمو + tx_hash).
+// ---------- جلب معاملات TON: toncenter v2 أولاً ثم tonapi.io v2 كبديل ----------
+
+const TON_HTTP_TIMEOUT_MS = 8000;
+const TONAPI_TX_URL = 'https://tonapi.io/v2/blockchain/accounts';
+
+// fetch مع مهلة زمنية (AbortController) — يرمي عند الفشل/المهلة.
+async function fetchWithTimeout(url, options, ms = TON_HTTP_TIMEOUT_MS) {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+  try {
+    return await fetch(url, { ...options, ...(ctrl ? { signal: ctrl.signal } : {}) });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+// toncenter يعيد hash بصيغة base64 (32 بايت) وtonapi يعيده hex؛ نوحّد لـ hex حتى لا تُحتسب المعاملة مرتين بين المزوّدين.
+// أي قيمة ليست base64 لـ 32 بايت (مثل قيم الاختبارات) تبقى كما هي.
+function canonicalTonHash(raw) {
+  const h = typeof raw === 'string' ? raw.trim() : '';
+  if (!h || h.length > 256) return '';
+  if (/^[0-9a-f]{64}$/i.test(h)) return h.toLowerCase();
+  if (/^[A-Za-z0-9+/]{43}=$/.test(h)) {
+    try {
+      const bin = atob(h);
+      if (bin.length === 32) {
+        let hex = '';
+        for (let i = 0; i < bin.length; i++) hex += bin.charCodeAt(i).toString(16).padStart(2, '0');
+        return hex;
+      }
+    } catch {
+      return h;
+    }
+  }
+  return h;
+}
+
+// toncenter v2 getTransactions → معاملات موحّدة { hash, lt, utime, valueNano, source, memo } أو null عند الفشل.
+async function fetchToncenterTx(env) {
+  try {
+    const url = `${TONCENTER_TX_URL}?address=${encodeURIComponent(tonAddress(env))}&limit=${TON_MAX_TX}`;
+    const headers = { Accept: 'application/json' };
+    if (env.TONCENTER_API_KEY) headers['X-API-Key'] = env.TONCENTER_API_KEY;
+    const res = await fetchWithTimeout(url, { headers });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (!res.ok || !data || data.ok !== true || !Array.isArray(data.result)) return null;
+    const out = [];
+    for (const tx of data.result) {
+      if (!tx || typeof tx !== 'object') continue;
+      const msg = tx.in_msg;
+      if (!msg || typeof msg !== 'object') continue;
+      const tid = tx.transaction_id && typeof tx.transaction_id === 'object' ? tx.transaction_id : {};
+      const ltRaw = tid.lt !== undefined && tid.lt !== null ? String(tid.lt).trim() : '';
+      out.push({
+        hash: canonicalTonHash(tid.hash),
+        lt: /^\d{1,15}$/.test(ltRaw) ? Number(ltRaw) : null,
+        utime: Number(tx.utime),
+        valueNano: typeof msg.value === 'string' ? msg.value.trim() : '',
+        source: typeof msg.source === 'string' ? msg.source.trim() : '',
+        memo: tonTxMemo(msg),
+      });
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+// tonapi.io v2 blockchain/accounts/{address}/transactions → نفس البنية الموحّدة أو null عند الفشل.
+async function fetchTonapiTx(env) {
+  try {
+    const url = `${TONAPI_TX_URL}/${encodeURIComponent(tonAddress(env))}/transactions?limit=${TON_MAX_TX}`;
+    const headers = { Accept: 'application/json' };
+    if (env.TONAPI_KEY) headers.Authorization = `Bearer ${env.TONAPI_KEY}`;
+    const res = await fetchWithTimeout(url, { headers });
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    if (!res.ok || !data || !Array.isArray(data.transactions)) return null;
+    const out = [];
+    for (const tx of data.transactions) {
+      if (!tx || typeof tx !== 'object') continue;
+      const msg = tx.in_msg;
+      if (!msg || typeof msg !== 'object') continue;
+      const src = msg.source && typeof msg.source === 'object' ? msg.source.address : msg.source;
+      const memo =
+        msg.decoded_op_name === 'text_comment' && msg.decoded_body && typeof msg.decoded_body.text === 'string'
+          ? msg.decoded_body.text.trim()
+          : '';
+      const valRaw = msg.value !== undefined && msg.value !== null ? String(msg.value).trim() : '';
+      const ltRaw = tx.lt !== undefined && tx.lt !== null ? String(tx.lt).trim() : '';
+      out.push({
+        hash: canonicalTonHash(tx.hash),
+        lt: /^\d{1,15}$/.test(ltRaw) ? Number(ltRaw) : null,
+        utime: Number(tx.utime),
+        valueNano: valRaw,
+        source: typeof src === 'string' ? src.trim() : '',
+        memo,
+      });
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+// يجلب المعاملات من toncenter وإن فشل يجرّب tonapi؛ يرجع null إذا فشل الاثنان.
+async function fetchTonTransactions(env) {
+  const primary = await fetchToncenterTx(env);
+  if (primary !== null) return primary;
+  return await fetchTonapiTx(env);
+}
+
+// POST /api/ton/check — يفحص معاملات المحفظة (toncenter ثم tonapi) ويضيف الماسات مرة واحدة لكل tx (idempotent بالميمو + tx_hash).
 async function handleTonCheck(request, env) {
   const { profile, response } = await requireUser(request, env, { write: true });
   if (response) return response;
@@ -1058,23 +1186,8 @@ async function handleTonCheck(request, env) {
   const settings = await tonSettings(env);
   const minNano = BigInt(Math.max(0, Math.round(settings.min_ton * 1e9)));
 
-  let txs = [];
-  try {
-    const url = `${TONCENTER_TX_URL}?address=${encodeURIComponent(tonAddress(env))}&limit=${TON_MAX_TX}`;
-    const headers = { Accept: 'application/json' };
-    if (env.TONCENTER_API_KEY) headers['X-API-Key'] = env.TONCENTER_API_KEY;
-    const res = await fetch(url, { headers });
-    let data = null;
-    try {
-      data = await res.json();
-    } catch {
-      data = null;
-    }
-    if (!res.ok || !data || data.ok !== true || !Array.isArray(data.result)) {
-      return fail('ton_unreachable', 'تعذّر الاتصال بشبكة TON حالياً. جرّب بعد شوي.', env, 502);
-    }
-    txs = data.result;
-  } catch {
+  const txs = await fetchTonTransactions(env);
+  if (txs === null) {
     return fail('ton_unreachable', 'تعذّر الاتصال بشبكة TON حالياً. جرّب بعد شوي.', env, 502);
   }
 
@@ -1085,26 +1198,21 @@ async function handleTonCheck(request, env) {
 
   for (const tx of txs) {
     if (!tx || typeof tx !== 'object') continue;
-    const msg = tx.in_msg;
-    if (!msg || typeof msg !== 'object') continue;
-    const source = typeof msg.source === 'string' ? msg.source.trim() : '';
-    if (!source) continue; // رسالة خارجية بلا مرسل — ليست إيداع مستخدم
-    if (tonTxMemo(msg) !== memo) continue;
-    const valueStr = typeof msg.value === 'string' ? msg.value.trim() : '';
+    if (!tx.source) continue; // رسالة خارجية بلا مرسل — ليست إيداع مستخدم
+    if (!tx.memo || tx.memo !== memo) continue;
+    const valueStr = typeof tx.valueNano === 'string' ? tx.valueNano.trim() : '';
     if (!/^\d{1,30}$/.test(valueStr)) continue;
     const valueNano = BigInt(valueStr);
     if (valueNano <= 0n || valueNano < minNano) continue;
-    const utime = Number(tx.utime);
+    const utime = tx.utime;
     if (!Number.isSafeInteger(utime) || utime <= 0) continue;
     if (utime > now + 300) continue; // ساعة العقد متقدمة علينا
     if (now - utime > TON_TX_WINDOW_SECONDS) continue; // معاملة قديمة خارج النافذة
     if (now - utime <= TON_RECENT_SECONDS) hasRecent = true;
 
-    const tid = tx.transaction_id && typeof tx.transaction_id === 'object' ? tx.transaction_id : {};
-    const txHash = typeof tid.hash === 'string' ? tid.hash.trim() : '';
+    const txHash = tx.hash;
     if (!txHash || txHash.length > 256) continue;
-    const ltRaw = tid.lt !== undefined && tid.lt !== null ? String(tid.lt).trim() : '';
-    const lt = /^\d{1,15}$/.test(ltRaw) ? Number(ltRaw) : null;
+    const lt = Number.isSafeInteger(tx.lt) ? tx.lt : null;
 
     // diamonds = floor(amount_ton * diamonds_per_ton) — حساب صحيح بالـ nano لتفادي أخطاء العشريات.
     const diamondsBig = (valueNano * BigInt(settings.diamonds_per_ton)) / TON_NANO;
@@ -1115,7 +1223,7 @@ async function handleTonCheck(request, env) {
       p_tx_hash: txHash,
       p_lt: lt,
       p_utime: utime,
-      p_from_addr: source,
+      p_from_addr: tx.source,
       p_amount_nano: valueStr,
       p_memo: memo,
       p_telegram_id: telegramId,
@@ -1353,6 +1461,74 @@ async function handleTransfer(request, env) {
   );
 }
 
+// ---------- عجلة الحظ (012) ----------
+
+const WHEEL_PRIZE_FIELDS = ['id', 'kind', 'amount', 'weight', 'sort_order'];
+const WHEEL_SPIN_ERRORS = {
+  no_spins: [400, 'جرّبت حظك اليوم — رجّع غدًا.'],
+  user_not_found: [404, 'الحساب غير موجود.'],
+  banned: [403, 'هذا الحساب موقوف.'],
+  restricted: [403, 'الحساب تحت المراجعة.'],
+  no_prizes: [503, 'العجلة غير جاهزة حاليًا.'],
+};
+
+function wheelNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+// GET /api/wheel — حالة العجلة: الجوائز المتاحة + المحاولات المتبقية اليوم.
+async function handleWheel(request, env) {
+  const { profile, response } = await requireUser(request, env);
+  if (response) return response;
+  const res = await rpc(env, 'tamnha_wheel_state', { p_telegram_id: profile.telegram_id });
+  if (!res.ok) return fail('db_error', 'تعذّر جلب عجلة الحظ.', env, 502);
+  const data = res.data && typeof res.data === 'object' ? res.data : {};
+  const rawPrizes = Array.isArray(data.prizes) ? data.prizes : [];
+  // 'none' = بطاقة فارغة (013): تُعرض على العجلة بجائزتها 0.
+  const prizes = rawPrizes
+    .filter((p) => p && (p.kind === 'diamonds' || p.kind === 'syp' || p.kind === 'none') && (p.kind === 'none' || wheelNum(p.amount) > 0))
+    .map((p) => pickFields(p, WHEEL_PRIZE_FIELDS));
+  const daily = wheelNum(data.daily_spins);
+  return ok(
+    {
+      prizes,
+      spins_left: wheelNum(data.spins_left),
+      daily_spins: daily,
+      balance_syp: wheelNum(profile.balance_syp),
+      diamonds: wheelNum(profile.diamonds),
+    },
+    env,
+  );
+}
+
+// POST /api/wheel/spin — محاولة واحدة ذرية؛ تختار الجائزة بالوزن وتضيفها للرصيد.
+async function handleWheelSpin(request, env) {
+  const { profile, response } = await requireUser(request, env, { write: true });
+  if (response) return response;
+  const res = await rpc(env, 'tamnha_wheel_spin', { p_telegram_id: profile.telegram_id });
+  if (!res.ok) return fail('db_error', 'تعذّر تدوير العجلة.', env, 502);
+  const data = res.data && typeof res.data === 'object' ? res.data : {};
+  if (data.ok !== true) {
+    const code = typeof data.code === 'string' && data.code ? data.code : 'spin_failed';
+    const [status, message] = WHEEL_SPIN_ERRORS[code] || [400, 'تعذّر تدوير العجلة.'];
+    const extra = data.spins_left !== undefined ? { spins_left: wheelNum(data.spins_left) } : {};
+    return fail(code, message, env, status, extra);
+  }
+  const prize = data.prize && typeof data.prize === 'object' ? data.prize : {};
+  const kind = prize.kind === 'syp' ? 'syp' : prize.kind === 'none' ? 'none' : 'diamonds';
+  return ok(
+    {
+      prize: { kind, amount: kind === 'none' ? 0 : wheelNum(prize.amount) },
+      spins_left: wheelNum(data.spins_left),
+      daily_spins: wheelNum(data.daily_spins),
+      balance_syp: wheelNum(data.balance_syp),
+      diamonds: wheelNum(data.diamonds),
+    },
+    env,
+  );
+}
+
 const WITHDRAW_METHOD_FIELDS = ['id', 'name', 'icon', 'min_syp'];
 
 async function handleWithdrawMethods(request, env) {
@@ -1440,6 +1616,8 @@ export default {
       if (path === '/api/redeem' && method === 'POST') return await handleRedeem(request, scopedEnv);
       if (path === '/api/users/search' && method === 'GET') return await handleUsersSearch(request, scopedEnv);
       if (path === '/api/transfer' && method === 'POST') return await handleTransfer(request, scopedEnv);
+      if (path === '/api/wheel' && method === 'GET') return await handleWheel(request, scopedEnv);
+      if (path === '/api/wheel/spin' && method === 'POST') return await handleWheelSpin(request, scopedEnv);
       if (path === '/api/admin' || path.startsWith('/api/admin/')) {
         return await handleAdmin(request, scopedEnv, { requireUser, ok, fail, rpc, sb, readJson, bodyError, isUuid });
       }
