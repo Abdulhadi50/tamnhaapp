@@ -27,6 +27,10 @@
     diamondDeposit: '/api/deposit/diamonds',
     tonIntent: '/api/ton/intent',
     tonCheck: '/api/ton/check',
+    // عجلة الحظ: GET /api/wheel → { prizes:[{kind,amount,weight,sort_order}], spins_left, daily_spins }
+    // والتدوير POST /api/wheel/spin → { prize:{kind,amount}, spins_left, balance_syp, diamonds }
+    wheel: '/api/wheel',
+    wheelSpin: '/api/wheel/spin',
     withdraw: '/api/withdraw',
     transactions: '/api/transactions',
     withdrawals: '/api/withdrawals',
@@ -110,6 +114,8 @@
     payment_cancelled: 'أُلغيت عملية الدفع. لم تُضف أي ماسة.',
     star_deposit_unavailable: 'إيداع الماسات بالنجوم غير متاح حاليًا.',
     ton_unavailable: 'إيداع TON غير متاح حاليًا.',
+    wheel_unavailable: 'عجلة الحظ غير متاحة حاليًا.',
+    no_spins: 'جرّبت اليوم — رجّع غدًا.',
     vouchers_unavailable: 'القسائم غير متاحة حاليًا.',
     voucher_unavailable: 'هذه القسيمة غير متاحة حاليًا.',
     voucher_not_found: 'هذه القسيمة غير متاحة حاليًا.',
@@ -551,7 +557,12 @@
       notifications: [
         { id: 'demo-n1', title: 'طلب سحب قيد المراجعة', body: 'طلب سحب 25,000 ل.س عن طريق شام كاش قيد المراجعة.', time: daysAgo(1), icon: 'clock', unread: true },
         { id: 'demo-n2', title: 'أضيفت ماسة جديدة', body: 'حصلت على 10 ماسات من مهمة تسجيل الدخول اليومي.', time: daysAgo(0), icon: 'gem', unread: true }
-      ]
+      ],
+      wheel: {
+        prizes: WHEEL_FALLBACK_PRIZES.map(function (p) { return { kind: p.kind, amount: p.amount, weight: 1 }; }),
+        spinsLeft: 1,
+        dailySpins: 1
+      }
     };
   }
 
@@ -910,6 +921,94 @@
     };
   }
 
+  /* ---------------- عجلة الحظ ---------------- */
+  // الترتيب الرسمي لعجلة العشرة قطاعات (يُستخدم فقط إن رجع /api/wheel بلا جوائز).
+  var WHEEL_FALLBACK_PRIZES = Object.freeze([
+    { kind: 'diamonds', amount: 25 }, { kind: 'diamonds', amount: 2000 }, { kind: 'syp', amount: 50 },
+    { kind: 'none', amount: 0 }, { kind: 'diamonds', amount: 100 }, { kind: 'syp', amount: 200 },
+    { kind: 'diamonds', amount: 250 }, { kind: 'syp', amount: 100 }, { kind: 'diamonds', amount: 500 },
+    { kind: 'none', amount: 0 }
+  ]);
+  function isWheelAvailable() {
+    return Boolean(config.endpoints && config.endpoints.wheel && config.endpoints.wheelSpin);
+  }
+  function normalizeWheelKind(v) {
+    var k = str(v).toLowerCase();
+    if (k === 'syp' || k === 'lira') return 'syp';
+    if (k === 'none' || k === 'empty') return 'none';
+    return 'diamonds';
+  }
+  function normalizeWheelPrize(p) {
+    p = p || {};
+    var kind = normalizeWheelKind(pick(p, 'kind', 'type'));
+    var amount = num(pick(p, 'amount', 'value', 'prize')) || 0;
+    if (kind !== 'none' && !(amount > 0)) kind = 'none';
+    return {
+      kind: kind,
+      amount: kind === 'none' ? 0 : amount,
+      weight: num(pick(p, 'weight')) || 1,
+      sortOrder: num(pick(p, 'sort_order', 'sortOrder', 'position'))
+    };
+  }
+  function wheelPrizesFrom(data) {
+    var list = data && (data.prizes || data.items || (Array.isArray(data) ? data : []));
+    var prizes = (Array.isArray(list) ? list : []).map(normalizeWheelPrize).filter(function (p) { return Boolean(p); });
+    if (!prizes.length) {
+      return WHEEL_FALLBACK_PRIZES.map(function (p) { return { kind: p.kind, amount: p.amount, weight: 1 }; });
+    }
+    if (prizes.some(function (p) { return p.sortOrder !== null; })) {
+      prizes = prizes.map(function (p, i) { return { p: p, i: i }; }).sort(function (a, b) {
+        var ao = a.p.sortOrder === null ? a.i : a.p.sortOrder;
+        var bo = b.p.sortOrder === null ? b.i : b.p.sortOrder;
+        return ao === bo ? a.i - b.i : ao - bo;
+      }).map(function (x) { return x.p; });
+    }
+    return prizes.map(function (p) { return { kind: p.kind, amount: p.amount, weight: p.weight }; });
+  }
+  async function loadWheel() {
+    if (!isWheelAvailable()) return null;
+    var data;
+    try {
+      data = await request(config.endpoints.wheel);
+    } catch (e) {
+      var info = toErrorInfo(e);
+      if (info.status === 404 || info.status === 405 || info.status === 501 || info.code === 'not_found' || info.code === 'not_configured') return null;
+      throw e;
+    }
+    return {
+      prizes: wheelPrizesFrom(data),
+      spinsLeft: num(pick(data, 'spins_left', 'spinsLeft')) || 0,
+      dailySpins: num(pick(data, 'daily_spins', 'dailySpins')) || 0
+    };
+  }
+  async function spinWheel() {
+    if (isPreview) throw new BridgeError('preview', MESSAGES.preview);
+    if (!isWheelAvailable()) throw new BridgeError('wheel_unavailable', MESSAGES.wheel_unavailable);
+    var data;
+    try {
+      data = await request(config.endpoints.wheelSpin, { method: 'POST', body: {} });
+    } catch (e) {
+      var info = toErrorInfo(e);
+      var code = str(info.code);
+      if (info.status === 404 || info.status === 405 || info.status === 501 || code === 'not_found' || code === 'not_configured') {
+        throw new BridgeError('wheel_unavailable', MESSAGES.wheel_unavailable, { status: info.status || 404 });
+      }
+      if (code === 'no_spins') throw new BridgeError('no_spins', MESSAGES.no_spins, { status: info.status || 400 });
+      throw e;
+    }
+    var raw = data.prize || {};
+    var kind = normalizeWheelKind(pick(raw, 'kind', 'type'));
+    var amount = num(pick(raw, 'amount', 'value')) || 0;
+    if (kind !== 'none' && !(amount > 0)) kind = 'none';
+    return {
+      prize: { kind: kind, amount: kind === 'none' ? 0 : amount },
+      spinsLeft: num(pick(data, 'spins_left', 'spinsLeft')) || 0,
+      dailySpins: num(pick(data, 'daily_spins', 'dailySpins')),
+      balanceSyp: num(pick(data, 'balance_syp', 'balanceSyp')),
+      diamonds: num(pick(data, 'diamonds'))
+    };
+  }
+
   window.TamnhaBridge = {
     isPreview: isPreview,
     config: config,
@@ -950,6 +1049,9 @@
     isTonAvailable: isTonAvailable,
     createTonIntent: createTonIntent,
     checkTonDeposit: checkTonDeposit,
+    isWheelAvailable: isWheelAvailable,
+    loadWheel: loadWheel,
+    spinWheel: spinWheel,
     createWithdraw: createWithdraw,
     BridgeError: BridgeError,
     toErrorInfo: toErrorInfo,

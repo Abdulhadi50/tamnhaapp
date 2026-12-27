@@ -79,7 +79,12 @@
       statusKind: '',
       checking: false,
       timer: null
-    }
+    },
+    wheel: null,
+    wheelSpinning: false,
+    wheelError: null,
+    wheelResult: null,
+    wheelAngle: 0
   };
 
   /* ================= أدوات عامة ================= */
@@ -95,16 +100,22 @@
   // قاموس الترجمة الإنجليزية: يطبّق على نصوص الواجهة فقط دون بيانات الخادم.
   var EN_TEXT = {
     'الإشعارات': 'Notifications',
+    'الرصيد الحالي': 'Current balance',
+    'إضافة أموال': 'Add money',
+    'العمليات': 'Activity',
+    'الخدمات': 'Services',
+    'الإحالة': 'Referral',
+    'أهلًا': 'Hi',
     'الحساب': 'Account',
     'الرئيسية': 'Home',
     'تحويل': 'Transfer',
     'بطاقاتي': 'My cards',
     'استرداد كود': 'Redeem code',
     'القسائم': 'Vouchers',
-    'اشترِ قسيمة واستلم الرمز فورًا.': 'Buy a voucher and get the code instantly.',
+    'اشترِ قسيمة واستلم الرمز.': 'Buy a voucher, get the code.',
     'القسائم غير متاحة حاليًا.': 'Vouchers are unavailable right now.',
     'ما في قسائم متاحة حاليًا': 'No vouchers available right now',
-    'عندما تُضاف قسائم جديدة ستظهر هنا.': 'New vouchers will appear here once added.',
+    'ما في قسائم بعد.': 'No vouchers yet.',
     'المبلغ:': 'Value:',
     'السعر:': 'Price:',
     'المتاح:': 'Available:',
@@ -113,13 +124,13 @@
     'جارٍ الشراء...': 'Buying...',
     'تم الشراء — رمز القسيمة': 'Purchased — voucher code',
     'تم شراء القسيمة.': 'Voucher purchased.',
-    'بطاقات القسائم التي اشتريتها مع رموزها.': 'The voucher cards you bought, with their codes.',
+    'قسائمك مع رموزها.': 'Your vouchers with their codes.',
     'بطاقاتي غير متاحة حاليًا.': 'Your cards are unavailable right now.',
     'ما عندك بطاقات بعد': 'You have no cards yet',
-    'اشترِ قسيمة من صفحة القسائم وستظهر بطاقتها هنا مع رمزها.': 'Buy a voucher from the vouchers page and its card will appear here with its code.',
+    'اشترِ قسيمة لتظهر بطاقتها هنا.': 'Buy a voucher and its card appears here.',
     'تصفّح القسائم': 'Browse vouchers',
     'القيمة:': 'Value:',
-    'أدخل الكود كما وصلك بالضبط. كل كود له عدد استخدامات وصلاحية محددة.': 'Enter the code exactly as you received it. Each code has its own usage limit and expiry.',
+    'أدخل الكود كما وصلك.': 'Enter the code as you received it.',
     'كود الاسترداد': 'Redemption code',
     'أدخل الكود هنا': 'Enter the code here',
     'استرداد': 'Redeem',
@@ -127,8 +138,8 @@
     'أدخل الكود أولًا.': 'Enter the code first.',
     'تم استرداد الكود.': 'Code redeemed.',
     'تعذّر استرداد الكود.': 'Could not redeem the code.',
-    'أدخل كود القسيمة لإضافة قيمته إلى رصيدك.': 'Enter the voucher code to add its value to your balance.',
-    'حوّل مبلغًا من رصيدك إلى مستخدم آخر.': 'Send an amount from your balance to another user.',
+    'أضف قيمة الكود إلى رصيدك.': 'Add the code value to your balance.',
+    'أرسل مبلغًا لأي مستخدم.': 'Send an amount to any user.',
     'المبلغ (ل.س)': 'Amount (SYP)',
     'متابعة': 'Continue',
     'رجوع': 'Back',
@@ -139,7 +150,7 @@
     'أدخل مبلغًا صحيحًا أكبر من صفر.': 'Enter a valid amount greater than zero.',
     'ابحث عن المستخدم': 'Find a user',
     'ID أو @username': 'ID or @username',
-    'ابحث بالمعرّف (ID) أو اسم المستخدم (@username).': 'Search by ID or username (@username).',
+    'ابحث بـ ID أو @username.': 'Search by ID or @username.',
     'جارٍ البحث...': 'Searching...',
     'ما في مستخدم بهذا الاسم أو المعرّف.': 'No user matches this name or ID.',
     'لازم يكون مسجّل بالتطبيق.': 'The user must be registered in the app.',
@@ -162,7 +173,7 @@
     'إحالة الأصدقاء': 'Refer friends',
     'ادعُ أصدقاءك واربح ماسات': 'Invite friends and earn diamonds',
     'دعوة الأصدقاء': 'Invite friends',
-    'اربح مكافأة عن كل صديق ينضم عبر رابطك.': 'Earn a reward for every friend who joins with your link.',
+    'ادعُ أصدقاءك واربح ماسات.': 'Invite friends and earn diamonds.',
     'عدد المدعوين': 'Invited friends',
     'الأرباح (ماسة)': 'Earnings (diamonds)',
     'مكافأة صديقك (ماسة)': 'Your friend reward (diamonds)',
@@ -173,12 +184,12 @@
     'جارٍ الإنشاء...': 'Creating...',
     'الإحالة غير متاحة حاليًا.': 'Referrals are unavailable right now.',
     'لم يتم إنشاء رابط الإحالة بعد.': 'The referral link has not been created yet.',
-    'تحصل أنت وصديقك على مكافأة عند انضمامه عبر رابطك.': 'You and your friend both get a reward when they join through your link.',
-    'تظهر المكافأة عند تفعيل برنامج الإحالة.': 'The reward appears once the referral program is enabled.',
+    'لك 20 ماسة ولكل صديق 10.': 'You get 20 diamonds, each friend gets 10.',
+    'برنامج الإحالة غير مفعّل حاليًا.': 'Referral program is not enabled yet.',
     'مهمة يومية': 'Daily task',
     'إتمام المهمة': 'Complete task',
     'المهمة اليومية تُحتسب فورًا بدون مراجعة.': 'The daily task is credited instantly with no review.',
-    'أكمل الخطوات في الرابط ثم ارجع واضغط إتمام المهمة.': 'Finish the steps in the link, then come back and tap Complete task.',
+    'أكمل الخطوات ثم اضغط إتمام.': 'Finish the steps, then tap Complete.',
     'تم إتمام المهمة اليومية وأُضيفت المكافأة.': 'Daily task completed and reward added.',
     'أُرسلت المهمة للمراجعة. المكافأة تُضاف بعد الاعتماد.': 'Task sent for review. The reward is added after approval.',
     'المهمة قيد المراجعة. لا تُضاف المكافأة حتى يتم اعتمادها.': 'The task is under review. The reward is added only after approval.',
@@ -191,10 +202,10 @@
     'رصيدك': 'Your balance',
     'رصيد الماسات': 'Diamond balance',
     'تحديث المعلومات': 'Refresh data',
-    'يعيد جلب الرصيد والمهام والسجل من جديد.': 'Reloads your balance, tasks and history.',
+    'يجلب أحدث البيانات.': 'Fetches the latest data.',
     'رصيدك من الماسات': 'Your diamond balance',
     'إيداع الماسات بالنجوم': 'Deposit diamonds with Stars',
-    'إيداع الماسات بنجوم تيليجرام': 'Deposit diamonds with Telegram Stars',
+    'بنجوم تيليجرام': 'With Telegram Stars',
     'إيداع الماسات عبر TON': 'Deposit diamonds via TON',
     'إيداع الماسات': 'Deposit diamonds',
     'تمت إضافة ماساتك': 'Diamonds added',
@@ -205,7 +216,7 @@
     'المرجع': 'Reference',
     'أُكّد الدفع من تيليجرام وأُضيفت الماسات إلى رصيدك.': 'Telegram confirmed the payment and the diamonds were added to your balance.',
     'أُضيفت الماسات إلى رصيدك بعد تأكيد التحويل.': 'The diamonds were added to your balance after the transfer was confirmed.',
-    'إذا لم يظهر الرصيد الجديد فورًا فسيُحدَّث تلقائيًا خلال ثوانٍ.': 'If the new balance does not appear right away, it updates automatically within seconds.',
+    'يُحدَّث الرصيد تلقائيًا خلال ثوانٍ.': 'Balance updates automatically within seconds.',
     'إيداع': 'Deposit',
     'سحب': 'Withdraw',
     'نجوم تيليجرام': 'Telegram Stars',
@@ -217,15 +228,15 @@
     'تحقّق من الإيداع': 'Check deposit',
     'جارٍ التحقق...': 'Checking...',
     'إيداع TON غير متاح حاليًا.': 'TON deposit is unavailable right now.',
-    'أرسل المبلغ إلى العنوان مع كتابة الميمو كما هو. الإيداع بدون الميمو قد لا يُحتسب.': 'Send the amount to the address and include the memo exactly as shown. A transfer without the memo may not be credited.',
-    'أرسل المبلغ ثم اضغط «تحقّق من الإيداع». نتحقق تلقائيًا كل بضع ثوانٍ.': 'Send the amount, then tap Check deposit. We check automatically every few seconds.',
+    'أرسل المبلغ مع الميمو كما هو.': 'Send the amount with the memo as shown.',
+    'أرسل ثم اضغط «تحقّق من الإيداع».': 'Send, then tap Check deposit.',
     'لم يصل إيداع بعد. سنتحقق تلقائيًا كل بضع ثوانٍ.': 'No deposit found yet. We will check again automatically every few seconds.',
     'تمت إضافة ماساتك.': 'Your diamonds were added.',
     'الحد الأدنى': 'Minimum',
     'قريبًا': 'Soon',
     'العمليات المالية غير متاحة حاليًا.': 'Money operations are unavailable right now.',
     '100 ماسة = 10 نجوم': '100 diamonds = 10 Stars',
-    '10 ماسات لكل نجمة · الدفع عبر Telegram Stars': '10 diamonds per Star · Paid with Telegram Stars',
+    '10 ماسات لكل نجمة': '10 diamonds per Star · Paid with Telegram Stars',
     '10 ماسات لكل نجمة': '10 diamonds per Star',
     'غير متاح حاليًا': 'Unavailable right now',
     'الدفع بالنجوم غير متاح': 'Star payment unavailable',
@@ -242,25 +253,25 @@
     'كل الحركات ما عدا الإيداع والسحب': 'All activity except deposits and withdrawals',
     'لا توجد معاملات في هذا التصنيف': 'No transactions in this category',
     'لا توجد عمليات مسجّلة بعد': 'No transactions yet',
-    'ستظهر هنا الإيداعات والسحوبات ومكافآت المهام بعد تنفيذها.': 'Your activity will appear here after it is processed.',
+    'ما في عمليات بعد.': 'No activity yet.',
     'مكافآت المهام': 'Task rewards',
     'استبدال جوائز': 'Reward redemptions',
     'أخرى': 'Other',
     'لا توجد مهام بعد': 'No tasks yet',
-    'عندما تُضاف مهام جديدة ستظهر هنا مع مكافأة كل مهمة.': 'New tasks will appear here with their rewards.',
+    'ما في مهام جديدة.': 'No new tasks.',
     'صباح الخير': 'Good morning',
     'نهارك سعيد': 'Good afternoon',
     'مساء الخير': 'Good evening',
     'جاهز تجمع ماسات اليوم؟ لديك': 'Ready to collect diamonds today? You have',
     'مهام متاحة': 'available tasks',
     'مهمة متاحة': 'available task',
-    'ما في مهام متاحة حاليًا. عُد لاحقًا أو حدّث الصفحة.': 'No tasks available right now. Check back later or refresh.',
+    'ما في مهام متاحة حاليًا.': 'No tasks available right now.',
     'تعذّر جلب مهام اليوم حاليًا.': 'Could not load today\'s tasks.',
     'إخفاء الرصيد': 'Hide balance',
     'إظهار الرصيد': 'Show balance',
     'تم إخفاء الرصيد.': 'Balance hidden.',
     'تم إظهار الرصيد.': 'Balance shown.',
-    'أنجز المهام المتاحة واحصل على ماسات. المكافأة تُضاف فقط بعد اعتماد المهمة.': 'Complete available tasks and earn diamonds. Rewards are added only after the task is approved.',
+    'أنجز المهام واجمع الماسات.': 'Complete tasks and earn diamonds.',
     'الكل': 'All',
     'متاحة': 'Available',
     'مراجعة': 'Review',
@@ -281,11 +292,17 @@
     'بدون مكافأة محددة': 'No reward specified',
     'تعذّر جلب المهام.': 'Could not load tasks.',
     'إعادة': 'Retry',
-    'اجمع الماسات واستبدلها بجوائز. الاستبدال لا يكتمل إلا بعد التأكيد.': 'Collect diamonds and redeem rewards. Redemption completes only after confirmation.',
-    'الماسات تُضاف بعد اعتماد المهام. الاستبدال يتم من متجر الجوائز عند توفّره.': 'Diamonds are added after task approval. Redemptions open when the rewards store is available.',
+    'استبدل ماساتك بجوائز.': 'Redeem your diamonds for rewards.',
+    'الماسات تُضاف بعد اعتماد المهام.': 'Diamonds are added after tasks are approved.',
     'متجر الجوائز قيد التجهيز': 'Rewards store coming soon',
-    'لم تُضف جوائز بعد. عندما تتوفر ستظهر هنا مع تكلفة كل جائزة، والاستبدال يتم بعد التأكيد.': 'No rewards have been added yet. They will appear here with their cost once available.',
+    'ما في جوائز بعد.': 'No rewards yet.',
     'متجر الجوائز': 'Rewards store',
+    'المكافآت': 'Rewards',
+    'مهام وعجلة حظ وجوائز.': 'Tasks, lucky wheel and rewards.',
+    'مهام متاحة': 'tasks available',
+    'ابدأ بمهمة واجمع ماسات.': 'Finish a task and collect diamonds.',
+    'كل المهام': 'All tasks',
+    'ما في مهام بعد': 'No tasks yet',
     'كيف تجمع الماسات؟': 'How to earn diamonds',
     'اختر مهمة متاحة': 'Pick an available task',
     'افتح تبويب المهام واقرأ شروط المهمة ومكافأتها.': 'Open Tasks and read the task terms and reward.',
@@ -294,18 +311,18 @@
     'استبدل عند الجاهزية': 'Redeem when ready',
     'عند اعتماد المهمة تُضاف الماسات، وعندها يمكنك اختيار جائزة من المتجر.': 'When approved, diamonds are added and you can choose a reward.',
     'جائزة': 'Reward',
-    'معلومات حسابك وسجل عملياتك وإعداداتك.': 'Your profile, activity, and settings.',
+    'حسابك': 'Your account',
     'عضو منذ': 'Member since',
     'نشط': 'Active',
     'رصيد ل.س': 'SYP balance',
     'سحب قيد المراجعة': 'Pending withdrawals',
     'طلبات السحب': 'Withdrawal requests',
     'لا توجد طلبات سحب': 'No withdrawal requests',
-    'عند إرسال طلب سحب سيظهر هنا مع حالته.': 'Your withdrawal requests will appear here with their status.',
+    'ما في طلبات سحب.': 'No withdrawal requests.',
     'الإصدار': 'Version',
     'الإعدادات': 'Settings',
     'إشعار انضمام صديق': 'Friend join notification',
-    'أرسل إشعارًا عند انضمام صديق عبر رابط الدعوة.': 'Notify me when a friend joins through my invite link.',
+    'أرسل إشعارًا عند انضمام صديق.': 'Notify me when a friend joins.',
     'اللغة': 'Language',
     'العربية': 'Arabic',
     'جارٍ الحفظ...': 'Saving...',
@@ -335,7 +352,7 @@
     'إدارة المستخدمين والمهام والطلبات': 'Manage users, tasks, and requests',
     'جارٍ تحميل طرق السحب...': 'Loading withdrawal methods...',
     'اختر طريقة السحب.': 'Choose a withdrawal method.',
-    'اختر المبلغ وطريقة الاستلام وأدخل العنوان.': 'Enter the amount, method, and payout address.',
+    'اختر المبلغ والطريقة.': 'Choose amount and method.',
     'افتح التطبيق من تيليجرام': 'Open the app from Telegram',
     'تعذّر فتح التطبيق': 'Could not open the app',
     'افتح التطبيق من داخل تيليجرام': 'Open the app inside Telegram',
@@ -358,8 +375,8 @@
     'نجوم': 'Stars',
     'ل.س': 'SYP',
     'لا توجد معاملات مسجّلة بعد': 'No transactions yet',
-    'ستظهر هنا مكافآت المهام واستبدال الجوائز وبقية الحركات بعد تنفيذها.': 'Task rewards, reward redemptions, and other activity will appear here once processed.',
-    'ستظهر هنا مكافآت المهام واستبدال الجوائز بعد تنفيذها.': 'Task rewards and reward redemptions will appear here once processed.',
+    'ما في حركات بعد.': 'No activity yet.',
+    'ما في حركات بعد.': 'Task rewards and reward redemptions will appear here once processed.',
     'تعذّر جلب المعاملات.': 'Could not load transactions.',
     'جرّب تصنيفًا آخر أو حدّث الصفحة.': 'Try another category or refresh.',
     'تصنيف المعاملات': 'Transaction categories',
@@ -504,7 +521,7 @@
     if (state.sheet) renderSheet();
     setTimeout(layoutIndicator, 60);
   }
-  // إيداع الماسات بنجوم تيليجرام: كل 100 ماسة = 10 نجوم (10 ماسات لكل نجمة).
+  // بنجوم تيليجرام: كل 100 ماسة = 10 نجوم (10 ماسات لكل نجمة).
   var DIAMOND_RATE = 10;
   var DIAMOND_PACKS = [100, 200, 300, 500, 750, 1000, 2000, 5000];
   var TON_ADDRESS_FALLBACK = 'UQD6aGy2f718h3kGsEAXNDwSS6-4dOgmfCOCoSZbpdHWVIur';
@@ -542,6 +559,15 @@
     } catch (e) { return Number(n).toFixed(2); }
   }
   function fmtNum(n) { return fmtInt(n); }
+  // عرض الرصيد بنمط برق: الجزء الصحيح كبير والكسور صغيرة مرتفعة (0.00 دائمًا).
+  function fmtSypHtml(n) {
+    var s = fmtSyp(n);
+    if (s === '—') return '—';
+    var dot = s.lastIndexOf('.');
+    var whole = dot >= 0 ? s.slice(0, dot) : s;
+    var frac = dot >= 0 ? s.slice(dot) : '';
+    return '<span class="syp" dir="ltr"><b class="syp-int">' + esc(whole) + '</b>' + (frac ? '<sup class="syp-frac">' + esc(frac) + '</sup>' : '') + '</span>';
+  }
   function maskCls() { return state.balanceHidden ? ' masked' : ''; }
   function fmtTon(n) {
     var v = Number(n);
@@ -663,7 +689,8 @@
         myVouchers: state.myVouchers,
         transactions: state.transactions,
         withdrawals: state.withdrawals,
-        notifications: state.notifications
+        notifications: state.notifications,
+        wheel: state.wheel
       }
     });
   }
@@ -689,7 +716,7 @@
       return '<span class="task-reward">' + icon('gem') + '<span dir="ltr" class="masked-value' + maskCls() + '">+' + fmtNum(t.rewardGems) + '</span></span>';
     }
     if (t.rewardSyp && t.rewardSyp > 0) {
-      return '<span class="task-reward"><span dir="ltr" class="masked-value' + maskCls() + '">+' + fmtSyp(t.rewardSyp) + '</span><span>ل.س</span></span>';
+      return '<span class="task-reward"><span dir="ltr" class="masked-value' + maskCls() + '">+' + fmtSypHtml(t.rewardSyp) + '</span><span>ل.س</span></span>';
     }
     return '';
   }
@@ -756,6 +783,7 @@
     if (Array.isArray(snap.transactions)) state.transactions = snap.transactions;
     if (Array.isArray(snap.withdrawals)) state.withdrawals = snap.withdrawals;
     if (snap.notifications !== undefined) state.notifications = snap.notifications;
+    if (snap.wheel !== undefined) state.wheel = snap.wheel;
     applyNotificationRead();
   }
 
@@ -770,7 +798,8 @@
     notifications: function () { return B.loadNotifications(); },
     referral: function () { return B.loadReferral(); },
     vouchers: function () { return B.loadVouchers(); },
-    myVouchers: function () { return B.loadMyVouchers(); }
+    myVouchers: function () { return B.loadMyVouchers(); },
+    wheel: function () { return B.loadWheel(); }
   };
   function applyKey(k, value) {
     if (k === 'profile') state.profile = value;
@@ -813,9 +842,9 @@
   }
   // الرئيسية: profile + آخر العمليات. المهام/الجوائز/السجل/حسابي: بيانات صفحتها فقط.
   function tabKeys(tab) {
-    if (tab === 'home') return ['profile', 'transactions'];
+    if (tab === 'home') return ['profile', 'transactions', 'wheel'];
     if (tab === 'tasks') return ['tasks'];
-    if (tab === 'rewards') return ['rewards'];
+    if (tab === 'rewards') return ['rewards', 'tasks', 'wheel'];
     if (tab === 'transactions') return ['transactions'];
     if (tab === 'account') return ['profile', 'transactions', 'withdrawals'];
     return [];
@@ -836,7 +865,7 @@
     }
     var res;
     try {
-      res = await ensureData(['profile', 'transactions'], { force: force !== false });
+      res = await ensureData(['profile', 'transactions', 'wheel'], { force: force !== false });
     } catch (e) {
       res = { errors: { profile: B.toErrorInfo(e) } };
     }
@@ -993,16 +1022,199 @@
 
   function quickActionsHtml() {
     var items = [
-      { action: 'open-transfer', icon: 'send', label: 'تحويل' },
-      { action: 'open-my-vouchers', icon: 'wallet', label: 'بطاقاتي' },
-      { action: 'open-redeem', icon: 'receipt', label: 'استرداد كود' },
-      { action: 'open-vouchers', icon: 'gift', label: 'القسائم' }
+      { action: 'open-transfer', icon: 'send', label: 'تحويل', cls: 'c-yellow' },
+      { action: 'open-my-vouchers', icon: 'wallet', label: 'بطاقاتي', cls: 'c-teal' },
+      { action: 'open-redeem', icon: 'receipt', label: 'استرداد كود', cls: 'c-sky' },
+      { action: 'open-vouchers', icon: 'gift', label: 'القسائم', cls: 'c-green' },
+      { action: 'open-referral', icon: 'user-plus', label: 'الإحالة', cls: 'c-violet' },
+      { action: 'open-withdraw', icon: 'withdraw', label: 'سحب', cls: 'c-orange' }
     ];
     return '<div class="quick-grid">' + items.map(function (it) {
       return '<button class="quick-btn" type="button" data-action="' + it.action + '">' +
-        '<span class="quick-ico">' + icon(it.icon) + '</span><span class="quick-label">' + it.label + '</span></button>';
+        '<span class="quick-ico ' + it.cls + '">' + icon(it.icon) + '</span><span class="quick-label">' + it.label + '</span></button>';
     }).join('') + '</div>';
   }
+
+  /* ================= عجلة الحظ ================= */
+  var WHEEL_PALETTE = ['#0F8B8D', '#FF9F1C', '#F0526B', '#A78BFA', '#22C55E', '#38BDF8'];
+  var WHEEL_NONE_COLOR = '#E9EDF7';
+  function wheelPrizes() {
+    var w = state.wheel;
+    return (w && Array.isArray(w.prizes) && w.prizes.length) ? w.prizes.slice(0, 10) : [];
+  }
+  function wheelPoint(cx, cy, r, deg) {
+    var rad = deg * Math.PI / 180;
+    return { x: cx + r * Math.sin(rad), y: cy - r * Math.cos(rad) };
+  }
+  function wheelSegmentsSvg(prizes, winIdx) {
+    var n = prizes.length;
+    var seg = 360 / n;
+    var cx = 100, cy = 100, r = 97;
+    var parts = ['<circle cx="100" cy="100" r="99" fill="#ffffff" stroke="#E6EAF5" stroke-width="1.6"/>'];
+    for (var i = 0; i < n; i++) {
+      var p = prizes[i];
+      var mid = i * seg;
+      var a0 = mid - seg / 2, a1 = mid + seg / 2;
+      var s = wheelPoint(cx, cy, r, a0), e = wheelPoint(cx, cy, r, a1);
+      var color = p.kind === 'none' ? WHEEL_NONE_COLOR : WHEEL_PALETTE[i % WHEEL_PALETTE.length];
+      parts.push('<path' + (winIdx === i ? ' class="wheel-seg-win"' : '') + ' d="M' + cx + ' ' + cy + ' L' + s.x.toFixed(2) + ' ' + s.y.toFixed(2) +
+        ' A' + r + ' ' + r + ' 0 0 1 ' + e.x.toFixed(2) + ' ' + e.y.toFixed(2) + ' Z" fill="' + color + '" stroke="#ffffff" stroke-width="2"/>');
+      if (p.kind === 'none') {
+        parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-70)">' +
+          '<circle r="12" fill="#F7F9FE"/>' +
+          '<use href="#i-gift" x="-9" y="-9" width="18" height="18" style="color:#9AA0B6"/></g>');
+        parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-50)">' +
+          '<text x="0" y="4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8A8F98" font-family="Tajarib, system-ui, sans-serif">' + esc(L('حظ', 'No')) + '</text></g>');
+        parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-39)">' +
+          '<text x="0" y="4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8A8F98" font-family="Tajarib, system-ui, sans-serif">' + esc(L('أوفر', 'luck')) + '</text></g>');
+      } else {
+        var ico = p.kind === 'syp' ? 'coin' : 'gem';
+        parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-74)">' +
+          '<circle r="11" fill="#ffffff" fill-opacity="0.94"/>' +
+          '<use href="#i-' + ico + '" x="-8" y="-8" width="16" height="16"/></g>');
+        parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-54)">' +
+          '<text x="0" y="4" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff" font-family="Tajarib, system-ui, sans-serif">' + esc(fmtNum(p.amount)) + '</text></g>');
+        parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-41)">' +
+          '<text x="0" y="4" text-anchor="middle" font-size="8.5" font-weight="700" fill="rgba(255,255,255,0.92)" font-family="Tajarib, system-ui, sans-serif">' + (p.kind === 'syp' ? esc(L('ل.س', 'SYP')) : esc(L('ماسة', 'gems'))) + '</text></g>');
+      }
+      var d = wheelPoint(cx, cy, 99, a0);
+      parts.push('<circle cx="' + d.x.toFixed(2) + '" cy="' + d.y.toFixed(2) + '" r="1.9" fill="#DCE3F1"/>');
+    }
+    return parts.join('');
+  }
+  function wheelResultHtml() {
+    var r = state.wheelResult;
+    if (!r || !r.prize) return '';
+    var p = r.prize;
+    var m = state.balanceHidden ? ' masked' : '';
+    if (p.kind === 'none') {
+      return '<div class="wheel-win is-none">' + icon('gift') + '<span>' + L('حظ أوفر المرة الجاية', 'Better luck next time') + '</span></div>';
+    }
+    if (p.kind === 'syp') {
+      return '<div class="wheel-win">' + icon('coin') + '<span>' + L('ربحت', 'You won') + ' ' + (state.balanceHidden ? '<b class="masked">' + fmtSypHtml(p.amount) + '</b>' : fmtSypHtml(p.amount)) + ' ' + L('ل.س', 'SYP') + '</span></div>';
+    }
+    return '<div class="wheel-win">' + icon('gem') + '<span>' + L('ربحت', 'You won') + ' <b class="' + m + '" dir="ltr">' + esc(fmtNum(p.amount)) + '</b> ' + L('ماسة', 'diamonds') + '</span></div>';
+  }
+  function wheelCardHtml() {
+    var w = state.wheel;
+    if (!w) return '';
+    var prizes = wheelPrizes();
+    if (!prizes.length) return '';
+    var spinning = state.wheelSpinning;
+    var winIdx = -1;
+    if (!spinning && state.wheelResult && state.wheelResult.prize) winIdx = wheelPrizeIndex(prizes, state.wheelResult.prize);
+    var action;
+    if (spinning) {
+      action = '<button class="wheel-btn" type="button" disabled>' + L('جارٍ الدوران...', 'Spinning...') + '</button>';
+    } else if (w.spinsLeft > 0) {
+      action = '<button class="wheel-btn" type="button" data-action="wheel-spin"' + (state.isPreview ? ' disabled' : '') + '>' + L('جرّب حظك', 'Try your luck') + '</button>';
+    } else {
+      action = '<div class="wheel-done" role="status">' + L('جرّبت اليوم — رجّع غدًا', 'You played today — come back tomorrow') + '</div>';
+    }
+    return '<section class="wheel-card' + (spinning ? ' is-spinning' : '') + '" aria-label="' + esc(L('عجلة الحظ', 'Lucky wheel')) + '">' +
+      '<div class="wheel-head">' +
+        '<h2>' + L('عجلة الحظ', 'Lucky wheel') + '</h2>' +
+        '<span class="wheel-tag">' + L('مرة كل يوم', 'Once a day') + '</span>' +
+      '</div>' +
+      '<div class="wheel-stage">' +
+        '<svg class="wheel-pointer" width="36" height="30" viewBox="0 0 36 30" aria-hidden="true">' +
+          '<path d="M18 30 3.5 6.4C2.2 4.3 3.7 1.6 6.2 1.6h23.6c2.5 0 4 2.7 2.7 4.8Z" fill="rgba(20,22,40,0.16)" transform="translate(0,2)"/>' +
+          '<path d="M18 30 3.5 6.4C2.2 4.3 3.7 1.6 6.2 1.6h23.6c2.5 0 4 2.7 2.7 4.8Z" fill="#FF9F1C"/>' +
+        '</svg>' +
+        '<div class="wheel-disc" style="transform:rotate(' + Number(state.wheelAngle || 0).toFixed(2) + 'deg)">' +
+          '<svg viewBox="0 0 200 200" aria-hidden="true">' + wheelSegmentsSvg(prizes, winIdx) + '</svg>' +
+        '</div>' +
+        '<span class="wheel-hub" aria-hidden="true">' + icon('sparkles') + '</span>' +
+      '</div>' +
+      (state.wheelError ? '<div class="wheel-err" role="alert">' + esc(state.wheelError) + '</div>' : '') +
+      wheelResultHtml() +
+      action +
+    '</section>';
+  }
+  function wheelPrizeIndex(prizes, prize) {
+    var i;
+    for (i = 0; i < prizes.length; i++) {
+      if (prizes[i].kind === prize.kind && (prize.kind === 'none' || Math.abs(Number(prizes[i].amount) - Number(prize.amount)) < 0.005)) return i;
+    }
+    if (prize.kind === 'none') {
+      for (i = 0; i < prizes.length; i++) if (prizes[i].kind === 'none') return i;
+    }
+    return 0;
+  }
+  function wheelTargetAngle(current, index, count) {
+    var seg = 360 / Math.max(1, count);
+    // منتصف القطاع index محليًا عند الزاوية index*seg (من أعلى العجلة مع عقارب الساعة)
+    var desired = (360 - (index * seg)) % 360;
+    var base = ((current % 360) + 360) % 360;
+    var delta = (desired - base + 360) % 360;
+    return current + 5 * 360 + delta;
+  }
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function applyWheelOutcome(res) {
+    var w = state.wheel || { prizes: wheelPrizes(), spinsLeft: 0, dailySpins: 0 };
+    if (res.spinsLeft !== null && res.spinsLeft !== undefined) w.spinsLeft = res.spinsLeft;
+    else w.spinsLeft = 0;
+    state.wheel = w;
+    if (state.profile) {
+      if (res.balanceSyp !== null && res.balanceSyp !== undefined) state.profile.balanceSyp = res.balanceSyp;
+      if (res.diamonds !== null && res.diamonds !== undefined) state.profile.diamonds = res.diamonds;
+    }
+    state.wheelResult = { prize: res.prize, spinsLeft: w.spinsLeft };
+    saveCache();
+    renderAll();
+  }
+  async function handleWheelSpin() {
+    if (state.wheelSpinning) return;
+    if (state.isPreview) { toast(L('لا يمكن الدوران الآن.', 'Cannot spin right now.')); return; }
+    var w = state.wheel;
+    if (!w) return;
+    if (!(w.spinsLeft > 0)) { toast(L('جرّبت اليوم — رجّع غدًا', 'You played today — come back tomorrow')); return; }
+    if (!(B.isWheelAvailable && B.isWheelAvailable())) { toast(L('عجلة الحظ غير متاحة حاليًا.', 'The wheel is unavailable right now.')); return; }
+    var prizes = wheelPrizes();
+    if (!prizes.length) return;
+    state.wheelSpinning = true;
+    state.wheelError = null;
+    state.wheelResult = null;
+    renderAll();
+    var res;
+    try {
+      res = await B.spinWheel();
+    } catch (err) {
+      state.wheelSpinning = false;
+      var info = (B.toErrorInfo ? B.toErrorInfo(err) : null) || {};
+      if (info.code === 'no_spins') {
+        if (state.wheel) state.wheel.spinsLeft = 0;
+        state.wheelError = null;
+        toast(L('جرّبت اليوم — رجّع غدًا', 'You played today — come back tomorrow'));
+      } else {
+        state.wheelError = info.message || L('تعذّر تدوير العجلة. حاول مرة أخرى.', 'Could not spin. Try again.');
+        toast(state.wheelError);
+      }
+      saveCache();
+      renderAll();
+      return;
+    }
+    // الخادم أكّد الجائزة: ندير العجلة نحو القطاع المطابق ثم نعرض النتيجة.
+    var idx = wheelPrizeIndex(prizes, res.prize);
+    var target = wheelTargetAngle(Number(state.wheelAngle || 0), idx, prizes.length);
+    state.wheelAngle = target;
+    var discs = document.querySelectorAll('.wheel-disc');
+    var wait = prefersReducedMotion() ? 0 : 3000;
+    if (discs.length && wait) {
+      Array.prototype.forEach.call(discs, function (disc) {
+        disc.classList.add('is-rotating');
+        void disc.offsetWidth;
+        disc.style.transform = 'rotate(' + target.toFixed(2) + 'deg)';
+      });
+    }
+    await new Promise(function (resolve) { setTimeout(resolve, wait); });
+    state.wheelSpinning = false;
+    applyWheelOutcome(res);
+    refreshQuiet(['transactions']);
+  }
+
   function renderHome() {
     var el = $('view-home');
     if (!el) return;
@@ -1011,50 +1223,45 @@
     var p = state.profile || {};
     var avail = availableCount();
     var hidden = state.balanceHidden;
-    var balanceText = p.balanceSyp === null || p.balanceSyp === undefined ? '—' : fmtSyp(p.balanceSyp);
+    var balanceText = p.balanceSyp === null || p.balanceSyp === undefined ? '—' : fmtSypHtml(p.balanceSyp);
     var diamondText = p.diamonds === null || p.diamonds === undefined ? '—' : fmtNum(p.diamonds);
-    var greetLine;
-    if (state.errors.tasks) {
-      greetLine = 'تعذّر جلب مهام اليوم حاليًا.';
-    } else if (avail > 0) {
-      greetLine = 'جاهز تجمع ماسات اليوم؟ لديك <b>' + fmtNum(avail) + '</b> ' + (avail === 1 ? 'مهمة متاحة' : 'مهام متاحة');
-    } else {
-      greetLine = 'ما في مهام متاحة حاليًا. عُد لاحقًا أو حدّث الصفحة.';
-    }
     var card =
       '<section class="balance-card" aria-label="بطاقة الرصيد">' +
-        '<svg class="card-watermark" aria-hidden="true"><use href="#i-gem-line"/></svg>' +
         '<div class="card-top">' +
-          '<span class="card-label-wrap"><span class="card-label">رصيدك</span></span>' +
+          '<span class="card-label-wrap"><span class="card-label">الرصيد الحالي</span></span>' +
           '<button class="eye-btn' + (hidden ? ' hidden' : '') + '" id="eyeBtn" type="button" data-action="toggle-eye" aria-label="' + (hidden ? 'إظهار الرصيد' : 'إخفاء الرصيد') + '" aria-pressed="' + (hidden ? 'true' : 'false') + '">' +
             '<svg class="on"><use href="#i-eye"/></svg><svg class="off"><use href="#i-eye-off"/></svg>' +
           '</button>' +
         '</div>' +
         '<div class="amount">' +
-          '<span class="amount-num' + (hidden ? ' masked' : '') + '" id="balanceNum">' + esc(balanceText) + '</span>' +
+          '<span class="amount-num' + (hidden ? ' masked' : '') + '" id="balanceNum">' + balanceText + '</span>' +
           '<span class="amount-cur">SYP</span>' +
         '</div>' +
-        '<button class="diamond-bar" type="button" data-action="tab" data-tab="rewards">' +
+        '<div class="bc-gems">' +
           gemBox('home', 'gem-tile') +
-          '<span class="gem-info"><span class="gem-label">رصيد الماسات</span><span class="gem-value"><b class="' + (hidden ? 'masked' : '') + '">' + esc(diamondText) + '</b><span>ماسة</span></span></span>' +
-          '<span class="gem-more">' + icon('chev-left') + '</span>' +
-        '</button>' +
+          '<span class="gem-value"><b class="' + (hidden ? 'masked' : '') + '">' + esc(diamondText) + '</b><span>ماسة</span></span>' +
+        '</div>' +
+        '<div class="bc-actions">' +
+          '<button class="bc-act" type="button" data-action="open-diamond-deposit"><span class="bc-act-ico">' + icon('plus') + '</span><span>إضافة أموال</span></button>' +
+          '<button class="bc-act" type="button" data-action="tab" data-tab="transactions"><span class="bc-act-ico">' + icon('list') + '</span><span>العمليات</span></button>' +
+          '<button class="bc-act" type="button" data-action="go-account"><span class="bc-act-ico">' + icon('user') + '</span><span>الحساب</span></button>' +
+        '</div>' +
       '</section>';
 
     var tasksHtml = '';
     if (state.errors.tasks) {
       tasksHtml = '<div class="notice">' + icon('alert') + '<span>' + esc(state.errors.tasks.message || 'تعذّر جلب المهام.') + '</span><button type="button" data-action="retry-load">إعادة</button></div>';
     } else if (!state.tasks.length) {
-      tasksHtml = '<div class="empty"><span class="empty-ico">' + icon('tasks') + '</span><h3>لا توجد مهام بعد</h3><p>عندما تُضاف مهام جديدة ستظهر هنا مع مكافأة كل مهمة.</p></div>';
+      tasksHtml = '<div class="empty"><span class="empty-ico">' + icon('tasks') + '</span><h3>لا توجد مهام بعد</h3></div>';
     } else {
-      var homeTasks = sortedTasks().slice(0, 3);
+      var homeTasks = sortedTasks().slice(0, 2);
       tasksHtml = '<div class="tasks">' + homeTasks.map(function (t) {
         var done = t.status === 'approved';
-        var sub = t.isDaily ? (t.status === 'available' ? 'مهمة يومية' : statusInfo(t.status).label) : (t.status === 'available' ? (t.description || 'مهمة متاحة') : statusInfo(t.status).label + (t.note ? ' — ' + t.note : ''));
+        var sub = t.isDaily ? 'يومية' : (t.status === 'available' ? '' : statusInfo(t.status).label);
         var right = t.status === 'available' ? taskRewardHtml(t) : statusPill(t.status);
         return '<button class="task' + (done ? ' done' : '') + '" type="button" data-action="open-task" data-id="' + esc(t.id) + '">' +
           '<span class="task-ico' + (done || t.status === 'rejected' ? ' gray' : '') + '">' + icon(t.icon || 'tasks') + '</span>' +
-          '<span class="task-txt"><span class="task-title">' + esc(t.title) + '</span><span class="task-sub">' + esc(sub) + '</span></span>' +
+          '<span class="task-txt"><span class="task-title">' + esc(t.title) + '</span>' + (sub ? '<span class="task-sub">' + esc(sub) + '</span>' : '') + '</span>' +
           (done ? '<span class="task-reward">' + taskRewardHtml(t) + '</span>' : right) +
           (done ? '<span class="task-check">' + icon('check') + '</span>' : '') +
         '</button>';
@@ -1064,16 +1271,17 @@
     var txHtml = '';
     var recentAll = logTransactions();
     if (recentAll.length) {
-      var recent = recentAll.slice(0, 2);
+      var recent = recentAll.slice(0, 3);
       txHtml = '<div class="sec-head"><div class="sec-title"><h2>آخر العمليات</h2></div>' +
-        '<button class="link" type="button" data-action="tab" data-tab="account"><span>عرض الكل</span>' + icon('chev-left') + '</button></div>' +
+        '<button class="link" type="button" data-action="tab" data-tab="transactions"><span>عرض الكل</span>' + icon('chev-left') + '</button></div>' +
         '<div class="section-card tx-list">' + recent.map(txRow).join('') + '</div>';
     }
 
     el.innerHTML =
-      '<header class="hello"><h1>' + esc(greeting()) + '</h1><p>' + greetLine + '</p></header>' +
       card +
+      '<div class="sec-head"><div class="sec-title"><h2>الخدمات</h2></div></div>' +
       quickActionsHtml() +
+      wheelCardHtml() +
       starCtaHtml() +
       '<div class="sec-head">' +
         '<div class="sec-title"><h2>مهام اليوم</h2>' + (avail ? '<span class="chip">' + fmtNum(avail) + ' متاحة</span>' : '') + '</div>' +
@@ -1090,6 +1298,7 @@
       case 'diamond_deposit': return 'إيداع ماسات';
       case 'withdraw': return 'سحب';
       case 'task': return 'مكافأة مهمة';
+      case 'wheel': return 'جائزة العجلة';
       case 'reward': return 'استبدال جائزة';
       case 'voucher_buy': return 'شراء قسيمة';
       case 'voucher_redeem': return 'استرداد كود';
@@ -1105,6 +1314,7 @@
     else if (t.kind === 'diamond_deposit') { ico = 'gem'; }
     else if (t.kind === 'withdraw') { ico = 'withdraw'; cls = 'out'; }
     else if (t.kind === 'task') { ico = 'gem'; }
+    else if (t.kind === 'wheel') { ico = 'gem'; }
     else if (t.kind === 'reward') { ico = 'gift'; cls = 'warn'; }
     else if (t.kind === 'voucher_buy') { ico = 'gift'; }
     else if (t.kind === 'voucher_redeem') { ico = 'receipt'; }
@@ -1116,7 +1326,7 @@
       amount = '<span class="tx-amount ' + (t.amountDiamonds > 0 ? 'pos' : 'neg') + '"><span class="gem">' + icon('gem') + '<span dir="ltr" class="' + (state.balanceHidden ? 'masked' : '') + '">' + dSign + fmtNum(t.amountDiamonds) + '</span></span><small>ماسة</small></span>';
     } else if (t.amountSyp !== null && t.amountSyp !== undefined) {
       var sSign = t.amountSyp > 0 ? '+' : '';
-      amount = '<span class="tx-amount ' + (t.amountSyp > 0 ? 'pos' : 'neg') + '"><span dir="ltr" class="' + (state.balanceHidden ? 'masked' : '') + '">' + sSign + fmtSyp(t.amountSyp) + '</span><small>ل.س</small></span>';
+      amount = '<span class="tx-amount ' + (t.amountSyp > 0 ? 'pos' : 'neg') + '"><span dir="ltr" class="' + (state.balanceHidden ? 'masked' : '') + '">' + sSign + fmtSypHtml(t.amountSyp) + '</span><small>ل.س</small></span>';
     }
     var txTitle = t.title ? String(t.title).trim() : '';
     if (!txTitle) txTitle = txKindLabel(t.kind);
@@ -1193,7 +1403,7 @@
     }
 
     el.innerHTML =
-      '<header class="page-head"><h1>المهام</h1><p>أنجز المهام المتاحة واحصل على ماسات. المكافأة تُضاف فقط بعد اعتماد المهمة.</p></header>' +
+      '<header class="page-head"><h1>المهام</h1><p>أنجز المهام واجمع الماسات.</p></header>' +
       '<div class="stats-row">' +
         '<div class="stat"><b>' + fmtNum(counts.available) + '</b><span>متاحة</span></div>' +
         '<div class="stat"><b>' + fmtNum(counts.pending) + '</b><span>قيد المراجعة</span></div>' +
@@ -1208,17 +1418,38 @@
   }
 
   /* ================= الجوائز ================= */
+  function taskRowCompact(t) {
+    var s = statusInfo(t.status);
+    var sub = t.isDaily ? 'يومية' : (t.status === 'available' ? '' : s.label);
+    var right = t.status === 'available' ? taskRewardHtml(t) : statusPill(t.status);
+    return '<button class="rw-task" type="button" data-action="open-task" data-id="' + esc(t.id) + '">' +
+      '<span class="task-ico' + (t.status === 'approved' || t.status === 'rejected' ? ' gray' : '') + '">' + icon(t.icon || 'tasks') + '</span>' +
+      '<span class="rw-task-txt"><b>' + esc(t.title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' +
+      right + '</button>';
+  }
   function renderRewards() {
     var el = $('view-rewards');
     if (!el) return;
     if (state.status === 'loading' && !state.profile) { el.innerHTML = skeletonList(); return; }
     var p = state.profile || {};
     var diamondText = p.diamonds === null || p.diamonds === undefined ? '—' : fmtNum(p.diamonds);
+    var all = sortedTasks();
+    var avail = all.filter(function (t) { return t.status === 'available' && t.active !== false; });
+    var rest = all.filter(function (t) { return !(t.status === 'available' && t.active !== false); });
+    var preview = avail.concat(rest).slice(0, 3);
+    var tasksHtml;
+    if (state.errors.tasks) {
+      tasksHtml = '<div class="notice">' + icon('alert') + '<span>' + esc(state.errors.tasks.message || 'تعذّر جلب المهام.') + '</span><button type="button" data-action="retry-load">إعادة</button></div>';
+    } else if (!preview.length) {
+      tasksHtml = '<div class="rw-empty">' + icon('tasks') + '<span>ما في مهام بعد</span></div>';
+    } else {
+      tasksHtml = '<div class="rw-tasks">' + preview.map(taskRowCompact).join('') + '</div>';
+    }
     var catalog;
     if (state.errors.rewards) {
       catalog = '<div class="notice">' + icon('alert') + '<span>' + esc(state.errors.rewards.message || 'تعذّر جلب الجوائز.') + '</span><button type="button" data-action="retry-load">إعادة</button></div>';
     } else if (!Array.isArray(state.rewards) || !state.rewards.length) {
-      catalog = '<div class="empty"><span class="empty-ico">' + icon('gift') + '</span><h3>متجر الجوائز قيد التجهيز</h3><p>لم تُضف جوائز بعد. عندما تتوفر ستظهر هنا مع تكلفة كل جائزة، والاستبدال يتم بعد التأكيد.</p></div>';
+      catalog = '<div class="empty"><span class="empty-ico">' + icon('gift') + '</span><h3>متجر الجوائز قيد التجهيز</h3><p>ما في جوائز بعد.</p></div>';
     } else {
       catalog = '<div class="reward-grid">' + state.rewards.map(function (r) {
         return '<button class="reward-card' + (r.available ? '' : ' disabled') + '" type="button" data-action="open-reward" data-id="' + esc(r.id) + '">' +
@@ -1230,22 +1461,21 @@
       }).join('') + '</div>';
     }
     el.innerHTML =
-      '<header class="page-head"><h1>الجوائز</h1><p>اجمع الماسات واستبدلها بجوائز. الاستبدال لا يكتمل إلا بعد التأكيد.</p></header>' +
-      '<section class="diamonds-hero" aria-label="رصيد الماسات">' +
-        '<svg class="gem-line-bg" aria-hidden="true"><use href="#i-gem-line"/></svg>' +
-        '<div class="dh-label">رصيدك من الماسات</div>' +
-        '<div class="dh-value"><b class="' + (state.balanceHidden ? 'masked' : '') + '">' + esc(diamondText) + '</b><span>ماسة</span></div>' +
-        '<p class="dh-note">الماسات تُضاف بعد اعتماد المهام. الاستبدال يتم من متجر الجوائز عند توفّره.</p>' +
+      '<header class="page-head"><h1>المكافآت</h1><p>مهام وعجلة حظ وجوائز.</p></header>' +
+      '<section class="rw-mint" aria-label="رصيد الماسات">' +
+        '<span class="rw-mint-ico">' + icon('gem') + '</span>' +
+        '<div class="rw-mint-txt"><span>رصيدك من الماسات</span><b class="' + (state.balanceHidden ? 'masked' : '') + '" dir="ltr">' + esc(diamondText) + '</b></div>' +
+        '<span class="rw-mint-unit">ماسة</span>' +
       '</section>' +
-      starCtaHtml() +
+      '<section class="rw-pink">' +
+        '<div class="rw-pink-txt"><b><span dir="ltr">' + fmtNum(avail.length) + '</span> مهام متاحة</b><span>ابدأ بمهمة واجمع ماسات.</span></div>' +
+        '<button class="rw-pink-btn" type="button" data-action="tab" data-tab="tasks">المهام</button>' +
+      '</section>' +
+      wheelCardHtml() +
+      '<div class="sec-head"><div class="sec-title"><h2>المهام</h2></div><button class="rw-link" type="button" data-action="tab" data-tab="tasks">كل المهام</button></div>' +
+      tasksHtml +
       '<div class="sec-head"><div class="sec-title"><h2>متجر الجوائز</h2>' + (Array.isArray(state.rewards) && state.rewards.length ? '<span class="chip">' + fmtNum(state.rewards.length) + ' جوائز</span>' : '') + '</div></div>' +
-      catalog +
-      '<div class="sec-head"><div class="sec-title"><h2>كيف تجمع الماسات؟</h2></div></div>' +
-      '<div class="steps">' +
-        '<div class="step"><span class="step-num">1</span><div><b>اختر مهمة متاحة</b><span>افتح تبويب المهام واقرأ شروط المهمة ومكافأتها.</span></div></div>' +
-        '<div class="step"><span class="step-num">2</span><div><b>أرسل المهمة للمراجعة</b><span>بعد الإرسال تصبح حالتها «قيد المراجعة» ولا تُضاف المكافأة فورًا.</span></div></div>' +
-        '<div class="step"><span class="step-num">3</span><div><b>استبدل عند الجاهزية</b><span>عند اعتماد المهمة تُضاف الماسات، وعندها يمكنك اختيار جائزة من المتجر.</span></div></div>' +
-      '</div>';
+      catalog;
     translateDom(el);
   }
 
@@ -1274,7 +1504,7 @@
     var s = statusInfo(w.status);
     return '<div class="tx">' +
       '<span class="tx-ico out">' + icon('withdraw') + '</span>' +
-      '<div class="tx-txt"><div class="tx-title">' + esc(methodNameFor(w)) + ' · <span class="' + (state.balanceHidden ? 'masked' : '') + '">' + esc(fmtSyp(w.amountSyp)) + '</span> ل.س</div>' +
+      '<div class="tx-txt"><div class="tx-title">' + esc(methodNameFor(w)) + ' · <span class="' + (state.balanceHidden ? 'masked' : '') + '">' + fmtSypHtml(w.amountSyp) + '</span> ل.س</div>' +
       '<div class="tx-sub">' + esc(fmtDate(w.createdAt) || '—') + (w.address ? ' · ' + esc(w.address) : '') + '</div></div>' +
       '<span class="status-pill ' + s.cls + '">' + icon(s.icon, 'icon-sm') + '<span>' + s.label + '</span></span>' +
     '</div>';
@@ -1314,7 +1544,7 @@
     if (state.errors.transactions) {
       listHtml = '<div class="notice">' + icon('alert') + '<span>' + esc(state.errors.transactions.message || 'تعذّر جلب المعاملات.') + '</span><button type="button" data-action="retry-load">إعادة</button></div>';
     } else if (!filtered.length) {
-      listHtml = '<div class="empty"><span class="empty-ico">' + icon('receipt') + '</span><h3>' + (all.length ? 'لا توجد معاملات في هذا التصنيف' : 'لا توجد معاملات مسجّلة بعد') + '</h3><p>' + (all.length ? 'جرّب تصنيفًا آخر أو حدّث البيانات.' : 'ستظهر هنا مكافآت المهام واستبدال الجوائز وبقية الحركات بعد تنفيذها.') + '</p></div>';
+      listHtml = '<div class="empty"><span class="empty-ico">' + icon('receipt') + '</span><h3>' + (all.length ? 'لا توجد معاملات في هذا التصنيف' : 'لا توجد معاملات مسجّلة بعد') + '</h3><p>' + (all.length ? 'جرّب تصنيفًا آخر أو حدّث البيانات.' : 'ما في حركات بعد.') + '</p></div>';
     } else {
       listHtml = '<div class="section-card tx-list">' + filtered.map(txRow).join('') + '</div>';
     }
@@ -1344,7 +1574,7 @@
     if (state.errors.transactions) {
       txList = '<div class="notice" style="margin:6px 0 10px">' + icon('alert') + '<span>' + esc(state.errors.transactions.message || 'تعذّر جلب العمليات.') + '</span><button type="button" data-action="retry-load">إعادة</button></div>';
     } else if (!logTx.length) {
-      txList = '<div class="tx"><div class="tx-txt"><div class="tx-title muted">لا توجد معاملات مسجّلة بعد</div><div class="tx-sub">ستظهر هنا مكافآت المهام واستبدال الجوائز بعد تنفيذها.</div></div></div>';
+      txList = '<div class="tx"><div class="tx-txt"><div class="tx-title muted">لا توجد معاملات مسجّلة بعد</div><div class="tx-sub">ما في حركات بعد.</div></div></div>';
     } else {
       var txs = state.expandTx ? logTx : logTx.slice(0, 5);
       txList = txs.map(txRow).join('') +
@@ -1355,7 +1585,7 @@
     if (state.errors.withdrawals) {
       withdrawalsList = '<div class="notice" style="margin:6px 0 10px">' + icon('alert') + '<span>' + esc(state.errors.withdrawals.message || 'تعذّر جلب طلبات السحب.') + '</span><button type="button" data-action="retry-load">إعادة</button></div>';
     } else if (!state.withdrawals.length) {
-      withdrawalsList = '<div class="tx"><div class="tx-txt"><div class="tx-title muted">لا توجد طلبات سحب</div><div class="tx-sub">عند إرسال طلب سحب سيظهر هنا مع حالته.</div></div></div>';
+      withdrawalsList = '<div class="tx"><div class="tx-txt"><div class="tx-title muted">لا توجد طلبات سحب</div><div class="tx-sub">ما في طلبات سحب.</div></div></div>';
     } else {
       withdrawalsList = state.withdrawals.slice(0, 4).map(withdrawalRow).join('');
     }
@@ -1375,7 +1605,7 @@
         '<div class="section-card-head"><h2>الإعدادات</h2></div>' +
         '<div class="setting-row">' +
           '<span class="row-ico">' + icon('bell') + '</span>' +
-          '<span class="row-txt"><span class="row-title">إشعار انضمام صديق</span><span class="row-sub">أرسل إشعارًا عند انضمام صديق عبر رابط الدعوة.</span></span>' +
+          '<span class="row-txt"><span class="row-title">إشعار انضمام صديق</span><span class="row-sub">أرسل إشعارًا عند انضمام صديق.</span></span>' +
           '<button class="switch' + (friendOn ? ' on' : '') + '" type="button" role="switch" aria-checked="' + (friendOn ? 'true' : 'false') + '" aria-label="إشعار انضمام صديق" data-action="toggle-friend-notify"' + (friendDisabled ? ' disabled' : '') + '><span class="switch-knob" aria-hidden="true"></span></button>' +
         '</div>' +
         (friendNote || '') +
@@ -1390,7 +1620,7 @@
       '</section>';
 
     el.innerHTML =
-      '<header class="page-head"><h1>حسابي</h1><p>معلومات حسابك وسجل عملياتك وإعداداتك.</p></header>' +
+      '<header class="page-head"><h1>حسابي</h1></header>' +
       '<section class="profile-card">' +
         '<span class="profile-avatar" data-avatar-wrap>' + avatarHtml + '</span>' +
         '<div class="profile-info">' +
@@ -1400,7 +1630,7 @@
         '</div>' +
       '</section>' +
       '<div class="stats-row">' +
-        '<div class="stat"><b dir="ltr" class="' + (state.balanceHidden ? 'masked' : '') + '">' + esc(p.balanceSyp === null || p.balanceSyp === undefined ? '—' : fmtSyp(p.balanceSyp)) + '</b><span>رصيد ل.س</span></div>' +
+        '<div class="stat"><b dir="ltr" class="' + (state.balanceHidden ? 'masked' : '') + '">' + (p.balanceSyp === null || p.balanceSyp === undefined ? '—' : fmtSypHtml(p.balanceSyp)) + '</b><span>رصيد ل.س</span></div>' +
         '<div class="stat"><b dir="ltr" class="' + (state.balanceHidden ? 'masked' : '') + '">' + esc(p.diamonds === null || p.diamonds === undefined ? '—' : fmtNum(p.diamonds)) + '</b><span>ماسة</span></div>' +
         '<div class="stat"><b class="' + (state.balanceHidden ? 'masked' : '') + '">' + fmtNum(pendingWd) + '</b><span>سحب قيد المراجعة</span></div>' +
       '</div>' +
@@ -1410,7 +1640,7 @@
       '</div>' +
       '<button class="row-btn refresh-row" type="button" data-action="refresh-all">' +
         '<span class="row-ico">' + icon('refresh') + '</span>' +
-        '<span class="row-txt"><span class="row-title">تحديث المعلومات</span><span class="row-sub">يعيد جلب الرصيد والمهام والسجل من جديد.</span></span>' +
+        '<span class="row-txt"><span class="row-title">تحديث المعلومات</span><span class="row-sub">يجلب أحدث البيانات.</span></span>' +
         icon('chev-left', 'row-arrow') +
       '</button>' +
       '<section class="section-card">' +
@@ -1430,7 +1660,7 @@
         '<div class="section-card-head"><h2>إحالة الأصدقاء</h2></div>' +
         '<button class="row-btn" type="button" data-action="open-referral">' +
           '<span class="row-ico">' + icon('user-plus') + '</span>' +
-          '<span class="row-txt"><span class="row-title">دعوة الأصدقاء</span><span class="row-sub">اربح مكافأة عن كل صديق ينضم عبر رابطك.</span></span>' +
+          '<span class="row-txt"><span class="row-title">دعوة الأصدقاء</span><span class="row-sub">ادعُ أصدقاءك واربح ماسات.</span></span>' +
           icon('chev-left', 'row-arrow') +
         '</button>' +
       '</section>' +
@@ -1499,7 +1729,7 @@
     }).join('');
     return '<div class="star-hero">' +
         '<span class="star-hero-ico">' + starImg('star-img star-img-lg') + '</span>' +
-        '<span><div class="star-rate">' + icon('gem', 'star-gem star-gem-lg') + '<span>100 ماسة = 10 نجوم</span></div><div class="star-rate-sub">10 ماسات لكل نجمة · الدفع عبر Telegram Stars</div></span>' +
+        '<span><div class="star-rate">' + icon('gem', 'star-gem star-gem-lg') + '<span>100 ماسة = 10 نجوم</span></div><div class="star-rate-sub">10 ماسات لكل نجمة</div></span>' +
       '</div>' +
       '<div class="field"><span class="field-label" id="starPackLabel">اختر الباقة</span>' +
         '<div class="star-packs" role="radiogroup" aria-labelledby="starPackLabel">' + packsHtml + '</div>' +
@@ -1572,9 +1802,9 @@
         '<button class="btn light block retry-methods" type="button" data-action="ton-retry">إعادة المحاولة</button>';
     }
     var t = state.ton;
-    var status = t.status || 'أرسل المبلغ ثم اضغط «تحقّق من الإيداع». نتحقق تلقائيًا كل بضع ثوانٍ.';
+    var status = t.status || 'أرسل ثم اضغط «تحقّق من الإيداع».';
     return '<div class="ton-rate">' +
-        '<span class="ton-rate-main">' + icon('gem', 'star-gem') + '<span>1 TON = ' + fmtTon(t.rate) + ' ماسة</span></span>' +
+        '<span class="ton-rate-main">' + icon('gem', 'star-gem') + '<span dir="ltr">1 TON = ' + fmtTon(t.rate) + ' ماسة</span></span>' +
         '<span class="ton-rate-min">الحد الأدنى ' + fmtTon(t.minTon) + ' TON</span>' +
       '</div>' +
       '<div class="field"><span class="field-label">عنوان الاستلام (TON)</span>' +
@@ -1585,7 +1815,7 @@
         '<div class="ton-box"><code id="tonMemo" dir="ltr">' + esc(t.memo) + '</code>' +
           '<button class="ton-copy" type="button" data-action="copy-ref" data-text="' + esc(t.memo) + '" aria-label="نسخ الميمو">' + icon('copy') + '<span>نسخ</span></button></div>' +
       '</div>' +
-      formNote('أرسل المبلغ إلى العنوان مع كتابة الميمو كما هو. الإيداع بدون الميمو قد لا يُحتسب.', '') +
+      formNote('أرسل المبلغ مع الميمو كما هو.', '') +
       '<div class="ton-status' + (t.statusKind ? ' ' + t.statusKind : '') + '" id="tonStatus">' + esc(status) + '</div>';
   }
 
@@ -1623,7 +1853,7 @@
       state.ton.memo = intent.memo || '';
       state.ton.rate = intent.diamondsPerTon || 150;
       state.ton.minTon = intent.minTon || 0.01;
-      state.ton.status = 'أرسل المبلغ ثم اضغط «تحقّق من الإيداع». نتحقق تلقائيًا كل بضع ثوانٍ.';
+      state.ton.status = 'أرسل ثم اضغط «تحقّق من الإيداع».';
       state.ton.statusKind = '';
       if (state.sheet && state.sheet.type === 'diamond-deposit') renderSheet();
       startTonPolling();
@@ -1707,7 +1937,7 @@
       '<span class="deposit-hero-txt"><b>رصيد الماسات</b><span class="' + (state.balanceHidden ? 'masked' : '') + '">' + esc(curDiamonds) + ' ماسة</span></span></div>';
     var body = hero + depositTabsHtml() + (tab === 'ton' ? tonPanelHtml() : starsPanelHtml());
     var foot = tab === 'ton' ? tonFootHtml() : starFootHtml();
-    return sheetShell('إيداع الماسات', tab === 'ton' ? 'إيداع الماسات عبر TON' : 'إيداع الماسات بنجوم تيليجرام', body, foot, { page: true });
+    return sheetShell('إيداع الماسات', tab === 'ton' ? 'إيداع الماسات عبر TON' : 'بنجوم تيليجرام', body, foot, { page: true });
   }
 
   /* ================= صفحة السحب ================= */
@@ -1786,7 +2016,7 @@
       if (balance === null || v <= balance) presets += '<button class="preset" type="button" data-action="preset" data-target="withdrawAmount" data-value="' + v + '">' + fmtSyp(v) + '</button>';
     });
     var body =
-      '<div class="amount-summary"><span>الرصيد المتاح</span><b dir="ltr" class="' + (state.balanceHidden ? 'masked' : '') + '">' + (balance === null ? '—' : fmtSyp(balance)) + ' ل.س</b></div>' +
+      '<div class="amount-summary"><span>الرصيد المتاح</span><b dir="ltr" class="' + (state.balanceHidden ? 'masked' : '') + '">' + (balance === null ? '—' : fmtSypHtml(balance)) + ' ل.س</b></div>' +
       '<div class="field"><label for="withdrawAmount">المبلغ</label>' +
         '<div class="input-wrap"><input id="withdrawAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value=""><span class="suffix">SYP</span></div>' +
         (presets ? '<div class="presets">' + presets + '</div>' : '') +
@@ -1809,7 +2039,7 @@
     else wLabel = 'إرسال طلب السحب';
     var foot = '<button class="btn primary block" id="withdrawSubmit" type="button" data-action="submit-withdraw"' + (canW ? '' : ' disabled') + '>' +
       icon('send') + '<span>' + esc(wLabel) + '</span></button>';
-    return sheetShell('سحب', 'اختر المبلغ وطريقة الاستلام وأدخل العنوان.', body, foot, { page: true });
+    return sheetShell('سحب', 'اختر المبلغ والطريقة.', body, foot, { page: true });
   }
 
   function taskBlockedNote() {
@@ -1827,7 +2057,7 @@
     var rewardFacts = '';
     if (task.rewardDiamonds && task.rewardDiamonds > 0) rewardFacts += '<div class="success-fact"><span>المكافأة</span><b class="' + (state.balanceHidden ? 'masked' : '') + '">' + fmtNum(task.rewardDiamonds) + ' ماسة</b></div>';
     if (task.rewardGems && task.rewardGems > 0) rewardFacts += '<div class="success-fact"><span>جواهر</span><b class="' + (state.balanceHidden ? 'masked' : '') + '">' + fmtNum(task.rewardGems) + ' ماسة</b></div>';
-    if (task.rewardSyp && task.rewardSyp > 0) rewardFacts += '<div class="success-fact"><span>مكافأة نقدية</span><b class="' + (state.balanceHidden ? 'masked' : '') + '">' + fmtSyp(task.rewardSyp) + ' ل.س</b></div>';
+    if (task.rewardSyp && task.rewardSyp > 0) rewardFacts += '<div class="success-fact"><span>مكافأة نقدية</span><b class="' + (state.balanceHidden ? 'masked' : '') + '">' + fmtSypHtml(task.rewardSyp) + ' ل.س</b></div>';
     if (!rewardFacts) rewardFacts = '<div class="success-fact"><span>المكافأة</span><b>غير محددة</b></div>';
     var body =
       '<div class="task-detail">' +
@@ -1844,7 +2074,7 @@
     if (task.status === 'available') {
       if (url) {
         body += '<button class="btn light block" type="button" data-action="open-task-url" data-id="' + esc(task.id) + '" style="margin-top:14px">' + icon('external') + '<span>فتح رابط المهمة</span></button>' +
-          '<p class="hint">' + (daily ? 'أكمل الخطوات في الرابط ثم ارجع واضغط إتمام المهمة.' : 'أكمل الخطوات في الرابط ثم ارجع وأرسل المهمة للمراجعة.') + '</p>';
+          '<p class="hint">' + (daily ? 'أكمل الخطوات ثم اضغط إتمام.' : 'أكمل الخطوات في الرابط ثم ارجع وأرسل المهمة للمراجعة.') + '</p>';
       }
       if (daily) {
         body += formNote('المهمة اليومية تُحتسب فورًا بدون مراجعة.', 'info') + taskBlockedNote() + errorBox('taskError');
@@ -1895,10 +2125,10 @@
         '<h3>تم استلام طلب السحب</h3>' +
         '<p>طلبك مسجّل قيد المراجعة. المبلغ محجوز من رصيدك، ولا يُعتبر السحب مكتملًا حتى تتم معالجته.</p>' +
         '<div class="success-facts">' +
-          '<div class="success-fact"><span>المبلغ</span><b class="' + (state.balanceHidden ? 'masked' : '') + '">' + fmtSyp(payload.amount) + ' ل.س</b></div>' +
+          '<div class="success-fact"><span>المبلغ</span><b class="' + (state.balanceHidden ? 'masked' : '') + '">' + fmtSypHtml(payload.amount) + ' ل.س</b></div>' +
           '<div class="success-fact"><span>الطريقة</span><b>' + esc(payload.methodName || 'طلب سحب') + '</b></div>' +
           '<div class="success-fact"><span>العنوان</span><b style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(payload.address || '—') + '</b></div>' +
-          (payload.balanceSyp !== null && payload.balanceSyp !== undefined ? '<div class="success-fact"><span>الرصيد بعد الحجز</span><b class="' + (state.balanceHidden ? 'masked' : '') + '">' + fmtSyp(payload.balanceSyp) + ' ل.س</b></div>' : '') +
+          (payload.balanceSyp !== null && payload.balanceSyp !== undefined ? '<div class="success-fact"><span>الرصيد بعد الحجز</span><b class="' + (state.balanceHidden ? 'masked' : '') + '">' + fmtSypHtml(payload.balanceSyp) + ' ل.س</b></div>' : '') +
           '<div class="success-fact"><span>الحالة</span><b>قيد المراجعة</b></div>' +
         '</div>' +
       '</div>';
@@ -1928,7 +2158,7 @@
     return sheetShell('الإشعارات', 'تحديثات حسابك', body, foot);
   }
 
-  /* ================= إيداع الماسات بنجوم تيليجرام ================= */
+  /* ================= بنجوم تيليجرام ================= */
   function currentDiamonds() {
     var d = state.profile ? state.profile.diamonds : null;
     return (d === null || d === undefined || d === '' || !isFinite(Number(d))) ? 0 : Number(d);
@@ -1946,7 +2176,7 @@
   function starCtaHtml() {
     var avail = starDepositAvailable();
     var sub = B.isDiamondDepositAvailable()
-      ? '100 ماسة = 10 نجوم · 10 ماسات لكل نجمة'
+      ? '10 ماسات لكل نجمة'
       : 'غير متاح حاليًا';
     return '<button class="star-cta" type="button" data-action="open-diamond-deposit">' +
       '<span class="star-cta-ico">' + starImg('star-img') + '</span>' +
@@ -2234,10 +2464,10 @@
           '<div class="success-fact"><span>رصيدك بعد الإيداع</span><b id="starSuccessBalance" class="' + m + '">' + esc(starSuccessBalanceText()) + '</b></div>' +
           (payload.reference ? '<div class="success-fact"><span>المرجع</span><b style="font-size:11px;direction:ltr;unicode-bidi:plaintext">' + esc(payload.reference) + '</b></div>' : '') +
         '</div>' +
-        '<p class="hint">إذا لم يظهر الرصيد الجديد فورًا فسيُحدَّث تلقائيًا خلال ثوانٍ.</p>' +
+        '<p class="hint">يُحدَّث الرصيد تلقائيًا خلال ثوانٍ.</p>' +
       '</div>';
     var foot = '<button class="btn primary block" type="button" data-action="close-sheet">' + icon('check') + '<span>تم</span></button>';
-    return sheetShell('تم الإيداع', viaTon ? 'إيداع الماسات عبر TON' : 'إيداع الماسات بنجوم تيليجرام', body, foot, { page: true });
+    return sheetShell('تم الإيداع', viaTon ? 'إيداع الماسات عبر TON' : 'بنجوم تيليجرام', body, foot, { page: true });
   }
   /* ================= القسائم والاسترداد والتحويل ================= */
   function rerenderIfSheet(type) {
@@ -2282,12 +2512,12 @@
       body = formNote('القسائم غير متاحة حاليًا.', 'danger') +
         '<button class="btn light block" type="button" data-action="retry-vouchers" style="margin-top:10px">إعادة المحاولة</button>';
     } else if (!state.vouchers.length) {
-      body = '<div class="empty"><span class="empty-ico">' + icon('gift') + '</span><h3>ما في قسائم متاحة حاليًا</h3><p>عندما تُضاف قسائم جديدة ستظهر هنا.</p></div>';
+      body = '<div class="empty"><span class="empty-ico">' + icon('gift') + '</span><h3>ما في قسائم متاحة حاليًا</h3><p>ما في قسائم بعد.</p></div>';
     } else {
       body = purchasedBoxHtml(state.lastPurchased) +
         '<div class="voucher-grid">' + state.vouchers.map(voucherCardHtml).join('') + '</div>';
     }
-    return sheetShell('القسائم', 'اشترِ قسيمة واستلم الرمز فورًا.', body, '', { page: true });
+    return sheetShell('القسائم', 'اشترِ قسيمة واستلم الرمز.', body, '', { page: true });
   }
   function myVoucherCardHtml(v) {
     var img = safeImage(v.imageUrl);
@@ -2314,27 +2544,27 @@
       body = formNote('بطاقاتي غير متاحة حاليًا.', 'danger') +
         '<button class="btn light block" type="button" data-action="retry-my-vouchers" style="margin-top:10px">إعادة المحاولة</button>';
     } else if (!state.myVouchers.length) {
-      body = '<div class="empty"><span class="empty-ico">' + icon('wallet') + '</span><h3>ما عندك بطاقات بعد</h3><p>اشترِ قسيمة من صفحة القسائم وستظهر بطاقتها هنا مع رمزها.</p>' +
+      body = '<div class="empty"><span class="empty-ico">' + icon('wallet') + '</span><h3>ما عندك بطاقات بعد</h3><p>اشترِ قسيمة لتظهر بطاقتها هنا.</p>' +
         '<button class="btn dark" type="button" data-action="open-vouchers" style="margin-top:12px">تصفّح القسائم</button></div>';
     } else {
       body = '<div class="my-voucher-list">' + state.myVouchers.map(myVoucherCardHtml).join('') + '</div>';
     }
-    return sheetShell('بطاقاتي', 'بطاقات القسائم التي اشتريتها مع رموزها.', body, '', { page: true });
+    return sheetShell('بطاقاتي', 'قسائمك مع رموزها.', body, '', { page: true });
   }
   function redeemSheet() {
     var body = '';
     if (state.redeemSuccess) {
-      body += formNote('تم استرداد الكود وإضافة <b dir="ltr" class="' + maskCls() + '">' + fmtSyp(state.redeemSuccess.amountSyp) + '</b> ل.س إلى رصيدك.', 'info');
+      body += formNote('تم استرداد الكود وإضافة <b dir="ltr" class="' + maskCls() + '">' + fmtSypHtml(state.redeemSuccess.amountSyp) + '</b> ل.س إلى رصيدك.', 'info');
     }
     body += '<div class="field"><label for="redeemCode">كود الاسترداد</label>' +
         '<div class="input-wrap"><input id="redeemCode" type="text" dir="ltr" autocomplete="off" placeholder="أدخل الكود هنا" maxlength="64" value="' + esc(state.redeemDraft || '') + '"></div>' +
-        '<p class="hint">أدخل الكود كما وصلك بالضبط. كل كود له عدد استخدامات وصلاحية محددة.</p></div>' +
+        '<p class="hint">أدخل الكود كما وصلك.</p></div>' +
       errorBox('redeemError') +
       previewBlockedNote() +
       '<button class="btn primary block" id="redeemSubmit" type="button" data-action="submit-redeem"' + (state.redeemBusy || !canSubmit() ? ' disabled' : '') + '>' +
         (state.redeemBusy ? '<span class="spinner"></span><span>جارٍ الاسترداد...</span>' : icon('check') + '<span>استرداد</span>') +
       '</button>';
-    return sheetShell('استرداد كود', 'أدخل كود القسيمة لإضافة قيمته إلى رصيدك.', body, '', { page: true });
+    return sheetShell('استرداد كود', 'أضف قيمة الكود إلى رصيدك.', body, '', { page: true });
   }
   function diamondWord(n) {
     n = Number(n) || 0;
@@ -2382,7 +2612,7 @@
   }
   function transferResultsHtml() {
     var q = String(state.transferQuery || '').trim();
-    if (!q) return '<p class="hint center">' + esc(L('ابحث بالمعرّف (ID) أو اسم المستخدم (@username).', 'Search by ID or username (@username).')) + '</p>';
+    if (!q) return '';
     if (state.transferSearching) return '<div class="list-state"><span class="spinner"></span><span>' + esc(L('جارٍ البحث...', 'Searching...')) + '</span></div>';
     if (state.transferError) return formNote(esc((state.transferError && state.transferError.message) || L('تعذّر البحث.', 'Search failed.')), 'danger');
     if (!state.transferResults) return '';
@@ -2438,7 +2668,7 @@
   }
   function transferSheet() {
     var title = 'تحويل';
-    var sub = 'حوّل مبلغًا من رصيدك إلى مستخدم آخر.';
+    var sub = 'أرسل مبلغًا لأي مستخدم.';
     var body = '';
     if (state.transferSuccess) {
       var s = state.transferSuccess;
@@ -2446,9 +2676,9 @@
       body = '<div class="result-box ok">' +
           resultBadge('ok') +
           '<h3 class="result-title">' + esc(L('تم التحويل بنجاح', 'Transfer completed')) + '</h3>' +
-          '<p class="result-text">' + esc(L('تم تحويل', 'Sent')) + ' <b dir="ltr" class="' + maskCls() + '">' + fmtSyp(s.amountSyp) + '</b> ' + esc(L('ل.س إلى', 'SYP to')) + ' ' + esc(to.name || 'المستخدم') + '.</p>' +
+          '<p class="result-text">' + esc(L('تم تحويل', 'Sent')) + ' <b dir="ltr" class="' + maskCls() + '">' + fmtSypHtml(s.amountSyp) + '</b> ' + esc(L('ل.س إلى', 'SYP to')) + ' ' + esc(to.name || 'المستخدم') + '.</p>' +
           '<div class="user-row static">' + userCardHtml(to) + '</div>' +
-          (s.balance !== null && s.balance !== undefined ? '<p class="result-sub">' + esc(L('الرصيد بعد التحويل:', 'Balance after transfer:')) + ' <b dir="ltr" class="' + maskCls() + '">' + fmtSyp(s.balance) + '</b> ' + esc(L('ل.س', 'SYP')) + '</p>' : '') +
+          (s.balance !== null && s.balance !== undefined ? '<p class="result-sub">' + esc(L('الرصيد بعد التحويل:', 'Balance after transfer:')) + ' <b dir="ltr" class="' + maskCls() + '">' + fmtSypHtml(s.balance) + '</b> ' + esc(L('ل.س', 'SYP')) + '</p>' : '') +
         '</div>' +
         '<button class="btn light block" type="button" data-action="close-sheet">' + esc(L('إغلاق', 'Close')) + '</button>';
       return sheetShell(title, sub, body, '', { page: true });
@@ -2467,7 +2697,7 @@
       body = '<div class="confirm-box">' +
           '<p>' + esc(L('تأكيد التحويل إلى', 'Confirm transfer to')) + ':</p>' +
           '<div class="user-row static">' + userCardHtml(c.user) + '</div>' +
-          '<p class="confirm-amount"><b dir="ltr" class="' + maskCls() + '">' + fmtSyp(c.amountSyp) + '</b> ' + esc(L('ل.س', 'SYP')) + '</p>' +
+          '<p class="confirm-amount">' + fmtSypHtml(c.amountSyp) + ' ' + esc(L('ل.س', 'SYP')) + '</p>' +
           '<div class="confirm-actions">' +
             '<button class="btn light" type="button" data-action="cancel-transfer">' + esc(L('رجوع', 'Back')) + '</button>' +
             '<button class="btn dark" id="transferConfirmBtn" type="button" data-action="confirm-transfer"' + (state.transferBusy || !canSubmit() ? ' disabled' : '') + '>' +
@@ -2659,7 +2889,7 @@
     var phrase = hasRewards
       ? L('ادعُ صديقك: لك ' + fmtInt(rewardMe) + ' ' + diamondWord(rewardMe) + ' ولكل صديق ' + fmtInt(rewardFriend) + ' ' + diamondWord(rewardFriend),
           'Invite a friend: you get ' + fmtInt(rewardMe) + ' diamonds and each friend gets ' + fmtInt(rewardFriend) + ' diamonds')
-      : L('ادعُ صديقك واربح ماسات عن كل صديق ينضم عبر رابطك.', 'Invite a friend and earn diamonds for every friend who joins with your link.');
+      : L('ادعُ صديقك واربح ماسات.', 'Invite a friend and earn diamonds for every friend who joins with your link.');
     body =
       '<div class="referral-hero"><p class="referral-hero-text">' + esc(phrase) + '</p></div>' +
       '<div class="stats-row">' +
@@ -2668,9 +2898,9 @@
         '<div class="stat"><b dir="ltr" class="' + m + '">' + (hasRewards ? fmtNum(rewardFriend) : '—') + '</b><span>' + esc(L('مكافأة صديقك (ماسة)', 'Your friend reward (diamonds)')) + '</span></div>' +
       '</div>' +
       (r.earningsSyp !== null && r.earningsSyp !== undefined
-        ? '<p class="hint">' + esc(L('ما يعادل', 'Equivalent to')) + ' <b dir="ltr" class="' + m + '">' + fmtSyp(r.earningsSyp) + '</b> ' + esc(L('ل.س', 'SYP')) + '</p>'
+        ? '<p class="hint">' + esc(L('ما يعادل', 'Equivalent to')) + ' <b dir="ltr" class="' + m + '">' + fmtSypHtml(r.earningsSyp) + '</b> ' + esc(L('ل.س', 'SYP')) + '</p>'
         : '') +
-      (hasRewards ? '' : '<p class="hint">' + esc(L('تظهر المكافأة عند تفعيل برنامج الإحالة.', 'The reward appears once the referral program is enabled.')) + '</p>') +
+      (hasRewards ? '' : '<p class="hint">' + esc(L('برنامج الإحالة غير مفعّل حاليًا.', 'The reward appears once the referral program is enabled.')) + '</p>') +
       '<div class="field"><span class="field-label">' + esc(L('رابط المشاركة', 'Share link')) + '</span>' +
         '<div class="ton-box"><code id="referralLink" dir="ltr">' + esc(r.link) + '</code>' +
           '<button class="ton-copy" type="button" data-action="copy-ref" data-text="' + esc(r.link) + '" aria-label="نسخ رابط الإحالة">' + icon('copy') + '<span>نسخ</span></button></div>' +
@@ -2735,6 +2965,17 @@
       avatar.innerHTML = photo
         ? '<img src="' + esc(photo) + '" alt="" referrerpolicy="no-referrer">'
         : '<svg><use href="#i-user"/></svg>';
+    }
+    var nameEl = $('topName');
+    if (nameEl) {
+      var nm = state.profile ? displayName() : '—';
+      nameEl.textContent = state.lang === 'en' ? nm : nm;
+    }
+    var hiEl = $('topHi');
+    if (hiEl) {
+      var hi = greeting();
+      if (state.lang === 'en') hi = hi === 'صباح الخير' ? 'Good morning' : (hi === 'نهارك سعيد' ? 'Good afternoon' : 'Good evening');
+      hiEl.textContent = hi;
     }
   }
 
@@ -3336,6 +3577,7 @@
         return;
       }
       if (action === 'open-diamond-deposit') { openSheet('diamond-deposit'); return; }
+      if (action === 'wheel-spin') { handleWheelSpin(); return; }
       if (action === 'deposit-tab') { setDepositTab(el.getAttribute('data-tab')); return; }
       if (action === 'ton-check') { runTonCheck(false); return; }
       if (action === 'ton-retry') { loadTonIntent(); return; }

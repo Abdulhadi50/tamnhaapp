@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#F5F6FB">
 <title>تمنّها — معاينة لوحة الإدارة</title>
 <style>
   @font-face{
@@ -12,27 +12,27 @@
     font-weight:700; font-style:normal; font-display:block;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;height:100%;background:#efefef}
+  html,body{margin:0;padding:0;height:100%;background:#F5F6FB}
   body{
     font-family:'Tajarib', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    font-weight:700; color:#0a0a0a;
+    font-weight:700; color:#141628;
     display:flex; justify-content:center; align-items:flex-start;
   }
   .phone{
-    width:min(100vw,430px); height:100dvh; background:#fff;
+    width:min(100vw,430px); height:100dvh; background:#F5F6FB;
     display:flex; flex-direction:column; overflow:hidden;
   }
   @media (min-width:520px) and (min-height:760px){
     body{align-items:center; padding:18px 0}
-    .phone{height:min(880px, calc(100dvh - 36px)); border-radius:40px; border:1px solid #ededed}
+    .phone{height:min(880px, calc(100dvh - 36px)); border-radius:40px; box-shadow:0 24px 60px rgba(26,32,72,.12)}
   }
   .demo-top{padding:22px 18px 8px}
   .demo-top h1{font-size:20px; margin:0 0 4px}
-  .demo-top p{font-size:11.5px; color:#737373; margin:0; line-height:1.6}
+  .demo-top p{font-size:11.5px; color:#8B90A6; margin:0; line-height:1.6}
   .demo-body{padding:14px 16px; overflow-y:auto; flex:1}
-  .demo-card{border:1px solid #ededed; border-radius:22px; padding:16px; margin-bottom:10px}
+  .demo-card{background:#ffffff; border:0; border-radius:26px; padding:16px; margin-bottom:12px; box-shadow:0 10px 26px rgba(26,32,72,.07)}
   .demo-card h2{font-size:14px; margin:0 0 4px}
-  .demo-card p{font-size:11px; color:#737373; margin:0; line-height:1.6}
+  .demo-card p{font-size:11.5px; color:#8B90A6; margin:0; line-height:1.6}
 </style>
 <link rel="stylesheet" href="admin.css">
 </head>

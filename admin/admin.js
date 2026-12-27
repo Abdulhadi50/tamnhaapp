@@ -11,15 +11,32 @@
 (function () {
   'use strict';
 
-  var TABS = [
-    { id: 'users', label: 'مستخدمون', icon: 'users' },
-    { id: 'tasks', label: 'مهام', icon: 'tasks' },
-    { id: 'submissions', label: 'طلبات', icon: 'clipboard', badge: 'submissions_pending' },
-    { id: 'withdrawals', label: 'سحب', icon: 'wallet', badge: 'withdrawals_pending' },
-    { id: 'vouchers', label: 'القسائم', icon: 'gift' },
-    { id: 'redeem', label: 'أكواد الاسترداد', icon: 'ticket' },
-    { id: 'settings', label: 'إعدادات', icon: 'settings' }
+  var SECTIONS = [
+    { id: 'overview', label: 'نظرة عامة' },
+    { id: 'users', label: 'المستخدمون' },
+    { id: 'tasks', label: 'المهام' },
+    { id: 'vouchers', label: 'القسائم والأكواد' },
+    { id: 'settings', label: 'الإعدادات' }
   ];
+  var SUBS = {
+    users: [
+      { id: 'users', label: 'الحسابات' },
+      { id: 'withdrawals', label: 'طلبات السحب', badge: 'withdrawals_pending' },
+      { id: 'deposits', label: 'طلبات الإيداع', badge: 'deposits_pending' }
+    ],
+    tasks: [
+      { id: 'tasks', label: 'المهام' },
+      { id: 'submissions', label: 'المراجعات', badge: 'submissions_pending' }
+    ],
+    vouchers: [
+      { id: 'vouchers', label: 'القسائم' },
+      { id: 'redeem', label: 'أكواد الاسترداد' }
+    ],
+    settings: [
+      { id: 'settings', label: 'إعدادات التطبيق' },
+      { id: 'methods', label: 'طرق السحب' }
+    ]
+  };
 
   var ICONS = {
     shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.4-2.9 8.4-7 9.7C7.9 19.4 5 15.4 5 11V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
@@ -36,6 +53,10 @@
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
     gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="4" rx="1.2"/><path d="M5.5 12v6.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V12M12 8v12"/><path d="M12 8c-1.2-2.4-2.6-3.4-4-3-1.6.5-1.8 2.6 0 3zM12 8c1.2-2.4 2.6-3.4 4-3 1.6.5 1.8 2.6 0 3z"/></svg>',
     ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5v2a2 2 0 0 0 0 3.6v1.4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5v-1.4a2 2 0 0 0 0-3.6z"/><path d="M10 7v10" stroke-dasharray="2 2"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
+    diamond: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10l4 5-9 11L3 9z"/><path d="M3 9h18M9.5 9L12 20M14.5 9L12 20"/></svg>',
+    ban: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M6.4 6.4l11.2 11.2"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
     empty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="4"/><path d="M8 10h8M8 14h5"/></svg>'
   };
 
@@ -59,7 +80,8 @@
 
   var state = {
     open: false,
-    tab: 'users',
+    tab: 'overview',
+    sub: null,
     stats: null,
     loading: false,
     error: null,
@@ -187,12 +209,13 @@
     root.innerHTML =
       '<div class="tadm-app" role="dialog" aria-modal="true" aria-label="لوحة الإدارة">' +
         '<header class="tadm-top">' +
-          '<button class="tadm-icon-btn" type="button" data-act="close" aria-label="إغلاق">' + ICONS.close + '</button>' +
           '<div class="tadm-top-txt"><h1>لوحة الإدارة</h1><p id="tadmSub"></p></div>' +
           '<button class="tadm-icon-btn" type="button" data-act="refresh" aria-label="تحديث">' + ICONS.refresh + '</button>' +
+          '<button class="tadm-icon-btn tadm-close" type="button" data-act="close" aria-label="إغلاق">' + ICONS.close + '</button>' +
         '</header>' +
+        '<div class="tadm-seg" id="tadmTabs" role="tablist" aria-label="أقسام الإدارة"></div>' +
+        '<div class="tadm-subs" id="tadmSubs" hidden></div>' +
         '<div class="tadm-scroll" id="tadmScroll"></div>' +
-        '<nav class="tadm-tabs" id="tadmTabs" aria-label="أقسام الإدارة"></nav>' +
         '<div class="tadm-sheet-layer" id="tadmSheetLayer">' +
           '<div class="tadm-scrim" data-act="sheet-close"></div>' +
           '<section class="tadm-sheet" role="dialog" aria-modal="true">' +
@@ -209,6 +232,7 @@
     els.overlay = root;
     els.scroll = root.querySelector('#tadmScroll');
     els.tabs = root.querySelector('#tadmTabs');
+    els.subs = root.querySelector('#tadmSubs');
     els.sub = root.querySelector('#tadmSub');
     els.sheetLayer = root.querySelector('#tadmSheetLayer');
     els.sheetTitle = root.querySelector('#tadmSheetTitle');
@@ -217,7 +241,6 @@
 
     root.addEventListener('click', onClick);
     root.addEventListener('input', onInput);
-    root.addEventListener('change', onChange);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && state.open) {
         if (els.sheetLayer.classList.contains('open')) closeSheet();
@@ -253,21 +276,34 @@
 
   // ---------- Tabs & content ----------
 
+  function currentView() {
+    if (state.tab === 'overview') return 'overview';
+    var list = SUBS[state.tab] || [];
+    var found = list.filter(function (x) { return x.id === state.sub; })[0];
+    return found ? found.id : (list[0] ? list[0].id : state.tab);
+  }
+
   function renderTabs() {
-    var stats = state.stats || {};
-    els.tabs.innerHTML = TABS.map(function (t) {
-      var badge = t.badge ? num(stats[t.badge]) : 0;
-      return '<button class="tadm-tab' + (state.tab === t.id ? ' on' : '') + '" type="button" role="tab" aria-selected="' +
-        (state.tab === t.id ? 'true' : 'false') + '" data-act="tab" data-tab="' + t.id + '">' +
-        ICONS[t.icon] + '<span>' + esc(t.label) + '</span>' +
-        (badge > 0 ? '<span class="tadm-tab-badge">' + badge + '</span>' : '') +
-        '</button>';
+    els.tabs.innerHTML = SECTIONS.map(function (t) {
+      return '<button class="tadm-seg-btn' + (state.tab === t.id ? ' on' : '') + '" type="button" role="tab" aria-selected="' +
+        (state.tab === t.id ? 'true' : 'false') + '" data-act="tab" data-tab="' + t.id + '">' + esc(t.label) + '</button>';
     }).join('');
+    if (!els.subs) return;
+    var list = SUBS[state.tab] || [];
+    var stats = state.stats || {};
+    var cur = currentView();
+    els.subs.innerHTML = list.length < 2 ? '' : list.map(function (x) {
+      var badge = x.badge ? num(stats[x.badge]) : 0;
+      return '<button class="tadm-chip' + (cur === x.id ? ' on' : '') + '" type="button" data-act="sub" data-sub="' + x.id + '">' +
+        esc(x.label) + (badge > 0 ? ' <b>' + fmtNum(badge) + '</b>' : '') + '</button>';
+    }).join('');
+    els.subs.hidden = list.length < 2;
   }
 
   function render() {
     if (!els.scroll) return;
     renderTabs();
+    var view = currentView();
     var html = '';
     if (state.error) {
       html += '<div class="tadm-empty">' + ICONS.empty + '<div>' + esc(state.error) + '</div>' +
@@ -275,29 +311,54 @@
       els.scroll.innerHTML = html;
       return;
     }
-    if (state.tab === 'users') html += renderUsers();
-    else if (state.tab === 'tasks') html += renderTasks();
-    else if (state.tab === 'submissions') html += renderSubmissions();
-    else if (state.tab === 'withdrawals') html += renderWithdrawals();
-    else if (state.tab === 'deposits') html += renderDeposits();
-    else if (state.tab === 'vouchers') html += renderVouchers();
-    else if (state.tab === 'redeem') html += renderRedeemCodes();
-    else if (state.tab === 'settings') html += renderSettings();
+    if (view === 'overview') html += renderOverview();
+    else if (view === 'users') html += renderUsers();
+    else if (view === 'tasks') html += renderTasks();
+    else if (view === 'submissions') html += renderSubmissions();
+    else if (view === 'withdrawals') html += renderWithdrawals();
+    else if (view === 'deposits') html += renderDeposits();
+    else if (view === 'vouchers') html += renderVouchers();
+    else if (view === 'redeem') html += renderRedeemCodes();
+    else if (view === 'settings') html += renderSettingsList();
+    else if (view === 'methods') html += renderMethods();
     els.scroll.innerHTML = html;
+  }
+
+  function overviewCard(label, value, sub, cls) {
+    return '<div class="tadm-stat-card ' + cls + '"><span class="lbl">' + esc(label) + '</span><span class="num">' + value +
+      '</span><span class="sub">' + esc(sub) + '</span></div>';
+  }
+
+  function overviewRow(icon, label, sub, badge, tab, subView) {
+    return '<button class="tadm-row" type="button" data-act="go" data-tab="' + esc(tab) + '" data-sub="' + esc(subView) + '">' +
+      '<span class="tadm-row-ico">' + ICONS[icon] + '</span>' +
+      '<span class="tadm-row-txt"><b>' + esc(label) + '</b>' + (sub ? '<span class="tadm-row-sub">' + esc(sub) + '</span>' : '') + '</span>' +
+      (num(badge) > 0 ? '<span class="tadm-row-badge">' + fmtNum(badge) + '</span>' : '') +
+      '<span class="tadm-row-chev">' + ICONS.chev + '</span></button>';
+  }
+
+  function renderOverview() {
+    if (state.loading && !state.stats) return loadingHtml();
+    var s = state.stats || {};
+    var vouchers = Array.isArray(state.vouchers.items) ? state.vouchers.items.length : 0;
+    var html = '<div class="tadm-section-title"><h2>نظرة عامة</h2><span>ملخص سريع</span></div>';
+    html += '<div class="tadm-stat-grid">' +
+      overviewCard('المستخدمون', fmtNum(s.users), 'نشط ' + fmtNum(s.users_active) + ' · موقوف ' + fmtNum(s.users_banned), 'mint') +
+      overviewCard('المهام', fmtNum(s.tasks), 'مفعّلة ' + fmtNum(s.tasks_active), 'sky') +
+      overviewCard('القسائم', fmtNum(vouchers), 'قسائم المتجر', 'pink') +
+      overviewCard('إجمالي الماسات', fmtNum(s.diamonds_total), 'عند كل المستخدمين', 'yellow') +
+    '</div>';
+    html += '<div class="tadm-section-title"><h2>يحتاج انتباهك</h2></div>';
+    html += '<div class="tadm-rows">' +
+      overviewRow('clipboard', 'مراجعات المهام', 'طلبات بانتظار الموافقة', s.submissions_pending, 'tasks', 'submissions') +
+      overviewRow('wallet', 'طلبات السحب', 'معلّق ' + fmtNum(s.withdrawals_pending_syp) + ' ل.س', s.withdrawals_pending, 'users', 'withdrawals') +
+      overviewRow('deposit', 'طلبات الإيداع', 'معلّق ' + fmtNum(s.deposits_pending_syp) + ' ل.س', s.deposits_pending, 'users', 'deposits') +
+    '</div>';
+    return html;
   }
 
   function loadingHtml(text) {
     return '<div class="tadm-loading"><span class="tadm-spin"></span><span>' + esc(text || 'جاري التحميل…') + '</span></div>';
-  }
-
-  function renderStats() {
-    var s = state.stats;
-    if (!s) return '';
-    return '<div class="tadm-stats">' +
-      '<div class="tadm-stat"><span class="tadm-stat-label">المستخدمون</span><span class="tadm-stat-num">' + fmtNum(s.users) + '</span><span class="tadm-stat-sub">نشط ' + fmtNum(s.users_active) + ' · موقوف ' + fmtNum(s.users_banned) + '</span></div>' +
-      '<div class="tadm-stat"><span class="tadm-stat-label">المهام</span><span class="tadm-stat-num">' + fmtNum(s.tasks) + '</span><span class="tadm-stat-sub">مفعّلة ' + fmtNum(s.tasks_active) + ' · تقديمات معلّقة ' + fmtNum(s.submissions_pending) + '</span></div>' +
-      '<div class="tadm-stat"><span class="tadm-stat-label">طلبات السحب</span><span class="tadm-stat-num">' + fmtNum(s.withdrawals_pending) + '</span><span class="tadm-stat-sub">معلّق ' + fmtNum(s.withdrawals_pending_syp) + ' ل.س</span></div>' +
-    '</div>';
   }
 
   function chips(list, current) {
@@ -314,7 +375,7 @@
 
   function renderUsers() {
     var d = state.users;
-    var html = renderStats();
+    var html = '';
     html += '<div class="tadm-section-title"><h2>المستخدمون</h2><span>' + fmtNum(d.total) + ' حساب</span></div>';
     html += '<div class="tadm-search">' + ICONS.search +
       '<input type="text" inputmode="search" autocomplete="off" placeholder="بحث بالاسم أو اليوزر أو ID" data-input="user-search" value="' + esc(d.q) + '"></div>';
@@ -336,9 +397,15 @@
           (u.created_at ? '<span class="tadm-tag muted">' + esc(fmtDate(u.created_at)) + '</span>' : '') +
           (banned && u.status_reason ? '<span class="tadm-tag">سبب الإيقاف: ' + esc(u.status_reason) + '</span>' : '') +
         '</div>' +
-        '<div class="tadm-card-actions">' +
-          '<button class="tadm-btn small" type="button" data-act="user-balance" data-id="' + esc(u.id) + '">تعديل الرصيد</button>' +
-          '<button class="tadm-btn small' + (banned ? '' : ' solid') + '" type="button" data-act="user-ban" data-id="' + esc(u.id) + '" data-banned="' + (banned ? '1' : '0') + '">' + (banned ? 'رفع الحظر' : 'حظر الحساب') + '</button>' +
+        '<div class="tadm-rows">' +
+          '<button class="tadm-row" type="button" data-act="user-balance" data-id="' + esc(u.id) + '">' +
+            '<span class="tadm-row-ico">' + ICONS.wallet + '</span>' +
+            '<span class="tadm-row-txt"><b>تعديل الرصيد والماسات</b><span class="tadm-row-sub">إضافة أو خصم</span></span>' +
+            '<span class="tadm-row-chev">' + ICONS.chev + '</span></button>' +
+          '<button class="tadm-row' + (banned ? ' danger' : '') + '" type="button" data-act="user-ban" data-id="' + esc(u.id) + '" data-banned="' + (banned ? '1' : '0') + '">' +
+            '<span class="tadm-row-ico">' + (banned ? ICONS.check : ICONS.ban) + '</span>' +
+            '<span class="tadm-row-txt"><b>' + (banned ? 'رفع الحظر' : 'حظر الحساب') + '</b></span>' +
+            '<span class="tadm-row-chev">' + ICONS.chev + '</span></button>' +
         '</div>' +
       '</article>';
     }).join('');
@@ -476,18 +543,11 @@
     return t.title_ar || t.title || t.title_en || 'مهمة';
   }
   function renderTasks() {
-    var html = renderStats();
+    var html = '';
     html += '<div class="tadm-section-title"><h2>المهام</h2>' +
       '<button class="tadm-btn solid small" type="button" data-act="task-new">' + ICONS.plus + ' مهمة جديدة</button></div>';
     if (state.loading) return html + loadingHtml();
     if (!state.tasks.length) return html + emptyHtml('ما في مهام بعد. أضف أول مهمة.');
-    html += '<div class="tadm-field"><label for="tadmTaskPick">اختر مهمة لتعديلها</label>' +
-      '<select id="tadmTaskPick" data-input="task-pick">' +
-        '<option value="">— اختر المهمة —</option>' +
-        state.tasks.map(function (t) {
-          return '<option value="' + esc(t.id) + '">' + esc(taskTitle(t)) + (t.is_daily ? ' (يومية)' : '') + '</option>';
-        }).join('') +
-      '</select></div>';
     html += state.tasks.map(function (t) {
       var reward = [];
       if (num(t.reward_syp) > 0) reward.push(fmtNum(t.reward_syp) + ' ل.س');
@@ -590,7 +650,7 @@
 
   function renderSubmissions() {
     var d = state.submissions;
-    var html = renderStats();
+    var html = '';
     html += '<div class="tadm-section-title"><h2>مراجعة طلبات المهام</h2><span>' + fmtNum(d.total) + ' طلب</span></div>';
     html += chips([
       { id: 'pending', label: 'قيد المراجعة', group: 'submissions' },
@@ -632,7 +692,7 @@
 
   function renderWithdrawals() {
     var d = state.withdrawals;
-    var html = renderStats();
+    var html = '';
     html += '<div class="tadm-section-title"><h2>طلبات السحب</h2><span>' + fmtNum(d.total) + ' طلب</span></div>';
     html += chips([
       { id: 'pending', label: 'قيد الانتظار', group: 'withdrawals' },
@@ -671,7 +731,7 @@
 
   function renderDeposits() {
     var d = state.deposits;
-    var html = renderStats();
+    var html = '';
     html += '<div class="tadm-section-title"><h2>طلبات الإيداع</h2><span>' + fmtNum(d.total) + ' طلب</span></div>';
     html += chips([
       { id: 'pending', label: 'قيد الانتظار', group: 'deposits' },
@@ -713,7 +773,7 @@
     return state.vouchers.items.filter(function (v) { return v.id === id; })[0] || null;
   }
   function renderVouchers() {
-    var html = renderStats();
+    var html = '';
     html += '<div class="tadm-section-title"><h2>القسائم</h2>' +
       '<button class="tadm-btn solid small" type="button" data-act="voucher-new">' + ICONS.plus + ' قسيمة جديدة</button></div>';
     if (state.loading) return html + loadingHtml();
@@ -829,7 +889,7 @@
       });
   }
   function renderRedeemCodes() {
-    var html = renderStats();
+    var html = '';
     html += '<div class="tadm-section-title"><h2>أكواد الاسترداد</h2>' +
       '<button class="tadm-btn solid small" type="button" data-act="redeem-new">' + ICONS.plus + ' كود جديد</button></div>';
     if (state.loading) return html + loadingHtml();
@@ -896,53 +956,50 @@
         });
       });
   }
-  function renderSettings() {
-    var html = renderStats();
-    html += '<div class="tadm-section-title"><h2>إعدادات التطبيق</h2>' +
+  function renderSettingsList() {
+    var html = '<div class="tadm-section-title"><h2>إعدادات التطبيق</h2>' +
       '<button class="tadm-btn solid small" type="button" data-act="setting-new">' + ICONS.plus + ' إعداد</button></div>';
     if (state.loading) return html + loadingHtml();
-    if (!state.settings.length) {
-      html += emptyHtml('ما في إعدادات محفوظة.');
-    } else {
-      html += state.settings.map(function (s) {
-        var val = JSON.stringify(s.value);
-        if (val && val.length > 120) val = val.slice(0, 120) + '…';
-        return '<article class="tadm-card">' +
-          '<div class="tadm-card-head">' +
-            '<div class="tadm-card-main">' +
-              '<div class="tadm-card-title">' + esc(s.key) + '</div>' +
-              '<div class="tadm-card-sub" dir="ltr" style="text-align:right">' + esc(val) + '</div>' +
-            '</div>' +
+    if (!state.settings.length) return html + emptyHtml('ما في إعدادات محفوظة.');
+    html += state.settings.map(function (st) {
+      var val = JSON.stringify(st.value);
+      if (val && val.length > 120) val = val.slice(0, 120) + '…';
+      return '<article class="tadm-card">' +
+        '<div class="tadm-card-head">' +
+          '<div class="tadm-card-main">' +
+            '<div class="tadm-card-title" dir="ltr" style="text-align:right">' + esc(st.key) + '</div>' +
+            '<div class="tadm-card-sub" dir="ltr" style="text-align:right">' + esc(val) + '</div>' +
           '</div>' +
-          '<div class="tadm-card-actions">' +
-            '<button class="tadm-btn small" type="button" data-act="setting-edit" data-key="' + esc(s.key) + '">تعديل</button>' +
-            '<button class="tadm-btn small" type="button" data-act="setting-del" data-key="' + esc(s.key) + '">حذف</button>' +
-          '</div>' +
-        '</article>';
-      }).join('');
-    }
+        '</div>' +
+        '<div class="tadm-card-actions">' +
+          '<button class="tadm-btn small" type="button" data-act="setting-edit" data-key="' + esc(st.key) + '">تعديل</button>' +
+          '<button class="tadm-btn small" type="button" data-act="setting-del" data-key="' + esc(st.key) + '">حذف</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+    return html;
+  }
 
-    html += '<div class="tadm-section-title" style="margin-top:20px"><h2>طرق السحب</h2>' +
+  function renderMethods() {
+    var html = '<div class="tadm-section-title"><h2>طرق السحب</h2>' +
       '<button class="tadm-btn solid small" type="button" data-act="method-new">' + ICONS.plus + ' طريقة</button></div>';
-    if (!state.methods.length) {
-      html += emptyHtml('ما في طرق سحب.');
-    } else {
-      html += state.methods.map(function (m) {
-        return '<article class="tadm-card">' +
-          '<div class="tadm-card-head">' +
-            '<div class="tadm-card-main">' +
-              '<div class="tadm-card-title">' + esc(m.name) + '</div>' +
-              '<div class="tadm-card-sub">الحد الأدنى: ' + fmtNum(m.min_syp) + ' ل.س' + (m.icon ? ' · أيقونة: ' + esc(m.icon) : '') + '</div>' +
-            '</div>' +
-            '<span class="tadm-tag ' + (m.active ? 'solid' : 'muted') + '">' + (m.active ? 'مفعّلة' : 'موقوفة') + '</span>' +
+    if (state.loading) return html + loadingHtml();
+    if (!state.methods.length) return html + emptyHtml('ما في طرق سحب.');
+    html += state.methods.map(function (m) {
+      return '<article class="tadm-card">' +
+        '<div class="tadm-card-head">' +
+          '<div class="tadm-card-main">' +
+            '<div class="tadm-card-title">' + esc(m.name) + '</div>' +
+            '<div class="tadm-card-sub">الحد الأدنى: ' + fmtNum(m.min_syp) + ' ل.س' + (m.icon ? ' · أيقونة: ' + esc(m.icon) : '') + '</div>' +
           '</div>' +
-          '<div class="tadm-card-actions">' +
-            '<button class="tadm-btn small" type="button" data-act="method-edit" data-id="' + esc(m.id) + '">تعديل</button>' +
-            '<button class="tadm-btn small" type="button" data-act="method-del" data-id="' + esc(m.id) + '">حذف</button>' +
-          '</div>' +
-        '</article>';
-      }).join('');
-    }
+          '<span class="tadm-tag ' + (m.active ? 'solid' : 'muted') + '">' + (m.active ? 'مفعّلة' : 'موقوفة') + '</span>' +
+        '</div>' +
+        '<div class="tadm-card-actions">' +
+          '<button class="tadm-btn small" type="button" data-act="method-edit" data-id="' + esc(m.id) + '">تعديل</button>' +
+          '<button class="tadm-btn small" type="button" data-act="method-del" data-id="' + esc(m.id) + '">حذف</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
     return html;
   }
 
@@ -951,7 +1008,7 @@
     openSheet(isEdit ? 'تعديل إعداد' : 'إعداد جديد',
       '<div class="tadm-field"><label for="tadmKey">المفتاح (a-z و 0-9 و _ . -)</label>' +
         '<input id="tadmKey" type="text" maxlength="60" dir="ltr" placeholder="welcome_bonus" value="' + esc(setting ? setting.key : '') + '" autocomplete="off"' + (isEdit ? ' readonly' : '') + '></div>' +
-      '<div class="tadm-field"><label for="tadmValue">القيمة (JSON: رقم، نص، أو كائن)</label>' +
+      '<div class="tadm-field"><label for="tadmValue">القيمة (رقم، نص، أو كائن)</label>' +
         '<textarea id="tadmValue" dir="ltr" placeholder=\'{"amount": 100}\'>' + esc(setting ? JSON.stringify(setting.value, null, 2) : '') + '</textarea></div>' +
       '<p class="tadm-hint">أمثلة: <code>5000</code> أو <code>"نص"</code> أو <code>{"min": 1000}</code></p>' +
       '<div class="tadm-sheet-actions">' +
@@ -964,7 +1021,7 @@
         if (!/^[a-z0-9_.-]{1,60}$/.test(key)) { toast('المفتاح غير صحيح.'); return Promise.resolve(false); }
         if (!raw) { toast('أدخل قيمة.'); return Promise.resolve(false); }
         var value;
-        try { value = JSON.parse(raw); } catch (e) { toast('القيمة لازم تكون JSON صحيح.'); return Promise.resolve(false); }
+        try { value = JSON.parse(raw); } catch (e) { toast('القيمة غير صالحة — تأكد من الصيغة.'); return Promise.resolve(false); }
         if (value === null) { toast('القيمة لا تكون null.'); return Promise.resolve(false); }
         return api('/api/admin/settings', { method: 'POST', body: { key: key, value: value } }).then(function () {
           toast('تم حفظ الإعداد.');
@@ -1081,10 +1138,37 @@
       var tab = el.getAttribute('data-tab');
       if (tab && tab !== state.tab) {
         state.tab = tab;
+        state.sub = null;
         state.error = null;
         render();
         if (els.scroll) els.scroll.scrollTop = 0;
-        loadTab(tab);
+        loadTab(currentView());
+      }
+      return;
+    }
+
+    if (act === 'sub') {
+      var sub = el.getAttribute('data-sub');
+      if (sub && sub !== currentView()) {
+        state.sub = sub;
+        state.error = null;
+        render();
+        if (els.scroll) els.scroll.scrollTop = 0;
+        loadTab(currentView());
+      }
+      return;
+    }
+
+    if (act === 'go') {
+      var gTab = el.getAttribute('data-tab');
+      var gSub = el.getAttribute('data-sub');
+      if (gTab) {
+        state.tab = gTab;
+        state.sub = gSub || null;
+        state.error = null;
+        render();
+        if (els.scroll) els.scroll.scrollTop = 0;
+        loadTab(currentView());
       }
       return;
     }
@@ -1118,7 +1202,7 @@
     if (act === 'task-toggle') {
       var active = el.getAttribute('data-active') === '1';
       api('/api/admin/tasks/toggle', { method: 'POST', body: { id: id, active: active } })
-        .then(function () { toast(active ? 'تم تفعيل المهمة.' : 'تم إيقاف المهمة.'); return loadTab('tasks'); })
+        .then(function () { toast(active ? 'تم تفعيل المهمة.' : 'تم إيقاف المهمة.'); return loadTab(currentView()); })
         .catch(function (err) { toast((err && err.message) || 'تعذّر التحديث.'); });
       return;
     }
@@ -1185,7 +1269,7 @@
     if (act === 'voucher-toggle') {
       var vActive = el.getAttribute('data-active') === '1';
       api('/api/admin/vouchers/toggle', { method: 'POST', body: { id: id, active: vActive } })
-        .then(function () { toast(vActive ? 'تم تفعيل القسيمة.' : 'تم إيقاف القسيمة.'); return loadTab('vouchers'); })
+        .then(function () { toast(vActive ? 'تم تفعيل القسيمة.' : 'تم إيقاف القسيمة.'); return loadTab(currentView()); })
         .catch(function (err) { toast((err && err.message) || 'تعذّر التحديث.'); });
       return;
     }
@@ -1209,7 +1293,7 @@
     if (act === 'redeem-toggle') {
       var rActive = el.getAttribute('data-active') === '1';
       api('/api/admin/redeem-codes/toggle', { method: 'POST', body: { id: id, active: rActive } })
-        .then(function () { toast(rActive ? 'تم تفعيل الكود.' : 'تم إيقاف الكود.'); return loadTab('redeem'); })
+        .then(function () { toast(rActive ? 'تم تفعيل الكود.' : 'تم إيقاف الكود.'); return loadTab(currentView()); })
         .catch(function (err) { toast((err && err.message) || 'تعذّر التحديث.'); });
       return;
     }
@@ -1258,16 +1342,6 @@
     }, 280);
   }
 
-  function onChange(e) {
-    var el = e.target;
-    if (!el) return;
-    if (el.getAttribute('data-input') === 'task-pick') {
-      var picked = taskById(el.value);
-      if (picked) openTaskSheet(picked);
-      el.value = '';
-    }
-  }
-
   // ---------- Loading ----------
 
   function qs(params) {
@@ -1294,38 +1368,42 @@
     });
   }
 
-  function loadTab(tab) {
+  function loadTab(view) {
     state.loading = true;
     state.error = null;
     render();
     var p;
-    if (tab === 'users') p = loadUsers();
-    else if (tab === 'tasks') {
+    if (view === 'overview') {
+      p = Promise.all([
+        loadStats(),
+        api('/api/admin/vouchers').then(function (res) { state.vouchers.items = res.items || res.vouchers || []; })
+      ]);
+    } else if (view === 'users') p = loadUsers();
+    else if (view === 'tasks') {
       p = api('/api/admin/tasks').then(function (res) { state.tasks = res.items || []; });
-    } else if (tab === 'submissions') {
+    } else if (view === 'submissions') {
       p = api('/api/admin/submissions' + qs({ status: state.submissions.filter, limit: 50 })).then(function (res) {
         state.submissions.items = res.items || [];
         state.submissions.total = res.total || state.submissions.items.length;
       });
-    } else if (tab === 'withdrawals') {
+    } else if (view === 'withdrawals') {
       p = api('/api/admin/withdrawals' + qs({ status: state.withdrawals.filter, limit: 50 })).then(function (res) {
         state.withdrawals.items = res.items || [];
         state.withdrawals.total = res.total || state.withdrawals.items.length;
       });
-    } else if (tab === 'deposits') {
+    } else if (view === 'deposits') {
       p = api('/api/admin/deposits' + qs({ status: state.deposits.filter, limit: 50 })).then(function (res) {
         state.deposits.items = res.items || [];
         state.deposits.total = res.total || state.deposits.items.length;
       });
-    } else if (tab === 'vouchers') {
+    } else if (view === 'vouchers') {
       p = api('/api/admin/vouchers').then(function (res) { state.vouchers.items = res.items || res.vouchers || []; });
-    } else if (tab === 'redeem') {
+    } else if (view === 'redeem') {
       p = api('/api/admin/redeem-codes').then(function (res) { state.redeemCodes.items = res.items || res.codes || []; });
-    } else if (tab === 'settings') {
-      p = Promise.all([
-        api('/api/admin/settings').then(function (res) { state.settings = res.items || []; }),
-        api('/api/admin/methods').then(function (res) { state.methods = res.items || []; })
-      ]);
+    } else if (view === 'settings') {
+      p = api('/api/admin/settings').then(function (res) { state.settings = res.items || []; });
+    } else if (view === 'methods') {
+      p = api('/api/admin/methods').then(function (res) { state.methods = res.items || []; });
     } else {
       p = Promise.resolve();
     }
@@ -1362,7 +1440,7 @@
         render();
         throw { handled: true };
       })
-      .then(function () { return loadTab(state.tab); })
+      .then(function () { return loadTab(currentView()); })
       .catch(function (err) {
         if (err && err.handled) return;
       });

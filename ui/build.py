@@ -55,6 +55,43 @@ def grain(seed: str, rgb: tuple[str, str, str], freq: str, slope: str, intercept
 white_grain = grain("11", ("1", "1", "1"), "0.86", "1.6", "-0.78")
 gray_grain = grain("29", ("0", "0", "0"), "0.98", "1.7", "-0.82")
 
+
+def dune() -> str:
+    """صورة كثبان صحراوية عند الغروب (SVG محلي مضمّن) لخلفية بطاقة الرصيد."""
+    svg = (
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 780 520' preserveAspectRatio='xMidYMid slice'>"
+        "<defs>"
+        "<linearGradient id='s' x1='0' y1='0' x2='0' y2='1'>"
+        "<stop offset='0' stop-color='#232A58'/><stop offset='0.38' stop-color='#4E4276'/>"
+        "<stop offset='0.66' stop-color='#B36B5C'/><stop offset='1' stop-color='#E9A56B'/>"
+        "</linearGradient>"
+        "<radialGradient id='g' cx='0.66' cy='0.62' r='0.52'>"
+        "<stop offset='0' stop-color='#FFE2B4' stop-opacity='1'/>"
+        "<stop offset='0.38' stop-color='#F2A76A' stop-opacity='0.34'/>"
+        "<stop offset='1' stop-color='#F2A76A' stop-opacity='0'/>"
+        "</radialGradient>"
+        "<linearGradient id='d1' x1='0' y1='0' x2='1' y2='1'>"
+        "<stop offset='0' stop-color='#E0A067'/><stop offset='1' stop-color='#A8683F'/>"
+        "</linearGradient>"
+        "<linearGradient id='d2' x1='0' y1='0' x2='1' y2='1'>"
+        "<stop offset='0' stop-color='#8E5238'/><stop offset='1' stop-color='#4A2A3A'/>"
+        "</linearGradient>"
+        "<linearGradient id='d3' x1='0' y1='0' x2='1' y2='1'>"
+        "<stop offset='0' stop-color='#3C2436'/><stop offset='1' stop-color='#181026'/>"
+        "</linearGradient>"
+        "</defs>"
+        "<rect width='780' height='520' fill='url(#s)'/>"
+        "<circle cx='530' cy='350' r='250' fill='url(#g)'/>"
+        "<path d='M0 402 C120 372 210 414 320 396 C430 378 520 422 640 400 C700 388 750 398 780 392 L780 520 L0 520 Z' fill='url(#d1)'/>"
+        "<path d='M0 446 C130 420 230 462 350 442 C470 422 560 468 700 444 C740 436 765 440 780 436 L780 520 L0 520 Z' fill='url(#d2)'/>"
+        "<path d='M0 488 C140 466 250 506 390 484 C520 462 620 508 780 480 L780 520 L0 520 Z' fill='url(#d3)'/>"
+        "</svg>"
+    )
+    return quote(svg, safe="")
+
+
+dune_img = dune()
+
 out = (
     tpl.replace("/*__LOTTIE__*/", lottie_js)
     .replace("__STAR_IMG__", "data:image/png;base64," + star_b64)
@@ -68,5 +105,6 @@ out = (
 )
 # نستبدل الحبيبات بعد إدخال CSS لأنها موضوعة داخل styles.css
 out = out.replace("__GRAIN_WHITE__", white_grain).replace("__GRAIN_GRAY__", gray_grain)
+out = out.replace("__DUNE_IMG__", dune_img)
 (ROOT / "index.html").write_text(out, encoding="utf-8")
 print("index.html:", len(out), "bytes")
