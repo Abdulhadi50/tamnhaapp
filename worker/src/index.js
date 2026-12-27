@@ -254,8 +254,12 @@ function miniAppUrl(env) {
   return /^https:\/\//i.test(raw) ? raw : DEFAULT_MINI_APP_URL;
 }
 
-function referralLink(code) {
-  return `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(code)}`;
+// رابط الدعوة بمعرّف تلغرام: startapp=<telegram_id> يفتح التطبيق مباشرة والـ start_param الرقمي يُحلّ في resolveRefTelegramId.
+// روابط ?start=<ref_code> القديمة تبقى مدعومة عبر tamnha_resolve_ref_code.
+function referralLink(telegramId, code) {
+  const id = String(telegramId ?? '').trim();
+  if (TELEGRAM_ID_RE.test(id)) return `https://t.me/${BOT_USERNAME}?startapp=${id}`;
+  return code ? `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(code)}` : null;
 }
 
 // start_param: رقم = telegram_id المُحيل (الصيغة القديمة)، أو رمز إحالة قصير (ref_code) يُحوَّل عبر tamnha_resolve_ref_code.
@@ -1020,19 +1024,6 @@ function decodeBase64Utf8(b64) {
   }
 }
 
-// نص التعليق (memo) من رسالة TON الواردة: msg_data.text (base64) أو message.
-// إذا كان جسم الرسالة غير نصي (dataRaw/مشفّر) لا نطابق شيئاً.
-function tonTxMemo(msg) {
-  const md = msg && msg.msg_data;
-  if (md && typeof md === 'object') {
-    if (md['@type'] === 'msg.dataText' && typeof md.text === 'string') {
-      return decodeBase64Utf8(md.text).trim();
-    }
-    return '';
-  }
-  return msg && typeof msg.message === 'string' ? msg.message.trim() : '';
-}
-
 // POST /api/ton/intent — يرجع عنوان الاستلام + الميمو الخاص بالمستخدم + سعر الصرف والحد الأدنى.
 async function handleTonIntent(request, env) {
   const { profile, response } = await requireUser(request, env, { write: true });
@@ -1053,23 +1044,49 @@ async function handleTonIntent(request, env) {
   );
 }
 
-// ---------- جلب معاملات TON: toncenter v2 أولاً ثم tonapi.io v2 كبديل ----------
+// ---------- جلب معاملات TON: ثلاثة مزوّدين بالتوازي (toncenter v2 + tonapi.io v2 + toncenter v3) على جولات ضمن نافذة 15 ثانية ----------
 
-const TON_HTTP_TIMEOUT_MS = 8000;
+const TON_HTTP_TIMEOUT_MS = 10000; // أقصى مهلة لطلب واحد
+const TON_TOTAL_WINDOW_MS = 15000; // النافذة الكلية قبل الحكم بالفشل (تُضبط عبر env.TON_CHECK_WINDOW_MS للاختبارات)
+const TON_ROUND_GAP_MS = 1800; // انتظار بين الجولات لكل مزوّد
+const TON_MAX_ATTEMPTS = 8; // أقصى عدد محاولات لكل مزوّد في النافذة (يبقي عدد الطلبات تحت حد Cloudflare)
+const TONCENTER_V3_TX_URL = 'https://toncenter.com/api/v3/transactions';
 const TONAPI_TX_URL = 'https://tonapi.io/v2/blockchain/accounts';
 
-// fetch مع مهلة زمنية (AbortController) — يرمي عند الفشل/المهلة.
-async function fetchWithTimeout(url, options, ms = TON_HTTP_TIMEOUT_MS) {
+function tonWindowMs(env) {
+  const raw = Number(env && env.TON_CHECK_WINDOW_MS);
+  if (Number.isFinite(raw) && raw >= 200) return Math.min(Math.round(raw), 30000);
+  return TON_TOTAL_WINDOW_MS;
+}
+
+// fetch مع مهلة زمنية (AbortController) — يرمي عند الفشل/المهلة. state اختياري لإلغاء الطلبات المعلّقة عند انتهاء الحاجة إليها.
+async function fetchWithTimeout(url, options, ms = TON_HTTP_TIMEOUT_MS, state = null) {
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+  let timer = null;
+  if (state && ctrl) state.controllers.add(ctrl);
   try {
-    return await fetch(url, { ...options, ...(ctrl ? { signal: ctrl.signal } : {}) });
+    // حتى لو تجاهل المزوّد إشارة الإلغاء، الـ race يضمن الرجوع بعد المهلة.
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        if (ctrl) { try { ctrl.abort(); } catch { /* ignore */ } }
+        reject(new Error(`timeout after ${ms}ms`));
+      }, Math.max(1, ms));
+    });
+    return await Promise.race([
+      fetch(url, { ...options, ...(ctrl ? { signal: ctrl.signal } : {}) }),
+      timeout,
+    ]);
   } finally {
     if (timer) clearTimeout(timer);
+    if (state && ctrl) state.controllers.delete(ctrl);
   }
 }
 
-// toncenter يعيد hash بصيغة base64 (32 بايت) وtonapi يعيده hex؛ نوحّد لـ hex حتى لا تُحتسب المعاملة مرتين بين المزوّدين.
+function tonSleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// toncenter يعيد hash بصيغة base64 (32 بايت) وtonapi/toncenter v3 يعيدانه hex؛ نوحّد لـ hex حتى لا تُحتسب المعاملة مرتين بين المزوّدين.
 // أي قيمة ليست base64 لـ 32 بايت (مثل قيم الاختبارات) تبقى كما هي.
 function canonicalTonHash(raw) {
   const h = typeof raw === 'string' ? raw.trim() : '';
@@ -1090,91 +1107,256 @@ function canonicalTonHash(raw) {
   return h;
 }
 
+// استخراج الميمو الموحّد: toncenter v2 (msg_data/@type=msg.dataText أو message) وtoncenter v3 (message_content.decoded.comment) وtonapi (decoded_body.text).
+function tonMemoFromMsg(msg) {
+  if (!msg || typeof msg !== 'object') return '';
+  // tonapi.io v2
+  if (msg.decoded_op_name === 'text_comment' && msg.decoded_body && typeof msg.decoded_body.text === 'string') {
+    return msg.decoded_body.text.trim();
+  }
+  // toncenter v3
+  const mc = msg.message_content;
+  if (mc && typeof mc === 'object') {
+    const dec = mc.decoded && typeof mc.decoded === 'object' ? mc.decoded : null;
+    if (dec && (dec['@type'] === 'text_comment' || dec.type === 'text_comment') && typeof dec.comment === 'string') {
+      return dec.comment.trim();
+    }
+  }
+  // toncenter v2
+  const md = msg.msg_data;
+  if (md && typeof md === 'object') {
+    if (md['@type'] === 'msg.dataText' && typeof md.text === 'string') return decodeBase64Utf8(md.text).trim();
+    return '';
+  }
+  return typeof msg.message === 'string' ? msg.message.trim() : '';
+}
+
+function tonLtNumber(raw) {
+  const s = raw !== undefined && raw !== null ? String(raw).trim() : '';
+  if (!/^\d{1,15}$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+function tonSourceString(src) {
+  if (typeof src === 'string') return src.trim();
+  if (src && typeof src === 'object' && typeof src.address === 'string') return src.address.trim();
+  return '';
+}
+
 // toncenter v2 getTransactions → معاملات موحّدة { hash, lt, utime, valueNano, source, memo } أو null عند الفشل.
-async function fetchToncenterTx(env) {
+async function fetchToncenterV2Tx(env, timeoutMs = TON_HTTP_TIMEOUT_MS, state = null) {
+  const url = `${TONCENTER_TX_URL}?address=${encodeURIComponent(tonAddress(env))}&limit=${TON_MAX_TX}`;
+  const headers = { Accept: 'application/json' };
+  if (env.TONCENTER_API_KEY) headers['X-API-Key'] = env.TONCENTER_API_KEY;
+  let res;
   try {
-    const url = `${TONCENTER_TX_URL}?address=${encodeURIComponent(tonAddress(env))}&limit=${TON_MAX_TX}`;
-    const headers = { Accept: 'application/json' };
-    if (env.TONCENTER_API_KEY) headers['X-API-Key'] = env.TONCENTER_API_KEY;
-    const res = await fetchWithTimeout(url, { headers });
-    let data = null;
-    try {
-      data = await res.json();
-    } catch {
-      data = null;
-    }
-    if (!res.ok || !data || data.ok !== true || !Array.isArray(data.result)) return null;
-    const out = [];
-    for (const tx of data.result) {
-      if (!tx || typeof tx !== 'object') continue;
-      const msg = tx.in_msg;
-      if (!msg || typeof msg !== 'object') continue;
-      const tid = tx.transaction_id && typeof tx.transaction_id === 'object' ? tx.transaction_id : {};
-      const ltRaw = tid.lt !== undefined && tid.lt !== null ? String(tid.lt).trim() : '';
-      out.push({
-        hash: canonicalTonHash(tid.hash),
-        lt: /^\d{1,15}$/.test(ltRaw) ? Number(ltRaw) : null,
-        utime: Number(tx.utime),
-        valueNano: typeof msg.value === 'string' ? msg.value.trim() : '',
-        source: typeof msg.source === 'string' ? msg.source.trim() : '',
-        memo: tonTxMemo(msg),
-      });
-    }
-    return out;
-  } catch {
-    return null;
+    res = await fetchWithTimeout(url, { headers }, timeoutMs, state);
+  } catch (e) {
+    return { ok: false, reason: `network ${e && e.message ? e.message : e}` };
   }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok) return { ok: false, reason: `http ${res.status}` };
+  if (!data || data.ok !== true || !Array.isArray(data.result)) return { ok: false, reason: 'malformed' };
+  const out = [];
+  for (const tx of data.result) {
+    if (!tx || typeof tx !== 'object') continue;
+    const msg = tx.in_msg;
+    if (!msg || typeof msg !== 'object') continue;
+    const tid = tx.transaction_id && typeof tx.transaction_id === 'object' ? tx.transaction_id : {};
+    out.push({
+      hash: canonicalTonHash(tid.hash),
+      lt: tonLtNumber(tid.lt),
+      utime: Number(tx.utime),
+      valueNano: typeof msg.value === 'string' ? msg.value.trim() : '',
+      source: tonSourceString(msg.source),
+      memo: tonMemoFromMsg(msg),
+    });
+  }
+  return { ok: true, txs: out };
 }
 
-// tonapi.io v2 blockchain/accounts/{address}/transactions → نفس البنية الموحّدة أو null عند الفشل.
-async function fetchTonapiTx(env) {
+// toncenter v3 transactions → نفس البنية الموحّدة أو { ok:false, reason }.
+async function fetchToncenterV3Tx(env, timeoutMs = TON_HTTP_TIMEOUT_MS, state = null) {
+  const url = `${TONCENTER_V3_TX_URL}?account=${encodeURIComponent(tonAddress(env))}&limit=${TON_MAX_TX}&sort=desc`;
+  const headers = { Accept: 'application/json' };
+  if (env.TONCENTER_API_KEY) headers['X-API-Key'] = env.TONCENTER_API_KEY;
+  let res;
   try {
-    const url = `${TONAPI_TX_URL}/${encodeURIComponent(tonAddress(env))}/transactions?limit=${TON_MAX_TX}`;
-    const headers = { Accept: 'application/json' };
-    if (env.TONAPI_KEY) headers.Authorization = `Bearer ${env.TONAPI_KEY}`;
-    const res = await fetchWithTimeout(url, { headers });
-    let data = null;
-    try {
-      data = await res.json();
-    } catch {
-      data = null;
-    }
-    if (!res.ok || !data || !Array.isArray(data.transactions)) return null;
-    const out = [];
-    for (const tx of data.transactions) {
-      if (!tx || typeof tx !== 'object') continue;
-      const msg = tx.in_msg;
-      if (!msg || typeof msg !== 'object') continue;
-      const src = msg.source && typeof msg.source === 'object' ? msg.source.address : msg.source;
-      const memo =
-        msg.decoded_op_name === 'text_comment' && msg.decoded_body && typeof msg.decoded_body.text === 'string'
-          ? msg.decoded_body.text.trim()
-          : '';
-      const valRaw = msg.value !== undefined && msg.value !== null ? String(msg.value).trim() : '';
-      const ltRaw = tx.lt !== undefined && tx.lt !== null ? String(tx.lt).trim() : '';
-      out.push({
-        hash: canonicalTonHash(tx.hash),
-        lt: /^\d{1,15}$/.test(ltRaw) ? Number(ltRaw) : null,
-        utime: Number(tx.utime),
-        valueNano: valRaw,
-        source: typeof src === 'string' ? src.trim() : '',
-        memo,
-      });
-    }
-    return out;
-  } catch {
-    return null;
+    res = await fetchWithTimeout(url, { headers }, timeoutMs, state);
+  } catch (e) {
+    return { ok: false, reason: `network ${e && e.message ? e.message : e}` };
   }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok) return { ok: false, reason: `http ${res.status}` };
+  if (!data || !Array.isArray(data.transactions)) return { ok: false, reason: 'malformed' };
+  const out = [];
+  for (const tx of data.transactions) {
+    if (!tx || typeof tx !== 'object') continue;
+    const msg = tx.in_msg;
+    if (!msg || typeof msg !== 'object') continue;
+    const valRaw = msg.value !== undefined && msg.value !== null ? String(msg.value).trim() : '';
+    out.push({
+      hash: canonicalTonHash(tx.hash),
+      lt: tonLtNumber(tx.lt),
+      utime: Number(tx.now),
+      valueNano: valRaw,
+      source: tonSourceString(msg.source),
+      memo: tonMemoFromMsg(msg),
+    });
+  }
+  return { ok: true, txs: out };
 }
 
-// يجلب المعاملات من toncenter وإن فشل يجرّب tonapi؛ يرجع null إذا فشل الاثنان.
+// tonapi.io v2 blockchain/accounts/{address}/transactions → نفس البنية الموحّدة أو { ok:false, reason }.
+async function fetchTonapiTx(env, timeoutMs = TON_HTTP_TIMEOUT_MS, state = null) {
+  const url = `${TONAPI_TX_URL}/${encodeURIComponent(tonAddress(env))}/transactions?limit=${TON_MAX_TX}`;
+  const headers = { Accept: 'application/json' };
+  if (env.TONAPI_KEY) headers.Authorization = `Bearer ${env.TONAPI_KEY}`;
+  let res;
+  try {
+    res = await fetchWithTimeout(url, { headers }, timeoutMs, state);
+  } catch (e) {
+    return { ok: false, reason: `network ${e && e.message ? e.message : e}` };
+  }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok) return { ok: false, reason: `http ${res.status}` };
+  if (!data || !Array.isArray(data.transactions)) return { ok: false, reason: 'malformed' };
+  const out = [];
+  for (const tx of data.transactions) {
+    if (!tx || typeof tx !== 'object') continue;
+    const msg = tx.in_msg;
+    if (!msg || typeof msg !== 'object') continue;
+    const valRaw = msg.value !== undefined && msg.value !== null ? String(msg.value).trim() : '';
+    out.push({
+      hash: canonicalTonHash(tx.hash),
+      lt: tonLtNumber(tx.lt),
+      utime: Number(tx.utime),
+      valueNano: valRaw,
+      source: tonSourceString(msg.source),
+      memo: tonMemoFromMsg(msg),
+    });
+  }
+  return { ok: true, txs: out };
+}
+
+const TON_PROVIDERS = [
+  { name: 'toncenter_v2', fn: fetchToncenterV2Tx },
+  { name: 'tonapi_v2', fn: fetchTonapiTx },
+  { name: 'toncenter_v3', fn: fetchToncenterV3Tx },
+];
+
+// مزوّد واحد: جولات متتالية حتى النافذة الكلية (محاولة، ثم انتظار ~1.8s، ثم محاولة أخرى...).
+// state.stopped يُوقف الحلقة فورًا، وstate.controllers تُلغي أي طلب معلّق.
+async function tonProviderLoop(provider, env, deadline, state) {
+  let last = { ok: false, reason: 'no_attempt' };
+  for (let attempt = 1; attempt <= TON_MAX_ATTEMPTS; attempt++) {
+    if (state.stopped) break;
+    const remaining = deadline - Date.now();
+    if (remaining < 250) break;
+    const timeoutMs = Math.min(TON_HTTP_TIMEOUT_MS, remaining);
+    try {
+      last = await provider.fn(env, timeoutMs, state);
+    } catch (e) {
+      last = { ok: false, reason: `network ${e && e.message ? e.message : e}` };
+    }
+    if (state.stopped) break;
+    if (last && last.ok === true) return last;
+    const remainingAfter = deadline - Date.now();
+    // لا فائدة من انتظار جولة أخرى إن لم يتبقَّ في النافذة ما يكفي لها.
+    if (attempt === TON_MAX_ATTEMPTS || remainingAfter <= TON_ROUND_GAP_MS) break;
+    await tonSleep(TON_ROUND_GAP_MS);
+  }
+  return last;
+}
+
+// نافذة سماح بعد أول مزوّد ناجح لجمع نتائج بقية المزوّدين في نفس الجولة (تفاوت فهرسة بسيط بين الفهارس).
+const TON_GRACE_MS = 600;
+
+function tonTxKey(tx) {
+  if (tx.hash) return `h:${tx.hash}`;
+  return `l:${tx.lt}|${tx.utime}|${tx.valueNano}|${tx.memo}`;
+}
+
+// يجلب المعاملات من المزوّدين الثلاثة بالتوازي على جولات ضمن نافذة كلية (15 ثانية افتراضيًا).
+// أول مزوّد ينجح يفتح نافذة سماح 600ms لتجميع بقية النتائج، ثم تُلغى الطلبات المعلّقة وتُدمج النتائج بلا تكرار.
+// إذا انتهت النافذة بلا أي نجاح تُسجَّل أسباب الفشل في console.error ويُرجع null.
 async function fetchTonTransactions(env) {
-  const primary = await fetchToncenterTx(env);
-  if (primary !== null) return primary;
-  return await fetchTonapiTx(env);
+  const deadline = Date.now() + tonWindowMs(env);
+  const state = { stopped: false, controllers: new Set() };
+  const stopAll = () => {
+    state.stopped = true;
+    for (const c of state.controllers) {
+      try { c.abort(); } catch { /* ignore */ }
+    }
+    state.controllers.clear();
+  };
+  const outcomes = new Array(TON_PROVIDERS.length).fill(null);
+  const errors = new Array(TON_PROVIDERS.length).fill('');
+  let finish = null;
+  const done = new Promise((resolve) => { finish = resolve; });
+  let graceTimer = null;
+  const endGrace = () => {
+    if (graceTimer) { clearTimeout(graceTimer); graceTimer = null; }
+    if (finish) { const f = finish; finish = null; f(); }
+  };
+  let pending = TON_PROVIDERS.length;
+  TON_PROVIDERS.forEach((provider, i) => {
+    tonProviderLoop(provider, env, deadline, state)
+      .then((r) => {
+        if (r && r.ok === true && Array.isArray(r.txs)) {
+          outcomes[i] = r.txs;
+          if (!graceTimer && !state.stopped) graceTimer = setTimeout(endGrace, TON_GRACE_MS);
+        } else {
+          errors[i] = `${provider.name}: ${(r && r.reason) || 'failed'}`;
+        }
+      })
+      .catch((e) => {
+        errors[i] = `${provider.name}: ${(e && e.message) || e}`;
+      })
+      .finally(() => {
+        pending--;
+        if (pending === 0) endGrace();
+      });
+  });
+  await done;
+  stopAll();
+
+  const merged = [];
+  const seen = new Set();
+  for (const list of outcomes) {
+    if (!list) continue;
+    for (const tx of list) {
+      if (!tx || typeof tx !== 'object') continue;
+      const key = tonTxKey(tx);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(tx);
+    }
+  }
+  if (!outcomes.some((x) => x !== null)) {
+    console.error('ton_unreachable', errors.filter(Boolean).join(' | '));
+    return null;
+  }
+  return merged;
 }
 
-// POST /api/ton/check — يفحص معاملات المحفظة (toncenter ثم tonapi) ويضيف الماسات مرة واحدة لكل tx (idempotent بالميمو + tx_hash).
+// POST /api/ton/check — يفحص معاملات المحفظة (toncenter v2 + tonapi + toncenter v3 بالتوازي) ويضيف الماسات مرة واحدة لكل tx (idempotent بالميمو + tx_hash).
 async function handleTonCheck(request, env) {
   const { profile, response } = await requireUser(request, env, { write: true });
   if (response) return response;
@@ -1186,12 +1368,13 @@ async function handleTonCheck(request, env) {
   const settings = await tonSettings(env);
   const minNano = BigInt(Math.max(0, Math.round(settings.min_ton * 1e9)));
 
+  // نثبّت الوقت قبل الجلب حتى لا يؤثر زمن انتظار المزوّدين في نافذة القبول.
+  const now = Math.floor(Date.now() / 1000);
   const txs = await fetchTonTransactions(env);
   if (txs === null) {
     return fail('ton_unreachable', 'تعذّر الاتصال بشبكة TON حالياً. جرّب بعد شوي.', env, 502);
   }
 
-  const now = Math.floor(Date.now() / 1000);
   const credited = [];
   let balance = Number.isFinite(Number(profile.diamonds)) ? Number(profile.diamonds) : 0;
   let hasRecent = false;
@@ -1258,7 +1441,7 @@ async function handleReferral(request, env) {
   return ok(
     {
       code,
-      link: code ? referralLink(code) : null,
+      link: referralLink(profile.telegram_id, code),
       invited_count: num(data.invited_count),
       earnings: num(data.earnings),
       reward_amount: rewardReferrer,

@@ -114,7 +114,7 @@ test('GET /api/referral returns code, link, invited_count, earnings and rewards 
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.code, 'AB12CD');
-  assert.equal(body.link, 'https://t.me/tamnhaapp_bot?start=AB12CD');
+  assert.equal(body.link, 'https://t.me/tamnhaapp_bot?startapp=777000111');
   assert.equal(body.invited_count, 3);
   assert.equal(body.earnings, 60);
   assert.equal(body.reward_amount, 20);
@@ -137,7 +137,7 @@ test('POST /api/referral works, and restricted users are blocked on POST only', 
   assert.equal(get.status, 200);
   const body = await get.json();
   assert.equal(body.code, null);
-  assert.equal(body.link, null);
+  assert.equal(body.link, 'https://t.me/tamnhaapp_bot?startapp=777000111');
   assert.equal(body.reward_amount, 0);
 });
 

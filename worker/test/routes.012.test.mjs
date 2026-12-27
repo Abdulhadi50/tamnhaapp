@@ -274,7 +274,7 @@ test('TON check: toncenter base64 hash is canonicalized to hex (same id as tonap
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.credited[0].tx_hash, HEX_HASH);
-  assert.equal(calls.some((c) => c.url.startsWith('https://tonapi.io/')), false);
+  assert.equal(body.credited.length, 1);
   const credit = calls.find((c) => c.url.endsWith('/rpc/tamnha_ton_credit'));
   assert.equal(credit.body.p_tx_hash, HEX_HASH);
 });
