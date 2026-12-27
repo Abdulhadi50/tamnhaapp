@@ -605,7 +605,7 @@
     data = data || {};
     var code = str(pick(data, 'code', 'referral_code', 'ref_code'));
     var link = str(pick(data, 'link', 'referral_link', 'share_link'));
-    if (!link && code) link = 'https://t.me/tamnhaapp_bot?startapp=' + encodeURIComponent(code);
+    if (!link && code) link = 'https://t.me/tamnhaapp_bot?start=' + encodeURIComponent(code);
     // الأرباح بالماسات: earnings_diamonds، وإن لم يوجد نعتبر earnings نفسها ماسات (عقد /api/referral).
     var earningsDiamonds = num(pick(data, 'earnings_diamonds', 'earningsDiamonds', 'earnings', 'total_earnings', 'earned'));
     var earningsSyp = num(pick(data, 'earnings_syp', 'earningsSyp'));
