@@ -224,6 +224,11 @@ export class FakeSupabase {
     this.redeemCodes = [];
     this.redeemCodeUses = [];
     this.transfers = [];
+    // إضافات 012 (عجلة الحظ)
+    this.wheelPrizes = [];
+    this.wheelSpins = [];
+    this.wheelRoll = null; // رقم اختياري بين 0 و1 لاختيار جائزة حتمية (null = Math.random)
+    this.appSettingsMap.set('wheel', { daily_spins: 1 });
   }
 
   seed() {
@@ -345,6 +350,16 @@ export class FakeSupabase {
     });
   }
 
+  wheelDailySpins() {
+    const v = this.appSettingsMap.get('wheel');
+    const n = v && typeof v === 'object' ? Number(v.daily_spins) : 1;
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.floor(n))) : 1;
+  }
+  damascusDay(iso) {
+    // تاريخ اليوم بتوقيت دمشق (UTC+3 شتاءً/UTC+3 ثابت حاليًا)
+    const t = new Date(iso).getTime() + 3 * 3600 * 1000;
+    return new Date(t).toISOString().slice(0, 10);
+  }
   userByTelegramId(id) {
     return [...this.users.values()].find((u) => String(u.telegram_id) === String(id)) || null;
   }
@@ -1476,6 +1491,43 @@ export class FakeSupabase {
           };
         });
       return jsonResponse({ ok: true, items });
+    }
+    if (name === 'tamnha_wheel_state') {
+      const me = this.userByTelegramId(args.p_telegram_id);
+      const prizes = this.wheelPrizes.filter((p) => p.active !== false)
+        .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0))
+        .map((p) => ({ id: p.id, kind: p.kind, amount: Number(p.amount), weight: Number(p.weight || 1), sort_order: Number(p.sort_order || 0) }));
+      const daily = this.wheelDailySpins();
+      const today = this.damascusDay(new Date().toISOString());
+      const used = me ? this.wheelSpins.filter((x) => x.user_id === me.id && this.damascusDay(x.created_at) === today).length : 0;
+      return jsonResponse({ ok: true, prizes, daily_spins: daily, spins_left: me ? Math.max(daily - used, 0) : 0 });
+    }
+    if (name === 'tamnha_wheel_spin') {
+      const me = this.userByTelegramId(args.p_telegram_id);
+      if (!me) return jsonResponse({ ok: false, code: 'user_not_found' });
+      if (me.is_banned || me.status === 'banned') return jsonResponse({ ok: false, code: 'banned' });
+      const daily = this.wheelDailySpins();
+      const today = this.damascusDay(new Date().toISOString());
+      const used = this.wheelSpins.filter((x) => x.user_id === me.id && this.damascusDay(x.created_at) === today).length;
+      if (used >= daily) return jsonResponse({ ok: false, code: 'no_spins', spins_left: 0, daily_spins: daily });
+      const active = this.wheelPrizes.filter((p) => p.active !== false)
+        .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0));
+      const total = active.reduce((acc, p) => acc + Number(p.weight || 1), 0);
+      if (total <= 0) return jsonResponse({ ok: false, code: 'no_prizes' });
+      const roll = (this.wheelRoll === null ? Math.random() : this.wheelRoll) * total;
+      let acc = 0;
+      let prize = active[active.length - 1];
+      for (const p of active) { acc += Number(p.weight || 1); if (roll < acc) { prize = p; break; } }
+      const amount = Number(prize.amount);
+      if (prize.kind === 'diamonds') {
+        me.diamonds = Number(me.diamonds || 0) + amount;
+        this.transactions.push({ id: randomUUID(), user_id: me.id, kind: 'wheel', amount_syp: 0, amount_diamonds: amount, note: 'عجلة الحظ', created_at: new Date().toISOString() });
+      } else {
+        me.balance_syp = Number((Number(me.balance_syp || 0) + amount).toFixed(2));
+        this.transactions.push({ id: randomUUID(), user_id: me.id, kind: 'wheel', amount_syp: amount, amount_diamonds: 0, note: 'عجلة الحظ', created_at: new Date().toISOString() });
+      }
+      this.wheelSpins.push({ id: randomUUID(), user_id: me.id, prize_kind: prize.kind, amount, created_at: new Date().toISOString() });
+      return jsonResponse({ ok: true, prize: { kind: prize.kind, amount }, spins_left: Math.max(daily - (used + 1), 0), daily_spins: daily, balance_syp: me.balance_syp, diamonds: me.diamonds });
     }
     if (name === 'tamnha_users_search') {
       const me = this.userByTelegramId(args.p_telegram_id);

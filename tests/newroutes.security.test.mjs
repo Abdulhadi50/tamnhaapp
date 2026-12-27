@@ -415,13 +415,17 @@ test('Diamond deposit: auth required, banned and restricted blocked, nothing sen
 });
 
 test('Diamond deposit: invalid quantities are rejected with 400 invalid_quantity and allowed packs', async () => {
-  const badValues = [0, -100, 150, 300, 99, 101, 100.5, 1e9, 'abc', '', '100.5', '1e3', '0', '-100', '101', '1000000', null, undefined, {}, [], [100], true, false];
+  // الباقات المرنة: أي مضاعف لـ10 بين 10 و100000 مقبول (300/750/2000/5000 صارت مسموحة)
+  const badValues = [0, -100, 5, 15, 99, 101, 100.5, 1e9, 100005, 'abc', '', '100.5', '1e3', '0', '-100', '101', '1000000', '15', null, undefined, {}, [], [100], true, false];
   for (const value of badValues) {
     const body = value === undefined ? {} : { diamonds: value };
     const res = await callWorker('/api/deposit/diamonds', { method: 'POST', initData: initDataFor('a'), body });
     assert.equal(res.status, 400, `diamonds=${JSON.stringify(value)}`);
     assert.equal(res.json.error.code, 'invalid_quantity', `diamonds=${JSON.stringify(value)}`);
     assert.deepEqual(res.json.error.allowed, [100, 200, 500, 1000]);
+    assert.equal(res.json.error.min_diamonds, 10);
+    assert.equal(res.json.error.max_diamonds, 100000);
+    assert.equal(res.json.error.step_diamonds, 10);
   }
   assert.equal(rpcCalls('tamnha_create_diamond_deposit').length, 0);
   assert.equal(db.telegramCalls.length, 0);
@@ -488,6 +492,19 @@ test('Diamond deposit: numeric strings of allowed packs are accepted (trimmed), 
   assert.equal(spaced.json.diamonds, 100);
 });
 
+test('Diamond deposit: flexible packs — any multiple of 10 in [10, 100000], stars = diamonds / 10', async () => {
+  const packs = [[10, 1], [150, 15], [300, 30], [750, 75], [2000, 200], [5000, 500], [100000, 10000], ['5000', 500]];
+  for (const [diamonds, stars] of packs) {
+    const res = await callWorker('/api/deposit/diamonds', { method: 'POST', initData: initDataFor('a'), body: { diamonds } });
+    assert.equal(res.status, 201, `pack ${diamonds}`);
+    assert.equal(res.json.ok, true);
+    assert.equal(res.json.diamonds, Number(diamonds));
+    assert.equal(res.json.stars, stars);
+    assert.equal(res.json.rate, 10);
+    assert.equal(db.diamondDeposits.get(res.json.reference).diamonds, Number(diamonds));
+    assert.equal(db.diamondDeposits.get(res.json.reference).stars, stars);
+  }
+});
 test('Diamond deposit: uses the session user only and ignores forged user_id in the body', async () => {
   const res = await callWorker('/api/deposit/diamonds', {
     method: 'POST',

@@ -17,7 +17,7 @@ python3 tests/miniapp.flows.test.py
 ```bash
 node --test tests/*.test.mjs && python3 tests/miniapp.flows.test.py
 ```
-النتيجة الحالية (2026-12-26 00:37): **164/164** لاختبارات Node (8 ملفات)، و**409/409** فحصًا لاختبار Playwright على `ui/` (commit `6e2ad0a`).
+النتيجة الحالية (2026-12-27 12:57): **177/177** لاختبارات Node (9 ملفات) على Worker 12:55 (فيه العجلة وباقات النجوم المرنة وtonapi). اختبار Playwright (409 فحوصات) كان أخضر على واجهة 26/12، وقيد التحديث على الواجهة الجديدة (نمط برق).
 
 ## الملفات
 - `helpers/workerHarness.mjs` — بيئة وهمية في الذاكرة:
@@ -52,6 +52,9 @@ node --test tests/*.test.mjs && python3 tests/miniapp.flows.test.py
   - أدمن أكواد الاسترداد: قائمة، إضافة (تطبيع upper، `invalid_code`، `invalid_amount`، `invalid_request` لـ max_uses/expires_at، `code_exists` 409)، تعديل PATCH يحفظ `used_count`، تبديل `active` (`redeem_code_not_found` 404)، غير الأدمن 403 على كل المسارات.
   - حدود المعدل: شراء/استرداد/تحويل يتشاركون 30 كتابة/دقيقة لكل مستخدم (الطلب 31 → 429 ولا يصل RPC)، مستخدم آخر غير متأثر.
   - السجل: `/api/transactions` يرجع `voucher_buy`, `voucher_redeem`, `transfer_out`, `transfer_in`, `referral` بلا `ref`، وكل مستخدم يرى حركاته فقط.
+- `wheel012.test.mjs` — **12 اختبارًا** لـ 012 (عجلة الحظ):
+  - `GET /api/wheel`: 401، `{prizes:[{id,kind,amount,weight,sort_order}], spins_left, daily_spins, balance_syp, diamonds}`، حذف الجوائز غير الصالحة (kind غريب/amount ≤0)، 403 للموقوف، 502 عند فشل RPC.
+  - `POST /api/wheel/spin`: 401/403 banned/403 restricted قبل أي RPC، جائزة ماسات تضيف `diamonds` + حركة `wheel` (`amount_diamonds`، `note='عجلة الحظ'`)، جائزة ليرات تضيف `balance_syp` + حركة `wheel` (`amount_syp`)، المحاولة الثانية نفس اليوم → 400 `no_spins` بلا تغيير، اختيار بالوزن (roll حتمي عبر `db.wheelRoll`)، الجوائز الافتراضية بحد أقصى 2000 ماسة/200 ل.س، عزل المستخدمين، `daily_spins` من `app_settings['wheel']` (3 محاولات، 0 محاولات)، محاولة اليوم السابق (بتوقيت دمشق) لا تُحسب، `no_prizes` 503، `db_error` 502، إعادة إنشاء المستخدم الغائب عبر upsert، حد المعدل 429 بعد 30 كتابة، والحركة تظهر في `/api/transactions` لصاحبها فقط وبلا `ref`.
 - `miniapp.flows.test.py` — **409 فحوصات** Playwright على `ui/index.html` من `file://` (الواجهة الجديدة، commit `6e2ad0a`):
   - `window.Telegram.WebApp` وهمي و`LiveMock` يعترض API الوهمي فقط؛ يُسمح بمضيف `img.icons8.com` وحده (ترس «حسابي» وشارة نتيجة التحويل) مع قطعه محليًا فلا يخرج أي طلب شبكة، وأي مضيف آخر يفشل الاختبار.
   - التحميل الكسول: الرئيسية تجلب `/api/me` + `/api/transactions` فقط؛ `/api/tasks` لا يُطلب قبل زيارة تبويب المهام؛ أول زيارة لكل تبويب تجلب بياناته وحدها؛ إعادة الزيارة لا تعيد الطلب؛ `/api/referral` يُجلب عند فتح صفحة الإحالة فقط.
@@ -66,6 +69,8 @@ node --test tests/*.test.mjs && python3 tests/miniapp.flows.test.py
 - `POST /api/settings` يقبل `{notify_friend_join: boolean}` فقط، ويحدّث صف المستخدم من الجلسة، ويعيد `{ok:true, profile}`.
 - `GET /api/withdraw-methods` يعيد `{ok:true, items:[{id,name,icon,min_syp}]}` للطرق النشطة فقط مرتبة بـ`min_syp` تصاعديًا.
 - `POST /api/deposit` مع `method='sham_cash'` أو بلا method → 400 `method_disabled`.
+- `POST /api/deposit/diamonds`: باقات مرنة — أي مضاعف لـ10 بين 10 و100000 (النجوم = الماسات/10)؛ الخطأ `invalid_quantity` يحمل `allowed:[100,200,500,1000]` + `min_diamonds/max_diamonds/step_diamonds`.
+- `GET /api/wheel` و`POST /api/wheel/spin` (012): الحالة `{prizes, spins_left, daily_spins, balance_syp, diamonds}`، التدوير `{prize:{kind,amount}, spins_left, balance_syp, diamonds}` وأخطاء `no_spins` 400، `no_prizes` 503، `banned/restricted` 403.
 - `/api/admin/users/ban` على أدمن محمي → 403 `admin_protected`.
 - `GET /api/transactions` يحذف `ref` من كل الحركات.
 - نصوص إشعار الإحالة: «{الاسم}، دخل صديق جديد عبر رابطك: +20 ماسة.» أو «دخل صديق جديد عبر رابطك: +20 ماسة.» (بلا اسم).
