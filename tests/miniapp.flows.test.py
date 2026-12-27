@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""اختبارات قبول لتدفقات واجهة Mini App (تمنّها) عبر Playwright.
+"""اختبارات قبول لتدفقات واجهة Mini App (تمنّها) عبر Playwright — واجهة «برق» الجديدة.
 
 التشغيل:
     python3 tests/miniapp.flows.test.py
@@ -8,20 +8,29 @@
 - وضع المعاينة (?demo=1): لا طلبات API إطلاقًا؛ أي طلب خارجي (عدا سكربت telegram.org المعترض) يفشل الاختبار.
 - الوضع الحي الوهمي: تعترض الطلبات إلى tamnha-api وتُرَدّ ببيانات fixtures وهمية، وwindow.Telegram.WebApp وهمي.
 
-ملاحظات الواجهة الحالية (النسخة الجديدة):
+ملاحظات واجهة «برق» (commit c1f5102):
 - البوابة: التطبيق لا يفتح إلا داخل تيليجرام (Telegram.WebApp.initData نص غير فارغ) حتى في وضع المعاينة.
-- 5 تبويبات: home / tasks / rewards / transactions / account.
-- الرئيسية: بطاقة الرصيد (بلا أزرار إيداع/سحب) + شريط الماسات (ينقل للجوائز) + إجراءات سريعة + بطاقة إيداع الماسات
-  بالنجوم + مهام اليوم + آخر العمليات. لا شريط «وضع المعاينة» ولا زر شعار.
-- الإيداع بالنجوم/TON والسحب صارت صفحات كاملة (page-mode) تُفتح من الرئيسية أو من «حسابي».
-- قسم «إدارة البيانات» القديم أُزيل؛ الإعدادات فيها مفتاح «إشعار انضمام صديق» وتبديل اللغة.
-- سجل المعاملات (تبويب السجل + قسم «سجل المعاملات» في حسابي) يستثني الإيداع والسحب وإيداع الماسات في الواجهة فقط.
-- الوضع الحي يحمّل كسولًا: الرئيسية تجلب /api/me + /api/transactions فقط، ثم كل تبويب يجلب بياناته عند أول زيارة
-  (المهام → /api/tasks، حسابي → /api/withdrawals، صفحة السحب → /api/withdraw-methods، صفحة الإحالة → /api/referral).
+- 5 تبويبات أيقونات فقط (بلا عناوين نصية): home / tasks / rewards / transactions / account، والترس صورة خارجية
+  لتبويب «حسابي» مع بديل SVG محلي عند فشلها.
+- الرئيسية: ترويسة (تحية + اسم + جرس + قائمة)، بطاقة رصيد داكنة فيها رقم الليرة (fmtSypHtml) والماسات وزر العين
+  وثلاثة أزرار دائرية (إضافة أموال / العمليات / الحساب)، شبكة «الخدمات» (6 أزرار)، بطاقة «عجلة الحظ» بعشرة
+  قطاعات من الخادم (زر «جرّب حظك» — مرة كل يوم)، بطاقة «إيداع الماسات بالنجوم»، «مهام اليوم»، «آخر العمليات».
+- المكافآت: «المكافآت» + بطاقة ماسات نعناعية + بطاقة مهام وردية + بطاقة العجلة + معاينة 3 مهام + متجر الجوائز.
+- حسابي: بطاقة بروفايل (شارة نشط + عضو منذ) + ثلاث بطاقات إحصائية + زرّا «إيداع الماسات» و«سحب» + «تحديث المعلومات»
+  + سجل المعاملات + طلبات السحب + الإحالة + الإعدادات (إشعار الصديق + تبديل اللغة).
+- الإيداع بالنجوم/TON والسحب والإحالة والقسائم وبطاقاتي والاسترداد والتحويل صفحات كاملة (page-mode).
+- السجل يستثني الإيداع والسحب وإيداع الماسات في الواجهة فقط.
+- التحميل الكسول: الرئيسية تجلب /api/me + /api/transactions + /api/wheel، ثم المهام → /api/tasks،
+  المكافآت → لا جديد (rewards غير مثبت في الجسر)، حسابي → /api/withdrawals، صفحة السحب → /api/withdraw-methods،
+  صفحة الإحالة → /api/referral، القسائم → /api/vouchers، بطاقاتي → /api/my-vouchers.
+- عجلة الحظ: GET /api/wheel (10 جوائز: ماسات حتى 2000 وليرات حتى 200 وقطاعا «حظ أوفر»)،
+  POST /api/wheel/spin → { prize:{kind,amount}, spins_left, balance_syp, diamonds }؛ بعد نفاد المحاولة تظهر
+  «جرّبت اليوم — رجّع غدًا»، وعند no_spins من الخادم يظهر توست بنفس النص.
 - الصور الخارجية الوحيدة المسموح بها صور icons8 الزخرفية (ترس «حسابي» وشارة نتيجة التحويل)؛ الاختبار يقطعها محليًا
-  فلا يخرج أي طلب للشبكة، ويفشل أي مضيف خارجي آخر. عند قطع صورة الترس يجب أن يظهر بديل SVG المحلي (fb.removeAttribute('hidden')).
-- طرق السحب الحالية: شام كاش (محددة) + بايننس (متاحة) + ليرتك (مقفلة «قريبًا»).
+  فلا يخرج أي طلب للشبكة، ويفشل أي مضيف خارجي آخر. عند قطع صورة الترس يجب أن يظهر بديل SVG المحلي.
+- طرق السحب: شام كاش (محددة) + بايننس (متاحة) + ليرتك (مقفلة «قريبًا»).
 """
+import copy
 import json
 import os
 import sys
@@ -34,7 +43,7 @@ URL = "file://" + UI
 URL_DEMO = URL + "?demo=1"
 API = "https://tamnha-api.starlimitedcom.workers.dev"
 
-# صور زخرفية خارجية تسمح بها الواجهة الحالية (ترس تبويب «حسابي» وشارات النجاح/الفشل)،
+# صور زخرفية خارجية تسمح بها الواجهة الحالية (ترس تبويب «حسابي» وشارة نتيجة التحويل)،
 # ولكل منها بديل SVG داخل الصفحة يظهر عند فشل تحميلها. الاختبار يقطعها محليًا (route.abort)
 # فلا يخرج أي طلب فعلي للشبكة، ويفشل أي مضيف خارجي آخر أو أي طلب غير صورة.
 ALLOWED_IMG_HOSTS = ("https://img.icons8.com/",)
@@ -93,10 +102,27 @@ TASK_PENDING_ID = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
 METHOD_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
 BINANCE_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
 LTC_ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+VOUCHER_ID = "ffffffff-ffff-4fff-8fff-ffffffffffff"
 INVOICE_LINK = "https://t.me/$fake_invoice_test"
 TON_ADDRESS = "UQTESTADDRESS"
 TON_MEMO = "TAM-ABC123"
 DIAMOND_PACKS = [100, 200, 300, 500, 750, 1000, 2000, 5000]
+OTHER_TG_ID = 777000222
+
+# توزيع عجلة الحظ النهائي (012/013): 10 بطاقات، 20% كبرى (2000 ماسة + 200 ل.س)، 20% فارغة.
+WHEEL_PRIZES = [
+    {"id": "p1", "kind": "diamonds", "amount": 25, "weight": 10, "sort_order": 1},
+    {"id": "p2", "kind": "diamonds", "amount": 2000, "weight": 10, "sort_order": 2},
+    {"id": "p3", "kind": "syp", "amount": 50, "weight": 10, "sort_order": 3},
+    {"id": "p4", "kind": "none", "amount": 0, "weight": 10, "sort_order": 4},
+    {"id": "p5", "kind": "diamonds", "amount": 100, "weight": 10, "sort_order": 5},
+    {"id": "p6", "kind": "syp", "amount": 200, "weight": 10, "sort_order": 6},
+    {"id": "p7", "kind": "diamonds", "amount": 250, "weight": 10, "sort_order": 7},
+    {"id": "p8", "kind": "syp", "amount": 100, "weight": 10, "sort_order": 8},
+    {"id": "p9", "kind": "diamonds", "amount": 500, "weight": 10, "sort_order": 9},
+    {"id": "p10", "kind": "none", "amount": 0, "weight": 10, "sort_order": 10},
+]
+WHEEL_SEG_TEXT = ["25", "2,000", "50", "حظ", "100", "200", "250", "100", "500", "أوفر"]
 
 failures = []
 passed = 0
@@ -119,7 +145,7 @@ def check(cond, label):
         print("FAIL:", label)
 
 
-def profile_body(status="active", balance=50000, banned=False, notify=True, diamonds=120):
+def profile_body(status="active", balance=50000, banned=False, notify=True, diamonds=120, admin=False):
     return {
         "ok": True,
         "profile": {
@@ -136,40 +162,37 @@ def profile_body(status="active", balance=50000, banned=False, notify=True, diam
             "status": status,
             "created_at": "2026-12-01T00:00:00Z",
             "notify_friend_join": notify,
-            "is_admin": False,
+            "is_admin": admin,
         },
     }
 
 
-TASKS_BODY = {
-    "ok": True,
-    "tasks": [
-        {
-            "id": TASK_OPEN_ID,
-            "title": "مهمة تجريبية مفتوحة",
-            "description": "وصف تجريبي",
-            "kind": "video",
-            "url": None,
-            "reward_syp": None,
-            "reward_diamonds": 25,
-            "active": True,
-            "created_at": "2026-12-20T00:00:00Z",
-            "submission_status": None,
-        },
-        {
-            "id": TASK_PENDING_ID,
-            "title": "مهمة تجريبية ثانية",
-            "description": "وصف تجريبي",
-            "kind": "invite",
-            "url": None,
-            "reward_syp": None,
-            "reward_diamonds": 150,
-            "active": True,
-            "created_at": "2026-12-19T00:00:00Z",
-            "submission_status": "pending",
-        },
-    ],
-}
+TASKS_FIXTURE = [
+    {
+        "id": TASK_OPEN_ID,
+        "title": "مهمة تجريبية مفتوحة",
+        "description": "وصف تجريبي",
+        "kind": "video",
+        "url": None,
+        "reward_syp": None,
+        "reward_diamonds": 25,
+        "active": True,
+        "created_at": "2026-12-20T00:00:00Z",
+        "submission_status": None,
+    },
+    {
+        "id": TASK_PENDING_ID,
+        "title": "مهمة تجريبية ثانية",
+        "description": "وصف تجريبي",
+        "kind": "invite",
+        "url": None,
+        "reward_syp": None,
+        "reward_diamonds": 150,
+        "active": True,
+        "created_at": "2026-12-19T00:00:00Z",
+        "submission_status": "pending",
+    },
+]
 
 
 def tx_item(tx_id, kind, note, syp=None, diamonds=None, ref=None, created="2026-12-24T00:00:00Z"):
@@ -215,8 +238,36 @@ REFERRAL_BODY = {
     "code": "TAMNHA",
     "link": "https://t.me/tamnhaapp_bot?startapp=TAMNHA",
     "invited_count": 3,
-    "earnings": 15000,
-    "reward_amount": 5000,
+    "earnings_diamonds": 30,
+    "reward_referrer_diamonds": 20,
+    "reward_referred_diamonds": 10,
+}
+
+VOUCHERS_FIXTURE = [
+    {
+        "id": VOUCHER_ID,
+        "title_ar": "بطاقة رصيد 10,000 ل.س",
+        "title_en": "10,000 SYP balance card",
+        "amount_syp": 10000,
+        "price_syp": 9000,
+        "available_count": 2,
+        "active": True,
+    },
+    {
+        "id": "voucher-sold-out",
+        "title_ar": "شحن موبايل 5,000 ل.س",
+        "amount_syp": 5000,
+        "price_syp": 4500,
+        "available_count": 0,
+        "active": True,
+    },
+]
+
+OTHER_USER = {
+    "telegram_id": OTHER_TG_ID,
+    "username": "user_b_fake",
+    "first_name": "مستخدم ب",
+    "photo_url": None,
 }
 
 
@@ -231,12 +282,24 @@ class LiveMock:
         self.calls = []  # (method, path, headers, json_body)
         self.overrides = {}  # (method, path) -> (status, body_dict, extra_headers)
         self.mode = "ok"  # ok | unauthorized | banned | rate_limited | down
-        self.balance = 50000  # يتغير بعد سحب ناجح كما يفعل الخادم الحقيقي
+        self.balance = 50000  # يتغير بعد سحب/تحويل/استرداد كما يفعل الخادم الحقيقي
         self.notify = True  # إعداد notify_friend_join الحالي على الخادم
-        self.diamonds = 120  # رصيد الماسات على الخادم (يزيد بعد دفع نجوم مؤكَّد)
+        self.diamonds = 120  # رصيد الماسات على الخادم (يزيد بعد دفع نجوم مؤكَّد أو عجلة)
+        self.admin = False  # is_admin في /api/me
         self.ton_credited = []  # ما يُرجعه /api/ton/check في credited
         self.unknown = []  # مسارات GET غير معروفة (تُخدم برد فارغ حتى لا تنكسر الواجهة)
         self.images = []  # صور زخرفية خارجية مسموح بها (تُقطع محليًا)
+        # عجلة الحظ
+        self.wheel_prizes = copy.deepcopy(WHEEL_PRIZES)
+        self.spins_left = 1
+        self.spin_prize = {"kind": "diamonds", "amount": 250}
+        self.spin_error = None  # (status, body) لاختبار أخطاء التدوير
+        # المهام: نسخة قابلة للتعديل حتى يعكس /api/tasks حالة «قيد المراجعة» بعد الإرسال
+        self.tasks = copy.deepcopy(TASKS_FIXTURE)
+        # القسائم
+        self.vouchers = copy.deepcopy(VOUCHERS_FIXTURE)
+        self.my_vouchers = []
+        self.redeem_amount = 5000
 
     def on(self, method, path, status, body, headers=None):
         self.overrides[(method, path)] = (status, body, headers or {})
@@ -248,6 +311,25 @@ class LiveMock:
             headers=headers or {},
             body=json.dumps(body),
         )
+
+    def profile(self, status="active"):
+        return profile_body(
+            status=status,
+            balance=self.balance,
+            notify=self.notify,
+            diamonds=self.diamonds,
+            admin=self.admin,
+        )
+
+    def wheel_body(self):
+        return {
+            "ok": True,
+            "prizes": self.wheel_prizes,
+            "spins_left": self.spins_left,
+            "daily_spins": 1,
+            "balance_syp": self.balance,
+            "diamonds": self.diamonds,
+        }
 
     def handler(self, route):
         req = route.request
@@ -289,25 +371,127 @@ class LiveMock:
             return self.reply(route, 403, err_body("banned"))
 
         if path == "/api/me":
-            return self.reply(
-                route,
-                200,
-                profile_body(balance=self.balance, notify=self.notify, diamonds=self.diamonds),
-            )
+            return self.reply(route, 200, self.profile())
         if path == "/api/tasks":
-            return self.reply(route, 200, TASKS_BODY)
+            return self.reply(route, 200, {"ok": True, "tasks": self.tasks})
         if path == "/api/transactions":
             return self.reply(route, 200, TX_BODY)
         if path == "/api/withdrawals":
             return self.reply(route, 200, WITHDRAWALS_BODY)
+        if req.method == "GET" and path == "/api/wheel":
+            return self.reply(route, 200, self.wheel_body())
+        if req.method == "POST" and path == "/api/wheel/spin":
+            if self.spin_error:
+                status, body = self.spin_error
+                return self.reply(route, status, body)
+            prize = dict(self.spin_prize or {"kind": "none", "amount": 0})
+            kind = prize.get("kind") or "diamonds"
+            amount = float(prize.get("amount") or 0)
+            if kind == "diamonds":
+                self.diamonds += int(amount)
+            elif kind == "syp":
+                self.balance += amount
+            self.spins_left = max(0, self.spins_left - 1)
+            return self.reply(
+                route,
+                200,
+                {
+                    "ok": True,
+                    "prize": {"kind": kind, "amount": int(amount) if kind != "syp" else amount},
+                    "spins_left": self.spins_left,
+                    "daily_spins": 1,
+                    "balance_syp": self.balance,
+                    "diamonds": self.diamonds,
+                },
+            )
         if req.method == "GET" and path == "/api/withdraw-methods":
             return self.reply(route, 200, WITHDRAW_METHODS_BODY)
         if req.method == "GET" and path == "/api/referral":
             return self.reply(route, 200, REFERRAL_BODY)
         if req.method == "GET" and path == "/api/vouchers":
-            return self.reply(route, 200, {"ok": True, "vouchers": []})
+            return self.reply(route, 200, {"ok": True, "vouchers": self.vouchers})
         if req.method == "GET" and path == "/api/my-vouchers":
-            return self.reply(route, 200, {"ok": True, "vouchers": []})
+            return self.reply(route, 200, {"ok": True, "vouchers": self.my_vouchers})
+        if req.method == "POST" and path == "/api/vouchers/buy":
+            vid = parsed.get("voucher_id") if isinstance(parsed, dict) else None
+            target = None
+            for v in self.vouchers:
+                if v["id"] == vid:
+                    target = v
+                    break
+            if not target or target.get("available_count", 0) <= 0:
+                return self.reply(route, 400, err_body("sold_out", "نفدت هذه القسيمة حاليًا."))
+            target["available_count"] -= 1
+            self.balance -= target["price_syp"]
+            code = "VCH-FAKE-0001"
+            self.my_vouchers.insert(
+                0,
+                {
+                    "id": "mv-fixture-1",
+                    "code": code,
+                    "title_ar": target["title_ar"],
+                    "title_en": target.get("title_en", ""),
+                    "amount_syp": target["amount_syp"],
+                    "price_syp": target["price_syp"],
+                    "created_at": "2026-12-27T00:00:00Z",
+                    "status": "active",
+                },
+            )
+            return self.reply(
+                route,
+                201,
+                {
+                    "ok": True,
+                    "code": code,
+                    "voucher": {
+                        "id": target["id"],
+                        "title_ar": target["title_ar"],
+                        "title_en": target.get("title_en", ""),
+                        "amount_syp": target["amount_syp"],
+                        "price_syp": target["price_syp"],
+                    },
+                    "balance": self.balance,
+                },
+            )
+        if req.method == "POST" and path == "/api/redeem":
+            code = parsed.get("code") if isinstance(parsed, dict) else None
+            if code != "CODE-FAKE-123":
+                return self.reply(route, 400, err_body("invalid_code", "الكود غير صحيح."))
+            self.balance += self.redeem_amount
+            return self.reply(
+                route,
+                200,
+                {"ok": True, "amount_syp": self.redeem_amount, "balance": self.balance},
+            )
+        if req.method == "GET" and path == "/api/users/search":
+            query = ""
+            if "?" in url:
+                qs = url.split("?", 1)[1]
+                for pair in qs.split("&"):
+                    if pair.startswith("q="):
+                        from urllib.parse import unquote_plus
+
+                        query = unquote_plus(pair[2:])
+            match = ("user_b" in query) or (str(OTHER_TG_ID) in query)
+            return self.reply(route, 200, {"ok": True, "users": [OTHER_USER] if match else []})
+        if req.method == "POST" and path == "/api/transfer":
+            amount = float(parsed.get("amount_syp") or 0) if isinstance(parsed, dict) else 0
+            self.balance -= amount
+            return self.reply(
+                route,
+                200,
+                {
+                    "ok": True,
+                    "to": {
+                        "name": OTHER_USER["first_name"],
+                        "username": OTHER_USER["username"],
+                        "telegram_id": OTHER_TG_ID,
+                        "photo_url": None,
+                    },
+                    "amount_syp": amount,
+                    "balance": self.balance,
+                },
+            )
         if req.method == "POST" and path == "/api/ton/intent":
             return self.reply(
                 route,
@@ -321,10 +505,13 @@ class LiveMock:
                 },
             )
         if req.method == "POST" and path == "/api/ton/check":
+            for item in self.ton_credited:
+                self.diamonds += int(item.get("diamonds") or 0)
+            credited = list(self.ton_credited)
             return self.reply(
                 route,
                 200,
-                {"ok": True, "credited": self.ton_credited, "balance": self.diamonds},
+                {"ok": True, "credited": credited, "balance": self.diamonds, "has_recent": bool(credited)},
             )
         if req.method == "POST" and path == "/api/settings":
             val = parsed.get("notify_friend_join") if isinstance(parsed, dict) else None
@@ -335,11 +522,7 @@ class LiveMock:
                     err_body("invalid_settings", "قيمة الإعداد غير صحيحة."),
                 )
             self.notify = val
-            return self.reply(
-                route,
-                200,
-                {"ok": True, "profile": profile_body(balance=self.balance, notify=self.notify, diamonds=self.diamonds)["profile"]},
-            )
+            return self.reply(route, 200, self.profile())
         if req.method == "POST" and path == "/api/deposit/diamonds":
             diamonds = parsed.get("diamonds") if isinstance(parsed, dict) else None
             if not isinstance(diamonds, (int, float)) or diamonds not in DIAMOND_PACKS:
@@ -367,23 +550,67 @@ class LiveMock:
             }
             return self.reply(route, 201, body)
         if req.method == "POST" and path == "/api/tasks/submit":
+            tid = parsed.get("task_id") if isinstance(parsed, dict) else None
+            for t in self.tasks:
+                if t["id"] == tid:
+                    t["submission_status"] = "pending"
             body = {"ok": True, "submission_id": "sub-fixture-1", "status": "pending"}
             return self.reply(route, 201, body)
         if req.method == "POST" and path == "/api/withdraw":
-            self.balance = 45000
+            amount = float(parsed.get("amount_syp") or 0) if isinstance(parsed, dict) else 0
+            self.balance -= amount
             body = {
                 "ok": True,
                 "withdrawal": {
                     "id": "wd-fixture-1",
                     "method_id": METHOD_ID,
                     "address": "عنوان تجريبي",
-                    "amount_syp": 5000,
+                    "amount_syp": amount,
                     "status": "pending",
-                    "created_at": "2026-12-25T00:00:00Z",
+                    "created_at": "2026-12-27T00:00:00Z",
                 },
-                "balance_syp": 45000,
+                "balance_syp": self.balance,
             }
             return self.reply(route, 201, body)
+        if req.method == "GET" and path == "/api/admin/stats":
+            return self.reply(
+                route,
+                200,
+                {
+                    "ok": True,
+                    "stats": {
+                        "balance_total_syp": 1250000,
+                        "users_total": 12,
+                        "withdrawals_pending": 2,
+                        "deposits_pending": 1,
+                        "tasks_active": 3,
+                        "vouchers_active": 2,
+                    },
+                },
+            )
+        if req.method == "GET" and path == "/api/admin/vouchers":
+            return self.reply(route, 200, {"ok": True, "items": []})
+        if req.method == "GET" and path == "/api/admin/users":
+            return self.reply(
+                route,
+                200,
+                {
+                    "ok": True,
+                    "items": [
+                        {
+                            "id": USER_ID,
+                            "telegram_id": 777000111,
+                            "first_name": "مستخدم أ",
+                            "username": "user_a_fake",
+                            "balance_syp": self.balance,
+                            "diamonds": self.diamonds,
+                            "status": "active",
+                            "is_banned": False,
+                        }
+                    ],
+                    "total": 1,
+                },
+            )
         if req.method == "GET" and path.startswith("/api/"):
             # مسار قراءة جديد لم يُعرَّف هنا: نرد بقائمة فارغة بدل 404 حتى لا تنكسر الواجهة.
             self.unknown.append(path)
@@ -470,6 +697,10 @@ def money(page, selector="#balanceNum"):
     return page.locator(selector).inner_text().strip().replace(",", "")
 
 
+def sheet_text(page):
+    return page.locator("#sheet").inner_text()
+
+
 def account_log(page):
     """عدد العمليات ونصوص صفوف قسم «سجل المعاملات» في حسابي فقط."""
     return page.evaluate(
@@ -493,7 +724,7 @@ def tx_texts(page, scope="#view-transactions"):
     )
 
 
-def new_page(browser, url, handler=None, tg=None, errors=None):
+def new_page(browser, url, handler=None, tg=None, errors=None, wait_ms=900):
     ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="ar")
     page = ctx.new_page()
     if errors is not None:
@@ -504,7 +735,7 @@ def new_page(browser, url, handler=None, tg=None, errors=None):
     if tg:
         page.add_init_script(tg)
     page.goto(url, wait_until="load")
-    page.wait_for_timeout(900)
+    page.wait_for_timeout(wait_ms)
     return ctx, page
 
 
@@ -518,13 +749,18 @@ def close_sheet(page):
 
 def goto_tab(page, name):
     page.locator('.nav-btn[data-tab="%s"]' % name).click()
-    page.wait_for_timeout(250)
+    page.wait_for_timeout(280)
 
 
 def radios_state(page):
     return page.evaluate(
         "Array.from(document.querySelectorAll('#sheet input[name=withdrawMethod]')).map(e => e.value + ':' + e.checked + ':' + e.disabled)"
     )
+
+
+def no_noise(errors):
+    """ضجيج console المتوقع فقط: فشل تحميل الصور المقطوعة/الردود 4xx-5xx المتعمّدة."""
+    return [m for m in errors["console"] if "Failed to load resource" not in m]
 
 
 # ============================ 1) وضع المعاينة ?demo=1 ============================
@@ -542,32 +778,55 @@ def test_demo(browser):
     check(count(page, ".nav-btn") == 5, "demo: شريط التنقل فيه 5 تبويبات")
     tabs = page.evaluate("Array.from(document.querySelectorAll('.nav-btn')).map(e => e.dataset.tab)")
     check(tabs == ["home", "tasks", "rewards", "transactions", "account"], "demo: ترتيب التبويبات home/tasks/rewards/transactions/account")
-    check(money(page) == "125000.00", "demo: الرصيد التجريبي الابتدائي 125,000 (ظهر: %s)" % money(page))
-    check("340" in page.locator(".diamond-bar").inner_text(), "demo: رصيد الماسات التجريبي 340 يظهر")
+    nav_texts = page.evaluate("Array.from(document.querySelectorAll('.nav-btn')).map(e => e.innerText.trim())")
+    check(all(t == "" for t in nav_texts), "demo: أزرار الشريط السفلي أيقونات فقط بلا عناوين نصية: %s" % nav_texts)
+    check(all(page.locator(".nav-btn").nth(i).get_attribute("aria-label") for i in range(5)), "demo: لكل زر تنقل aria-label للقارئ الصوتي")
+    check(page.locator("#topHi").inner_text().strip() in ("صباح الخير", "نهارك سعيد", "مساء الخير"), "demo: ترويسة الرئيسية تعرض تحية حسب الوقت")
+    check(page.locator("#topName").inner_text().strip() == "ضيف", "demo: ترويسة الرئيسية تعرض اسم الحساب التجريبي «ضيف»")
 
-    # 2) الرئيسية الجديدة: بطاقة الرصيد بلا أزرار إيداع/سحب، شريط الماسات، بطاقة النجوم، المهام، آخر العمليات
+    # 2) بطاقة الرصيد الداكنة بنمط برق: الرقم الكبير + الكسور الصغيرة + الماسات + ثلاثة أزرار
     check(count(page, "#view-home .balance-card") == 1, "demo: بطاقة الرصيد ظاهرة في الرئيسية")
+    check(money(page) == "125000.00", "demo: الرصيد التجريبي الابتدائي 125,000 (ظهر: %s)" % money(page))
+    check(page.locator("#balanceNum .syp-int").inner_text().strip() == "125,000", "demo: الجزء الصحيح من الرصيد في .syp-int (125,000)")
+    check(page.locator("#balanceNum .syp-frac").inner_text().strip() == ".00", "demo: الكسور الصغيرة في .syp-frac (.00)")
+    check("340" in page.locator("#view-home .bc-gems").inner_text(), "demo: رصيد الماسات التجريبي 340 يظهر في بطاقة الرصيد")
+    acts = page.evaluate("Array.from(document.querySelectorAll('#view-home .bc-act')).map(e => e.dataset.action + ':' + e.innerText.trim())")
+    check(acts == ["open-diamond-deposit:إضافة أموال", "tab:العمليات", "go-account:الحساب"], "demo: أزرار بطاقة الرصيد الثلاثة (إضافة أموال/العمليات/الحساب): %s" % acts)
+    check(count(page, "#view-home .balance-card .bc-gems [data-gem-lottie], #view-home .balance-card .gem-tile") >= 1, "demo: أيقونة الماسة داخل بطاقة الرصيد")
+
+    # 3) شبكة الخدمات الست
+    quicks = page.evaluate("Array.from(document.querySelectorAll('#view-home .quick-btn')).map(e => e.dataset.action + ':' + e.querySelector('.quick-label').textContent.trim())")
     check(
-        count(page, "#view-home .balance-card [data-action='open-deposit']") == 0
-        and count(page, "#view-home .balance-card [data-action='open-withdraw']") == 0,
-        "demo: بطاقة الرصيد بلا أزرار إيداع/سحب",
+        quicks == ["open-transfer:تحويل", "open-my-vouchers:بطاقاتي", "open-redeem:استرداد كود", "open-vouchers:القسائم", "open-referral:الإحالة", "open-withdraw:سحب"],
+        "demo: شبكة الخدمات الست في الرئيسية: %s" % quicks,
     )
-    check(count(page, "#view-home [data-action='open-deposit']") == 0, "demo: لا زر لشيت إيداع الليرة القديم في الرئيسية")
-    check(count(page, "#view-home .balance-card .diamond-bar") == 1, "demo: شريط الماسات موجود داخل بطاقة الرصيد")
-    check(count(page, "#view-home .task[data-action='open-task']") >= 1, "demo: الرئيسية تعرض مهام اليوم")
+    check(count(page, "#view-home .quick-ico") == 6, "demo: لكل زر خدمة أيقونة ملوّنة داخل دائرة")
+
+    # 4) بطاقة عجلة الحظ: 10 قطاعات من الخادم، مؤشر، زر معطّل في المعاينة
+    wheel = page.locator("#view-home .wheel-card")
+    check(count(page, "#view-home .wheel-card") == 1, "demo: بطاقة عجلة الحظ ظاهرة في الرئيسية")
+    check("عجلة الحظ" in wheel.inner_text() and "مرة كل يوم" in wheel.inner_text(), "demo: عنوان العجلة ووسم «مرة كل يوم»")
+    check(count(page, "#view-home .wheel-disc svg > path") == 10, "demo: العجلة فيها 10 قطاعات مرسومة")
+    seg_text = page.evaluate("Array.from(document.querySelectorAll('#view-home .wheel-disc svg text')).map(e => e.textContent).join(' ')")
+    for token in ["25", "2,000", "50", "100", "200", "250", "500", "حظ", "أوفر"]:
+        check(token in seg_text, "demo: قطاع العجلة يحمل «%s»" % token)
+    check(seg_text.count("حظ") == 2 and seg_text.count("أوفر") == 2, "demo: قطاعان «حظ أوفر» (فارغان) من أصل 10")
+    check(count(page, "#view-home .wheel-pointer") == 1 and count(page, "#view-home .wheel-hub") == 1, "demo: مؤشر العجلة ومركزها ظاهران")
+    check(count(page, "#view-home .wheel-btn") == 1 and page.locator("#view-home .wheel-btn").is_disabled(), "demo: زر «جرّب حظك» معطّل في المعاينة")
+    check(page.locator("#view-home .wheel-btn").inner_text().strip() == "جرّب حظك", "demo: نص زر العجلة «جرّب حظك»")
+    check(count(page, "#view-home .wheel-done") == 0, "demo: لا رسالة «جرّبت اليوم» قبل الدوران")
+
+    # 5) بطاقة إيداع الماسات بالنجوم + مهام اليوم + آخر العمليات
     check(count(page, "#view-home .star-cta[data-action='open-diamond-deposit']") == 1, "demo: بطاقة إيداع الماسات بالنجوم ظاهرة في الرئيسية")
     check(page.locator("#view-home .star-cta .star-cta-badge").inner_text().strip() == "غير متاح", "demo: شارة بطاقة النجوم «غير متاح» في المعاينة")
-    check("100 ماسة = 10 نجوم" in page.locator("#view-home .star-cta").inner_text(), "demo: بطاقة النجوم توضح سعر الصرف 100 ماسة = 10 نجوم")
-    check("آخر العمليات" in page.locator("#view-home").inner_text(), "demo: قسم «آخر العمليات» في الرئيسية")
-    check(count(page, "#view-home .section-card.tx-list .tx") == 2, "demo: «آخر العمليات» تعرض أحدث حركتين فقط")
+    check("10 ماسات لكل نجمة" in page.locator("#view-home .star-cta").inner_text(), "demo: بطاقة النجوم توضح سعر الصرف 10 ماسات لكل نجمة")
+    home_text = page.locator("#view-home").inner_text()
+    check("مهام اليوم" in home_text and "3 متاحة" in home_text, "demo: «مهام اليوم» مع شريحة «3 متاحة»")
+    check(count(page, "#view-home .task[data-action='open-task']") == 2, "demo: «مهام اليوم» في الرئيسية تعرض مهمتين فقط")
+    check("آخر العمليات" in home_text, "demo: قسم «آخر العمليات» في الرئيسية")
+    check(count(page, "#view-home .section-card.tx-list .tx") == 2, "demo: «آخر العمليات» تعرض الحركتين غير الماليتين فقط")
 
-    # 3) شريط الماسات ينقل لتبويب الجوائز
-    page.locator("#view-home .diamond-bar").click()
-    page.wait_for_timeout(250)
-    check(visible_views(page) == ["view-rewards"], "demo: شريط الماسات في الرئيسية ينقل لتبويب الجوائز")
-    goto_tab(page, "home")
-
-    # 4) إخفاء / إظهار الرصيد: class masked بدل استبدال النص
+    # 6) إخفاء / إظهار الرصيد: class masked بدل استبدال النص
     original_balance = page.locator("#balanceNum").inner_text().strip()
     page.locator("#eyeBtn").click()
     page.wait_for_timeout(150)
@@ -578,6 +837,7 @@ def test_demo(browser):
     check(page.locator("#eyeBtn").get_attribute("aria-label") == "إظهار الرصيد", "demo: تسمية زر العين تتغير عند الإخفاء")
     wait_toast(page, "تم إخفاء الرصيد.")
     check(page.locator("#toast").inner_text().strip() == "تم إخفاء الرصيد.", "demo: toast إخفاء الرصيد")
+    check("masked" in (page.locator("#view-home .gem-value b").get_attribute("class") or "").split(), "demo: إخفاء الرصيد يخفي الماسات أيضًا (masked)")
     page.locator("#eyeBtn").click()
     page.wait_for_timeout(150)
     cls = (page.locator("#balanceNum").get_attribute("class") or "").split()
@@ -586,7 +846,7 @@ def test_demo(browser):
     wait_toast(page, "تم إظهار الرصيد.")
     check(page.locator("#eyeBtn").get_attribute("aria-label") == "إخفاء الرصيد", "demo: تسمية زر العين ترجع عند الإظهار")
 
-    # 5) تبديل التبويبات الخمسة
+    # 7) تبديل التبويبات الخمسة + زر الرجوع في تيليجرام
     for name in ["tasks", "rewards", "transactions", "account", "home"]:
         goto_tab(page, name)
         check(visible_views(page) == [VIEWS[name]], "demo: التبويب %s يعرض %s وحده" % (name, VIEWS[name]))
@@ -594,8 +854,14 @@ def test_demo(browser):
         check(active == name, "demo: التبويب النشط %s" % name)
         selected = page.locator('.nav-btn[data-tab="%s"]' % name).get_attribute("aria-selected")
         check(selected == "true", "demo: aria-selected صحيح للتبويب %s" % name)
+    goto_tab(page, "tasks")
+    check(page.evaluate("typeof window.__back === 'function' && window.__backShown === true"), "demo: زر الرجوع مفعّل في تبويب غير الرئيسية")
+    page.evaluate("window.__back()")
+    page.wait_for_timeout(250)
+    check(visible_views(page) == ["view-home"], "demo: زر الرجوع يعيد للرئيسية")
+    check(page.evaluate("window.__backShown === false && window.__back === null"), "demo: زر الرجوع يُخفى في الرئيسية")
 
-    # 6) شيت المهمة (عادي، ليس صفحة كاملة): زر الإرسال معطّل في المعاينة
+    # 8) شيت المهمة (عادي، ليس صفحة كاملة): زر الإرسال معطّل في المعاينة
     home_tasks_before = count(page, "#view-home .task")
     first_task = page.locator("#view-home .task[data-action='open-task']").first
     task_title = first_task.locator(".task-title").inner_text().strip()
@@ -607,22 +873,24 @@ def test_demo(browser):
     check(count(page, "#taskProof") == 1, "demo: شيت المهمة فيه خانة إثبات")
     check(count(page, "#taskSubmit") == 1 and page.locator("#taskSubmit").is_disabled(), "demo: زر إرسال المهمة معطّل في المعاينة")
     check(page.locator("#taskSubmit").inner_text().strip() == "الإرسال غير متاح", "demo: نص زر المهمة في المعاينة «الإرسال غير متاح»")
-    check("الإرسال غير متاح حاليًا." in page.locator("#sheet").inner_text(), "demo: ملاحظة تعطّل الإرسال تظهر في شيت المهمة")
+    check("الإرسال غير متاح حاليًا." in sheet_text(page), "demo: ملاحظة تعطّل الإرسال تظهر في شيت المهمة")
     page.keyboard.press("Escape")
     page.wait_for_timeout(350)
     check(not sheet_open(page), "demo: Escape يغلق الشيت")
     check(page.locator("#sheetLayer").get_attribute("aria-hidden") == "true", "demo: aria-hidden=true بعد الإغلاق")
     check(count(page, "#view-home .task") == home_tasks_before, "demo: إغلاق الشيت لا يغيّر عدد المهام")
 
-    # 7) صفحة إيداع الماسات (page-mode) من بطاقة النجوم: تبويب النجوم ثم تبويب TON
-    page.locator("#view-home .star-cta").click()
+    # 9) صفحة إيداع الماسات (page-mode) من زر «إضافة أموال» في بطاقة الرصيد
+    page.locator("#view-home .bc-act[data-action='open-diamond-deposit']").click()
     page.wait_for_timeout(400)
-    check(sheet_open(page) and page_mode(page), "demo: بطاقة النجوم تفتح صفحة الإيداع كاملة (page-mode)")
+    check(sheet_open(page) and page_mode(page), "demo: زر «إضافة أموال» يفتح صفحة الإيداع كاملة (page-mode)")
     check(page.locator("#sheetTitle").inner_text().strip() == "إيداع الماسات", "demo: عنوان صفحة الإيداع «إيداع الماسات»")
-    dep_text = page.locator("#sheet").inner_text()
+    dep_text = sheet_text(page)
+    check("بنجوم تيليجرام" in dep_text, "demo: صفحة الإيداع بعنوان فرعي «بنجوم تيليجرام»")
+    check("رصيد الماسات" in dep_text and "340 ماسة" in dep_text, "demo: رصيد الماسات الحالي (340) في رأس صفحة الإيداع")
     check("100 ماسة = 10 نجوم" in dep_text and "10 ماسات لكل نجمة" in dep_text, "demo: صفحة الإيداع تعرض سعر الصرف وقناة الدفع")
-    check("Telegram Stars" in dep_text, "demo: صفحة الإيداع تذكر الدفع عبر Telegram Stars")
     check(count(page, "#sheet .deposit-tab[data-tab='stars']") == 1 and count(page, "#sheet .deposit-tab[data-tab='ton']") == 1, "demo: تبويبا الإيداع: نجوم تيليجرام وTON")
+    check("active" in (page.locator("#sheet .deposit-tab[data-tab='stars']").get_attribute("class") or "").split(), "demo: تبويب النجوم محدد افتراضيًا")
     packs = page.evaluate("Array.from(document.querySelectorAll('#sheet .star-pack')).map(e => e.dataset.diamonds)")
     check(packs == [str(d) for d in DIAMOND_PACKS], "demo: 8 باقات 100/200/300/500/750/1000/2000/5000: %s" % packs)
     check(page.locator("#sheet .star-pack[data-diamonds='100']").get_attribute("aria-checked") == "true", "demo: باقة 100 محددة افتراضيًا")
@@ -640,7 +908,7 @@ def test_demo(browser):
     check(page.locator("#sheet .star-pack[data-diamonds='100']").get_attribute("aria-checked") == "false", "demo: باقة 100 لم تعد محددة")
     page.locator("#sheet [data-action='deposit-tab'][data-tab='ton']").click()
     page.wait_for_timeout(400)
-    ton_text = page.locator("#sheet").inner_text()
+    ton_text = sheet_text(page)
     check("إيداع TON غير متاح حاليًا." in ton_text, "demo: تبويب TON يعرض «إيداع TON غير متاح حاليًا.»")
     check(count(page, "#tonCheck") == 1 and page.locator("#tonCheck").is_disabled(), "demo: زر التحقق من إيداع TON معطّل في المعاينة")
     check(page.locator("#tonCheck").inner_text().strip() == "غير متاح حاليًا", "demo: نص زر TON «غير متاح حاليًا»")
@@ -649,13 +917,14 @@ def test_demo(browser):
     page.wait_for_timeout(350)
     check(not sheet_open(page), "demo: زر الرجوع يغلق صفحة الإيداع")
 
-    # 8) صفحة السحب (page-mode) من «حسابي»
+    # 10) صفحة السحب (page-mode) من «حسابي»
     goto_tab(page, "account")
     check(count(page, "#view-account [data-action='open-diamond-deposit']") == 1, "demo: زر «إيداع الماسات» في حسابي موجود")
     page.locator("#view-account [data-action='open-withdraw']").click()
     page.wait_for_timeout(400)
     check(sheet_open(page) and page_mode(page), "demo: زر السحب في حسابي يفتح صفحة السحب كاملة (page-mode)")
     check(page.locator("#sheetTitle").inner_text().strip() == "سحب", "demo: عنوان صفحة السحب «سحب»")
+    check("اختر المبلغ والطريقة." in sheet_text(page), "demo: عنوان فرعي «اختر المبلغ والطريقة.» في صفحة السحب")
     check(radios_state(page) == ["demo-m1:true:false", "demo-m2:false:false", "demo-m3:false:true"], "demo: طرق المعاينة demo-m1 (محددة) وdemo-m2 (فعالة) وdemo-m3 (معطّلة)")
     labels = page.evaluate("Array.from(document.querySelectorAll('#sheet label.radio-card')).map(e => e.className + '::' + e.innerText)")
     check(any("disabled" in l and "ليرتك" in l and "قريبًا" in l for l in labels), "demo: طريقة ليرتك مقفلة بشارة «قريبًا»")
@@ -663,7 +932,7 @@ def test_demo(browser):
     check(presets == ["125000", "5000", "10000", "25000"], "demo: قيم السحب الجاهزة: الكل/5,000/10,000/25,000: %s" % presets)
     check(page.locator("#withdrawSubmit").is_disabled(), "demo: زر إرسال السحب معطّل في المعاينة")
     check(page.locator("#withdrawSubmit").inner_text().strip() == "الطلب غير متاح", "demo: نص زر السحب «الطلب غير متاح»")
-    check("العمليات المالية غير متاحة حاليًا." in page.locator("#sheet").inner_text(), "demo: ملاحظة تعطيل السحب في المعاينة")
+    check("العمليات المالية غير متاحة حاليًا." in sheet_text(page), "demo: ملاحظة تعطيل السحب في المعاينة")
     page.locator("#sheet [data-action='preset'][data-value='10000']").click()
     page.wait_for_timeout(200)
     check(page.locator("#withdrawAmount").input_value() == "10000", "demo: زر 10,000 يعبّئ مبلغ السحب")
@@ -678,9 +947,11 @@ def test_demo(browser):
     page.wait_for_timeout(350)
     check(not sheet_open(page), "demo: زر الرجوع يغلق صفحة السحب")
 
-    # 9) تبويب المهام والفلاتر
+    # 11) تبويب المهام والفلاتر
     goto_tab(page, "tasks")
     check(count(page, "#view-tasks .task-card") == 6, "demo: تبويب المهام يعرض 6 مهام")
+    stats = page.evaluate("Array.from(document.querySelectorAll('#view-tasks .stats-row .stat')).map(e => e.innerText.replace(/\\s+/g,' ').trim())")
+    check(stats == ["3 متاحة", "1 قيد المراجعة", "1 مكتملة"], "demo: بطاقات إحصاء المهام (3 متاحة/1 قيد المراجعة/1 مكتملة): %s" % stats)
     for flt, expected in [("all", 6), ("available", 3), ("pending", 1), ("approved", 1)]:
         page.locator('#view-tasks [data-action="set-filter"][data-filter="%s"]' % flt).click()
         page.wait_for_timeout(220)
@@ -692,26 +963,35 @@ def test_demo(browser):
     page.wait_for_timeout(200)
     page.locator("#view-tasks .task-card [data-action='open-task']").first.click()
     page.wait_for_timeout(350)
-    check(sheet_open(page), "demo: فتح مهمة من تبويب المهام")
+    check(sheet_open(page) and not page_mode(page), "demo: فتح مهمة من تبويب المهام يفتح شيتًا عاديًا")
     close_sheet(page)
     check(not sheet_open(page), "demo: إغلاق شيت المهمة من تبويب المهام")
 
-    # 10) تبويب الجوائز: بطاقات وشيت التفاصيل
+    # 12) تبويب المكافآت: بطاقة الماسات النعناعية + بطاقة المهام الوردية + العجلة + المعاينة + متجر الجوائز
     goto_tab(page, "rewards")
-    check(count(page, "#view-rewards [data-action='open-reward']") == 4, "demo: تبويب الجوائز يعرض 4 جوائز")
-    check("340" in page.locator("#view-rewards .diamonds-hero").inner_text(), "demo: رصيد الماسات يظهر في تبويب الجوائز")
+    rw_text = page.locator("#view-rewards").inner_text()
+    check("المكافآت" in rw_text and "مهام وعجلة حظ وجوائز." in rw_text, "demo: تبويب المكافآت بعنوانه ووصفه")
+    check("340" in page.locator("#view-rewards .rw-mint").inner_text(), "demo: بطاقة الماسات النعناعية تعرض رصيد الماسات (340)")
+    check("3 مهام متاحة" in page.locator("#view-rewards .rw-pink").inner_text(), "demo: البطاقة الوردية تعرض «3 مهام متاحة»")
+    check(count(page, "#view-rewards .wheel-card") == 1 and count(page, "#view-rewards .wheel-disc svg > path") == 10, "demo: بطاقة العجلة بعشرة قطاعات داخل المكافآت")
+    check(count(page, "#view-rewards .rw-task") == 3, "demo: معاينة المهام في المكافآت تعرض 3 مهام")
+    check(count(page, "#view-rewards [data-action='open-reward']") == 4, "demo: متجر الجوائز يعرض 4 جوائز")
+    page.locator("#view-rewards .rw-pink-btn").click()
+    page.wait_for_timeout(280)
+    check(visible_views(page) == ["view-tasks"], "demo: زر «المهام» في البطاقة الوردية ينقل لتبويب المهام")
+    goto_tab(page, "rewards")
     page.locator("#view-rewards [data-action='open-reward']").first.click()
     page.wait_for_timeout(350)
     check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "تفاصيل الجائزة", "demo: النقر على جائزة يفتح شيت «تفاصيل الجائزة»")
-    check("120" in page.locator("#sheet").inner_text(), "demo: شيت الجائزة يعرض تكلفتها بالماسات")
+    check("120" in sheet_text(page) and "التكلفة" in sheet_text(page), "demo: شيت الجائزة يعرض تكلفتها بالماسات")
     close_sheet(page)
 
-    # 11) الإشعارات (الجرس): عناصر جديدة + تعليم الكل كمقروء
+    # 13) الإشعارات (الجرس): عناصر جديدة + تعليم الكل كمقروء
     check(page.locator("#bellDot").get_attribute("hidden") is None, "demo: نقطة الإشعارات غير المقروءة ظاهرة قبل القراءة")
     page.locator("#bellBtn").click()
     page.wait_for_timeout(400)
-    check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "الإشعارات", "demo: الجرس يفتح شيت «الإشعارات»")
-    notif_text = page.locator("#sheet").inner_text()
+    check(sheet_open(page) and not page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "الإشعارات", "demo: الجرس يفتح شيت «الإشعارات»")
+    notif_text = sheet_text(page)
     check(notif_text.count("جديد") >= 2, "demo: الإشعارات غير المقروءة معلّمة بـ«جديد»")
     check(count(page, "#sheet [data-action='mark-read']") == 1, "demo: زر «تعليم الكل كمقروء» موجود")
     page.locator("#sheet [data-action='mark-read']").click()
@@ -722,7 +1002,7 @@ def test_demo(browser):
     check(count(page, "#sheet [data-action='mark-read']") == 0, "demo: زر التعليم يختفي بعد قراءة الكل")
     close_sheet(page)
 
-    # 12) تبويب السجل: يستثني الإيداع والسحب وإيداع الماسات
+    # 14) تبويب السجل: يستثني الإيداع والسحب وإيداع الماسات
     goto_tab(page, "transactions")
     tx_text = page.locator("#view-transactions").inner_text()
     check("سجل المعاملات" in tx_text and "كل الحركات ما عدا الإيداع والسحب." in tx_text, "demo: تبويب السجل بعنوانه ووصفه")
@@ -744,22 +1024,39 @@ def test_demo(browser):
     page.locator('#view-transactions [data-action="set-tx-filter"][data-filter="all"]').click()
     page.wait_for_timeout(150)
 
-    # 13) روابط الرئيسية: «عرض الكل» للمهام، «عرض الكل» لآخر العمليات، زر الصورة
+    # 15) روابط الرئيسية: «عرض الكل» للمهام، «عرض الكل» لآخر العمليات، زر الصورة، زر العمليات في بطاقة الرصيد
     goto_tab(page, "home")
     page.locator('#view-home .link[data-tab="tasks"]').first.click()
     page.wait_for_timeout(250)
     check(visible_views(page) == ["view-tasks"], "demo: «عرض الكل» بجانب مهام اليوم ينقل لتبويب المهام")
     goto_tab(page, "home")
-    page.locator('#view-home .link[data-tab="account"]').first.click()
+    page.locator('#view-home .link[data-tab="transactions"]').first.click()
     page.wait_for_timeout(250)
-    check(visible_views(page) == ["view-account"], "demo: «عرض الكل» بجانب آخر العمليات ينقل لحسابي")
+    check(visible_views(page) == ["view-transactions"], "demo: «عرض الكل» بجانب آخر العمليات ينقل لتبويب السجل")
     goto_tab(page, "home")
     page.locator("#avatarBtn").click()
     page.wait_for_timeout(250)
-    check(visible_views(page) == ["view-account"], "demo: زر الصورة ينقل لحسابي")
+    check(visible_views(page) == ["view-account"], "demo: زر الصورة في الترويسة ينقل لحسابي")
+    goto_tab(page, "home")
+    page.locator("#view-home .bc-act[data-action='tab'][data-tab='transactions']").click()
+    page.wait_for_timeout(250)
+    check(visible_views(page) == ["view-transactions"], "demo: زر «العمليات» في بطاقة الرصيد ينقل لتبويب السجل")
+    goto_tab(page, "home")
+    page.locator("#view-home .bc-act[data-action='go-account']").click()
+    page.wait_for_timeout(250)
+    check(visible_views(page) == ["view-account"], "demo: زر «الحساب» في بطاقة الرصيد ينقل لحسابي")
 
-    # 14) تبويب حسابي: الإعدادات، سجل المعاملات، لا قسم «إدارة البيانات»، تبديل اللغة
+    # 16) تبويب حسابي: البروفايل، البطاقات الإحصائية، الأزرار، السجل، الإعدادات، تبديل اللغة
     acc_text = page.locator("#view-account").inner_text()
+    check("حسابي" in acc_text and "ضيف" in acc_text and "@tamnha_guest" in acc_text, "demo: بطاقة البروفايل تعرض الاسم والمعرّف")
+    check("نشط" in page.locator("#view-account .profile-card").inner_text(), "demo: شارة «نشط» في بطاقة البروفايل")
+    check("عضو منذ" in page.locator("#view-account .profile-card").inner_text(), "demo: «عضو منذ …» في بطاقة البروفايل")
+    acc_stats = page.evaluate("Array.from(document.querySelectorAll('#view-account .stats-row .stat')).map(e => e.innerText.replace(/\\s+/g,' ').trim())")
+    check(len(acc_stats) == 3 and "125,000.00" in acc_stats[0] and "رصيد ل.س" in acc_stats[0], "demo: بطاقة إحصاء الرصيد (125,000.00 رصيد ل.س): %s" % acc_stats[:1])
+    check("340" in acc_stats[1] and "ماسة" in acc_stats[1], "demo: بطاقة إحصاء الماسات (340 ماسة)")
+    check("1" in acc_stats[2] and "سحب قيد المراجعة" in acc_stats[2], "demo: بطاقة إحصاء السحب (1 سحب قيد المراجعة)")
+    check(count(page, "#view-account .money-actions [data-action='open-diamond-deposit']") == 1 and count(page, "#view-account .money-actions [data-action='open-withdraw']") == 1, "demo: زرّا «إيداع الماسات» و«سحب» في حسابي")
+    check(count(page, "#view-account [data-action='refresh-all']") == 1, "demo: زر «تحديث المعلومات» موجود في حسابي")
     check(count(page, "#view-account [data-action='open-data-policy']") == 0 and count(page, "#view-account [data-action='clear-local']") == 0, "demo: أزرار «إدارة البيانات» القديمة أُزيلت")
     check("إدارة البيانات" not in acc_text, "demo: لا قسم «إدارة البيانات» في حسابي")
     toggle = page.locator("#settingsSection [data-action='toggle-friend-notify']")
@@ -772,6 +1069,9 @@ def test_demo(browser):
     check(len(acc_log["rows"]) == 2, "demo: سجل حسابي يعرض صفين فقط: %d" % len(acc_log["rows"]))
     check(any("مكافأة مهمة" in r for r in acc_log["rows"]) and any("استبدال جائزة" in r for r in acc_log["rows"]), "demo: سجل حسابي يعرض المكافأة واستبدال الجائزة")
     check(not any("إيداع" in r or "سحب" in r for r in acc_log["rows"]), "demo: سجل حسابي لا يعرض الإيداع ولا السحب: %s" % acc_log["rows"][:3])
+    wd_text = page.locator("#view-account").inner_text()
+    check("طلبات السحب" in wd_text and "شام كاش · 25,000.00 ل.س" in wd_text and "قيد المراجعة" in wd_text, "demo: قسم طلبات السحب في حسابي يعرض الطلب التجريبي")
+    check(count(page, "#view-account #referralSection [data-action='open-referral']") == 1, "demo: قسم إحالة الأصدقاء في حسابي موجود")
 
     check(page.locator("html").get_attribute("lang") == "ar" and page.locator("html").get_attribute("dir") == "rtl", "demo: اللغة ar والاتجاه RTL افتراضيًا")
     page.locator("#view-account [data-action='set-lang'][data-lang='en']").click()
@@ -785,15 +1085,50 @@ def test_demo(browser):
     check(page.locator("html").get_attribute("lang") == "ar" and page.locator("html").get_attribute("dir") == "rtl", "demo: زر العربية يعيد اللغة والاتجاه ar/rtl")
     check("تمنّها" in page.title() and "حسابي" in page.locator("#view-account").inner_text(), "demo: النصوص ترجع عربية بعد اختيار العربية")
 
-    page.locator("#view-account .row-btn[data-tab='transactions']").click()
+    page.locator("#view-account [data-action='tab'][data-tab='transactions']").last.click()
     page.wait_for_timeout(250)
     check(visible_views(page) == ["view-transactions"], "demo: «عرض السجل الكامل» في حسابي ينقل لتبويب السجل")
 
-    # 15) لا أخطاء ولا طلبات API في وضع المعاينة
+    # 17) صفحات الخدمات من الرئيسية: الإحالة، القسائم، بطاقاتي، الاسترداد، التحويل
+    goto_tab(page, "home")
+    page.locator("#view-home [data-action='open-referral']").first.click()
+    page.wait_for_timeout(500)
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "إحالة الأصدقاء", "demo: زر الإحالة يفتح صفحة «إحالة الأصدقاء»")
+    ref_text = sheet_text(page)
+    check("لك 20 ماسة ولكل صديق 10 ماسات" in ref_text, "demo: صفحة الإحالة تعرض المكافأتين 20/10")
+    check("https://t.me/tamnhaapp_bot?startapp=TAMNHA" in ref_text, "demo: رابط الإحالة يظهر في الصفحة")
+    close_sheet(page)
+
+    page.locator("#view-home [data-action='open-vouchers']").first.click()
+    page.wait_for_timeout(500)
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "القسائم", "demo: زر القسائم يفتح صفحة «القسائم»")
+    check(count(page, "#sheet .voucher-card") == 3, "demo: صفحة القسائم تعرض 3 قسائم تجريبية")
+    check("غير متوفرة حاليًا" in page.locator("#sheet .voucher-card").nth(2).inner_text() and page.locator("#sheet .voucher-card").nth(2).locator("[data-action='buy-voucher']").is_disabled(), "demo: القسيمة المنتهية تظهر «غير متوفرة حاليًا» وزر شرائها معطّل")
+    close_sheet(page)
+
+    page.locator("#view-home [data-action='open-my-vouchers']").first.click()
+    page.wait_for_timeout(500)
+    check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "بطاقاتي", "demo: زر بطاقاتي يفتح صفحة «بطاقاتي»")
+    check("TAMNHA-DEMO-4821" in sheet_text(page), "demo: بطاقة القسيمة تعرض رمزها")
+    close_sheet(page)
+
+    page.locator("#view-home [data-action='open-redeem']").first.click()
+    page.wait_for_timeout(400)
+    check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "استرداد كود", "demo: زر استرداد الكود يفتح صفحته")
+    check(count(page, "#redeemCode") == 1 and page.locator("#redeemSubmit").is_disabled(), "demo: زر الاسترداد معطّل في المعاينة")
+    check("العمليات المالية غير متاحة حاليًا." in sheet_text(page), "demo: ملاحظة التعطيل تظهر في صفحة الاسترداد")
+    close_sheet(page)
+
+    page.locator("#view-home [data-action='open-transfer']").first.click()
+    page.wait_for_timeout(400)
+    check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "تحويل", "demo: زر التحويل يفتح صفحة «تحويل»")
+    check(count(page, "#transferSearch") == 1, "demo: صفحة التحويل فيها خانة البحث عن المستخدم")
+    close_sheet(page)
+
+    # 18) لا أخطاء ولا طلبات API في وضع المعاينة
     check(errors["page"] == [], "demo: لا أخطاء JavaScript: %s" % errors["page"][:3])
     # الضجيج الوحيد المتوقع: فشل تحميل الصورة الزخرفية التي يقطعها الاختبار محليًا (لا خطأ JS)
-    console_noise = [m for m in errors["console"] if "Failed to load resource" not in m]
-    check(console_noise == [], "demo: لا أخطاء console غير فشل الصورة المقطوعة: %s" % console_noise[:3])
+    check(no_noise(errors) == [], "demo: لا أخطاء console غير فشل الصورة المقطوعة: %s" % no_noise(errors)[:3])
     check(guard.api_calls == [], "demo: لا أي طلب API في وضع المعاينة: %s" % guard.api_calls[:3])
     check(guard.external == [], "demo: لا طلبات شبكة خارجية: %s" % guard.external[:3])
     check(
@@ -801,11 +1136,8 @@ def test_demo(browser):
         "demo: الصور الخارجية المسموح بها وحدها صور icons8 الزخرفية: %s" % guard.images[:3],
     )
     # ترس تبويب «حسابي» صورة خارجية؛ عند قطعها محليًا (بلا إنترنت) يجب أن يظهر بديل SVG المحلي.
-    # (كان swapGear يستخدم fb.hidden=false على <svg> وهي غير منعكسة على SVG؛ أُصلح في 6e2ad0a.)
     gear_ok = page.locator("[data-nav-gear]").is_hidden() and page.locator(".nav-gear-fb").first.is_visible()
     check(gear_ok, "demo: فشل صورة الترس يُظهر بديل SVG في تبويب حسابي")
-
-    # 16) اتجاه RTL وسلامة البنية
     check(page.locator("#toast").get_attribute("role") == "status", "demo: التوست منطقة إعلان للحالة")
 
     ctx.close()
@@ -813,442 +1145,643 @@ def test_demo(browser):
 
 # ============================ 2) الوضع الحي الوهمي ============================
 
+def fmt_syp(n):
+    return "{:,.2f}".format(float(n))
+
+
+def tma_calls(mock, method, path):
+    return [c for c in mock.calls if c[0] == method and c[1] == path]
+
+
+def last_post(mock, path):
+    items = tma_calls(mock, "POST", path)
+    return items[-1][3] if items else None
+
+
+def all_tma_have_auth(mock):
+    return all((c[2].get("authorization") or "").startswith("tma " + FAKE_INIT_DATA) for c in mock.calls if c[0] != "EXTERNAL")
+
+
 def test_live_flow(browser):
     mock = LiveMock()
     errors = {"page": [], "console": []}
-    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors)
+    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors, wait_ms=1300)
 
-    # 1) التحميل: /api/me بهيدر tma + آخر العمليات فقط (الواجهة تجلب كل تبويب عند زيارته — تحميل كسول)
-    check(visible_views(page) == ["view-home"], "live: الرئيسية ظاهرة بعد التحميل")
-    check(not page.locator("#gate").is_visible(), "live: لا بوابة حجب مع رد سليم")
-    check(money(page) == "50000.00", "live: الرصيد من /api/me يظهر (50,000): %s" % money(page))
-    check("120" in page.locator(".diamond-bar").inner_text(), "live: رصيد الماسات يظهر (120)")
-    check(page.locator("#view-home .star-cta .star-cta-badge").inner_text().strip() == "متاح", "live: شارة بطاقة النجوم «متاح»")
-    home_text = page.locator("#view-home").inner_text()
-    check("مهام اليوم" in home_text and "لا توجد مهام بعد" in home_text, "live: الرئيسية قبل زيارة تبويب المهام تعرض حالة «لا توجد مهام بعد»")
-    check("مكافأة مهمة تجريبية" in home_text, "live: «آخر العمليات» في الرئيسية تُرسم من /api/transactions")
+    # 1) التحميل الأول: الرئيسية + /api/me + /api/transactions + /api/wheel فقط
+    check("تمنّها" in page.title(), "live: عنوان الصفحة يحمل اسم التطبيق")
+    check(not page.locator("#gate").is_visible(), "live: لا بوابة عند تحميل ناجح")
+    check(visible_views(page) == ["view-home"], "live: الرئيسية وحدها ظاهرة بعد التحميل")
+    check(money(page) == "50000.00", "live: الرصيد من /api/me هو 50,000.00 (ظهر: %s)" % money(page))
+    check("120" in page.locator("#view-home .bc-gems").inner_text(), "live: رصيد الماسات من /api/me هو 120")
+    check(page.locator("#view-home .star-cta .star-cta-badge").inner_text().strip() == "متاح", "live: شارة بطاقة النجوم «متاح» للحساب النشط")
+    check("لا توجد مهام بعد" in page.locator("#view-home").inner_text(), "live: «مهام اليوم» تعرض الفراغ قبل زيارة تبويب المهام")
+    home_rows = tx_texts(page, "#view-home")
+    check(len(home_rows) == 3 and all(any(n in r for n in LOG_NOTES) for r in home_rows), "live: «آخر العمليات» في الرئيسية تعرض الحركات الثلاث غير المالية فقط")
+    check(not any(any(n in r for n in MONEY_NOTES) for r in home_rows), "live: «آخر العمليات» لا تعرض الإيداع/السحب/إيداع الماسات")
+    check(all(not any(n in r for r in home_rows) for n in MONEY_NOTES), "live: لا نص مالي في الرئيسية")
+    check(len(tma_calls(mock, "GET", "/api/me")) in (1, 2), "live: /api/me يُطلب مرة (أو مرتين مع فحص الأدمن): %d" % len(tma_calls(mock, "GET", "/api/me")))
+    check(len(tma_calls(mock, "GET", "/api/transactions")) == 1, "live: /api/transactions يُطلب مرة واحدة عند التحميل")
+    check(len(tma_calls(mock, "GET", "/api/wheel")) == 1, "live: /api/wheel يُطلب مرة واحدة عند التحميل")
+    check(len(tma_calls(mock, "GET", "/api/tasks")) == 0, "live: /api/tasks لا يُطلب قبل زيارة تبويب المهام (تحميل كسول)")
+    check(len(tma_calls(mock, "GET", "/api/withdrawals")) == 0, "live: /api/withdrawals لا يُطلب قبل زيارة حسابي")
+    check(len(tma_calls(mock, "GET", "/api/withdraw-methods")) == 0, "live: /api/withdraw-methods لا يُطلب قبل فتح صفحة السحب")
+    check(len(tma_calls(mock, "GET", "/api/referral")) == 0, "live: /api/referral لا يُطلب قبل فتح صفحة الإحالة")
+    check(len(tma_calls(mock, "GET", "/api/vouchers")) == 0, "live: /api/vouchers لا يُطلب قبل فتح صفحة القسائم")
+    check(all(c[0] != "EXTERNAL" for c in mock.calls), "live: لا طلبات خارجية غير API: %s" % [c[1] for c in mock.calls if c[0] == "EXTERNAL"][:3])
+    check(all(c[2].get("authorization", "").startswith("tma " + FAKE_INIT_DATA) for c in mock.calls), "live: كل طلبات API تحمل ترويسة Authorization: tma <initData>")
+    check(all(u.startswith(ALLOWED_IMG_HOSTS) for u in mock.images), "live: الصور الخارجية المسموح بها وحدها صور icons8: %s" % mock.images[:3])
+    check(page.locator("#view-home .wheel-btn").is_enabled() and page.locator("#view-home .wheel-btn").inner_text().strip() == "جرّب حظك", "live: زر العجلة «جرّب حظك» مفعّل للحساب النشط")
+    check(count(page, "#view-home .wheel-disc svg > path") == 10, "live: العجلة ترسم 10 قطاعات من /api/wheel")
+    check(count(page, "#view-home .wheel-done") == 0, "live: لا رسالة «جرّبت اليوم» قبل الدوران")
 
-    me_calls = mock.find("GET", "/api/me")
-    # طلب لتحميل البيانات + طلب من TamnhaAdmin.bootstrap لفحص صلاحية الإدارة بعد تحميل البروفايل
-    check(1 <= len(me_calls) <= 2, "live: /api/me يُطلب مرة للتحميل (وقد يُعاد مرة لفحص الإدارة): %d" % len(me_calls))
-    check(all((c[2].get("authorization") or "").startswith("tma ") and FAKE_INIT_DATA in (c[2].get("authorization") or "") for c in me_calls), "live: كل طلبات /api/me تحمل tma + initData")
-    check(me_calls and (me_calls[0][2].get("authorization") or "").startswith("tma "), "live: هيدر Authorization يبدأ بـ tma ")
-    check(me_calls and FAKE_INIT_DATA in (me_calls[0][2].get("authorization") or ""), "live: الهيدر يحمل initData الوهمي كما هو")
-    load_paths = [c[1] for c in mock.calls if c[0] == "GET"]
-    check(load_paths.count("/api/transactions") == 1, "live: /api/transactions يُطلب عند فتح الرئيسية (آخر العمليات): %s" % load_paths)
-    check(not mock.find("GET", "/api/tasks"), "live: /api/tasks لا يُطلب قبل زيارة تبويب المهام (تحميل كسول)")
-    check(not mock.find("GET", "/api/withdrawals"), "live: /api/withdrawals لا يُطلب قبل زيارة تبويب حسابي")
-    check(not mock.find("GET", "/api/withdraw-methods"), "live: /api/withdraw-methods لا يُطلب قبل فتح صفحة السحب")
-    check(not mock.find("GET", "/api/referral"), "live: /api/referral لا يُطلب قبل فتح صفحة الإحالة")
-    check(not [c for c in mock.calls if c[0] == "EXTERNAL"], "live: لا طلبات خارج API الوهمي")
-    check(
-        all(u.startswith(ALLOWED_IMG_HOSTS) for u in mock.images),
-        "live: الصور الخارجية المسموح بها وحدها صور icons8 الزخرفية: %s" % mock.images[:3],
-    )
-
-    # 2) زر الرجوع (BackButton) في تيليجرام + التحميل الكسول: كل تبويب يجلب بياناته فقط عند أول زيارة
-    expected_tab_calls = {
-        "tasks": ["/api/tasks"],
-        "rewards": [],
-        "transactions": [],
-        "account": ["/api/withdrawals"],
-    }
-    for name in ["tasks", "rewards", "transactions", "account"]:
-        before = len(mock.calls)
-        goto_tab(page, name)
-        page.wait_for_timeout(450)
-        new_paths = [c[1] for c in mock.calls[before:] if c[0] == "GET"]
-        check(
-            new_paths == expected_tab_calls[name],
-            "live: أول زيارة لتبويب %s تجلب بياناته فقط %s (الفعلي: %s)" % (name, expected_tab_calls[name], new_paths),
-        )
-        has_back = page.evaluate("typeof window.__back === 'function' && window.__backShown === true")
-        check(has_back, "live: زر الرجوع مفعّل في تبويب %s" % name)
-        if has_back:
-            page.evaluate("window.__back()")
-        page.wait_for_timeout(220)
-        check(visible_views(page) == ["view-home"], "live: الرجوع من %s يعيد للرئيسية" % name)
-        check(page.evaluate("window.__backShown === false && window.__back === null"), "live: زر الرجوع يُخفى في الرئيسية بعد %s" % name)
-
-    # بعد زيارة تبويب المهام: الرئيسية ترسم «مهام اليوم» من الذاكرة بلا طلب جديد
-    check("مهمة تجريبية مفتوحة" in page.locator("#view-home").inner_text(), "live: مهام اليوم في الرئيسية تُرسم بعد جلبها من تبويب المهام")
-    check(len(mock.find("GET", "/api/tasks")) == 1, "live: /api/tasks يُطلب مرة واحدة فقط")
+    # 2) التحميل الكسول لكل تبويب + زر الرجوع في تيليجرام
     goto_tab(page, "tasks")
-    page.wait_for_timeout(450)
-    check(len(mock.find("GET", "/api/tasks")) == 1, "live: إعادة زيارة تبويب المهام لا تعيد الطلب (ذاكرة الجلسة)")
-    goto_tab(page, "home")
+    check(len(tma_calls(mock, "GET", "/api/tasks")) == 1, "live: تبويب المهام يجلب /api/tasks مرة واحدة")
+    check(page.evaluate("typeof window.__back === 'function' && window.__backShown === true"), "live: زر رجوع تيليجرام مفعّل في تبويب غير الرئيسية")
+    page.evaluate("window.__back()")
     page.wait_for_timeout(300)
-
-    # 3) مهمة: نجاح مع إثبات ثم شيت المهمة قيد المراجعة
-    page.locator("#view-home .task[data-id='%s']" % TASK_OPEN_ID).first.click()
-    page.wait_for_timeout(400)
-    check(sheet_open(page) and not page_mode(page), "live: شيت المهمة المفتوحة شيت عادي")
-    check("مهمة تجريبية مفتوحة" in page.locator("#sheetTitle").inner_text(), "live: شيت المهمة المفتوحة يعرض عنوانها")
-    check(count(page, "#taskProof") == 1, "live: شيت المهمة فيه خانة إثبات")
-    check(not page.locator("#taskSubmit").is_disabled() and page.locator("#taskSubmit").inner_text().strip() == "إرسال المهمة", "live: زر إرسال المهمة جاهز لحساب نشط")
-    page.locator("#taskProof").fill("إثبات تجريبي")
-    page.locator("#taskSubmit").click()
-    page.wait_for_timeout(700)
-    wait_toast(page, "أُرسلت المهمة للمراجعة. المكافأة تُضاف بعد الاعتماد.")
-    check(page.locator("#toast").inner_text().strip() == "أُرسلت المهمة للمراجعة. المكافأة تُضاف بعد الاعتماد.", "live: toast نجاح إرسال المهمة")
-    sub_posts = mock.find("POST", "/api/tasks/submit")
-    check(len(sub_posts) == 1, "live: طلب إرسال مهمة واحد")
-    check(sub_posts and sub_posts[0][3] == {"task_id": TASK_OPEN_ID, "proof": "إثبات تجريبي"}, "live: جسم إرسال المهمة {task_id, proof}")
-    wait_sheet_text(page, "قيد المراجعة")
-    check("قيد المراجعة" in page.locator("#sheet").inner_text(), "live: شيت المهمة يعرض حالتها الجديدة قيد المراجعة")
-    check(count(page, "#taskSubmit") == 0, "live: لا زر إرسال بعد صيرورة المهمة قيد المراجعة")
-    check(money(page) == "50000.00", "live: إرسال المهمة لا يضيف مكافأة فورًا")
-    close_sheet(page)
-    check(not sheet_open(page), "live: إغلاق شيت المهمة")
-
-    # مهمة قيد المراجعة من تبويب المهام: بلا زر إرسال
+    check(visible_views(page) == ["view-home"], "live: زر رجوع تيليجرام يعيد للرئيسية")
+    check(page.evaluate("window.__back === null && window.__backShown === false"), "live: زر الرجوع يُلغى في الرئيسية")
     goto_tab(page, "tasks")
-    pending_card = page.locator("#view-tasks .task-card[data-task-id='%s']" % TASK_PENDING_ID)
-    check(pending_card.count() == 1, "live: مهمة قيد المراجعة تظهر في تبويب المهام")
-    if pending_card.count():
-        pending_card.locator("[data-action='open-task']").first.click()
-        page.wait_for_timeout(400)
-        check("مهمة تجريبية ثانية" in page.locator("#sheetTitle").inner_text(), "live: شيت المهمة قيد المراجعة يعرض عنوانها")
-        check("قيد المراجعة" in page.locator("#sheet").inner_text(), "live: شيت المهمة قيد المراجعة يعرض حالتها")
-        check(count(page, "#taskSubmit") == 0, "live: لا زر إرسال لمهمة قيد المراجعة")
-        close_sheet(page)
-
-    # 4) سحب: الطرق من الخادم، تحقق العميل، نجاح وتحديث الرصيد من balance_syp
+    check(len(tma_calls(mock, "GET", "/api/tasks")) == 1, "live: إعادة زيارة المهام لا تعيد جلب /api/tasks")
+    goto_tab(page, "rewards")
+    check(len(tma_calls(mock, "GET", "/api/wheel")) == 1 and len(tma_calls(mock, "GET", "/api/tasks")) == 1, "live: تبويب المكافآت لا يعيد جلب العجلة أو المهام (محفوظة بالذاكرة)")
+    goto_tab(page, "transactions")
+    check(len(tma_calls(mock, "GET", "/api/transactions")) == 1, "live: تبويب السجل لا يعيد جلب المعاملات")
+    check(len(tx_texts(page)) == 3, "live: تبويب السجل يعرض الحركات الثلاث غير المالية")
     goto_tab(page, "account")
-    methods_before = len(mock.find("GET", "/api/withdraw-methods"))
+    check(len(tma_calls(mock, "GET", "/api/withdrawals")) == 1, "live: تبويب حسابي يجلب /api/withdrawals مرة واحدة")
+
+    # 3) حسابي: السجل والبطاقات الإحصائية وطلبات السحب
+    acc_text = page.locator("#view-account").inner_text()
+    check("مستخدم أ" in acc_text and "@user_a_fake" in acc_text, "live: بطاقة البروفايل تعرض الاسم والمعرّف من /api/me")
+    check("نشط" in page.locator("#view-account .profile-card").inner_text(), "live: شارة «نشط» للحساب النشط")
+    acc_stats = page.evaluate("Array.from(document.querySelectorAll('#view-account .stats-row .stat')).map(e => e.innerText.replace(/\\s+/g,' ').trim())")
+    check(len(acc_stats) == 3 and "50,000.00" in acc_stats[0] and "120" in acc_stats[1] and "0" in acc_stats[2], "live: بطاقات حسابي الثلاث (50,000.00 | 120 ماسة | 0 سحب قيد المراجعة): %s" % acc_stats)
+    acc_log = account_log(page) or {"count": "", "rows": []}
+    check(acc_log["count"] == "3 عملية", "live: سجل حسابي يعدّ 3 عمليات فقط (ظهر: %s)" % acc_log["count"])
+    check(len(acc_log["rows"]) == 3 and all(any(n in r for n in LOG_NOTES) for r in acc_log["rows"]), "live: سجل حسابي يعرض المكافأة والاستبدال والتعديل الإداري")
+    check(not any(any(n in r for n in MONEY_NOTES) for r in acc_log["rows"]), "live: سجل حسابي يستثني الإيداع والسحب وإيداع الماسات")
+    check("لا توجد طلبات سحب" in acc_text and "0 طلب" in acc_text, "live: قسم طلبات السحب يعرض الفراغ عند عدم وجود طلبات")
+    check(len(tma_calls(mock, "GET", "/api/withdrawals")) == 1, "live: طلبات المعاملات في حسابي بلا user_id (لا يُرسل معرّف مستخدم من العميل)")
+    check(all("user_id" not in (c[2] or {}) for c in mock.calls), "live: لا ترويسة/معامل user_id في أي طلب")
+
+    # 4) السحب: صفحة كاملة، تحقق العميل، نجاح يخصم الرصيد
     page.locator("#view-account [data-action='open-withdraw']").click()
-    wait_selector(page, "#sheet input[name=withdrawMethod]")
-    page.wait_for_timeout(350)
-    check(sheet_open(page) and page_mode(page), "live: زر السحب يفتح صفحة السحب كاملة")
-    check(page.locator("#sheetTitle").inner_text().strip() == "سحب", "live: عنوان صفحة السحب «سحب»")
-    check(len(mock.find("GET", "/api/withdraw-methods")) > methods_before, "live: فتح صفحة السحب يعيد جلب طرق السحب النشطة من الخادم")
-    check(
-        radios_state(page) == [METHOD_ID + ":true:false", BINANCE_ID + ":false:false", LTC_ID + ":false:true"],
-        "live: طرق السحب: شام كاش محددة، بايننس متاحة، ليرتك مقفلة: %s" % radios_state(page),
-    )
-    sheet_text = page.locator("#sheet").inner_text()
-    check("شام كاش" in sheet_text and "بايننس" in sheet_text and "ليرتك" in sheet_text, "live: أسماء الطرق الثلاث تظهر في الصفحة")
-    check("الحد الأدنى 5,000.00 ل.س" in sheet_text, "live: الحد الأدنى لشام كاش يظهر (5,000 ل.س)")
-    check("الحد الأدنى 10,000.00 ل.س" in sheet_text, "live: الحد الأدنى لبايننس يظهر (10,000 ل.س)")
-    ltc_labels = page.evaluate(
-        "Array.from(document.querySelectorAll('#sheet label.radio-card')).filter(e => e.innerText.includes('ليرتك')).map(e => e.className + '::' + e.innerText)"
-    )
-    check(
-        len(ltc_labels) == 1 and "disabled" in ltc_labels[0] and "قريبًا" in ltc_labels[0] and "الطريقة مقفلة مؤقتًا." in ltc_labels[0],
-        "live: طريقة ليرتك مقفلة بشارة «قريبًا» ورسالة القفل: %s" % ltc_labels,
-    )
-    check("غير متاح حاليًا" not in sheet_text, "live: لا تظهر شارة «غير متاح حاليًا» مع الطرق الثلاث الحالية")
-    check(not page.locator("#withdrawSubmit").is_disabled() and page.locator("#withdrawSubmit").inner_text().strip() == "إرسال طلب السحب", "live: زر السحب جاهز بعد تحميل الطرق")
-    page.locator("#sheet label.radio-card:has(input[value='%s'])" % BINANCE_ID).click()
-    page.wait_for_timeout(150)
-    check(page.locator("#sheet input[name=withdrawMethod][value='%s']" % BINANCE_ID).is_checked(), "live: يمكن اختيار طريقة السحب الثانية (بايننس)")
-    page.locator("#sheet label.radio-card:has(input[value='%s'])" % METHOD_ID).click()
-    page.wait_for_timeout(150)
-    check(page.locator("#sheet input[name=withdrawMethod][value='%s']" % METHOD_ID).is_checked(), "live: الرجوع لطريقة السحب الأولى (شام كاش)")
-    page.locator("#withdrawAmount").fill("999999")
+    page.wait_for_timeout(900)
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "سحب", "live: زر السحب في حسابي يفتح صفحة «سحب» كاملة")
+    check(len(tma_calls(mock, "GET", "/api/withdraw-methods")) == 1, "live: صفحة السحب تجلب /api/withdraw-methods مرة واحدة")
+    check(radios_state(page) == [METHOD_ID + ":true:false", BINANCE_ID + ":false:false", LTC_ID + ":false:true"], "live: شام كاش محددة، بايننس متاحة، ليرتك مقفلة: %s" % radios_state(page))
+    wd_text = sheet_text(page)
+    check("الرصيد المتاح" in wd_text and "50,000.00" in wd_text, "live: صفحة السحب تعرض الرصيد المتاح 50,000.00")
+    check("شام كاش" in wd_text and "الحد الأدنى 5,000.00 ل.س" in wd_text, "live: طريقة شام كاش تعرض حدها الأدنى 5,000.00")
+    check("بايننس" in wd_text and "الحد الأدنى 10,000.00 ل.س" in wd_text, "live: طريقة بايننس تعرض حدها الأدنى 10,000.00")
+    check("ليرتك" in wd_text and "قريبًا" in wd_text and "الطريقة مقفلة مؤقتًا." in wd_text, "live: طريقة ليرتك تظهر بشارة «قريبًا» ومقفلة")
+    presets = page.evaluate("Array.from(document.querySelectorAll('#sheet [data-action=preset]')).map(e => e.dataset.value)")
+    check(presets == ["50000", "5000", "10000", "25000"], "live: قيم السحب الجاهزة: الكل/5,000/10,000/25,000: %s" % presets)
+    check(page.locator("#withdrawSubmit").is_enabled() and page.locator("#withdrawSubmit").inner_text().strip() == "إرسال طلب السحب", "live: زر السحب جاهز «إرسال طلب السحب»")
+    page.locator("#withdrawAmount").fill("60000")
     page.locator("#withdrawAddress").fill("عنوان تجريبي")
     page.locator("#withdrawSubmit").click()
-    page.wait_for_timeout(350)
-    check("المبلغ أكبر من رصيدك المتاح" in page.locator("#withdrawError").inner_text(), "live: سحب أكبر من الرصيد يمنعه العميل")
-    check(len(mock.find("POST", "/api/withdraw")) == 0, "live: السحب الأكبر من الرصيد لا يُرسل")
+    page.wait_for_timeout(300)
+    check(page.locator("#withdrawError").inner_text().strip() == "المبلغ أكبر من رصيدك المتاح (50,000.00 ل.س).", "live: المبلغ أكبر من الرصيد يُرفض محليًا برسالة واضحة")
     page.locator("#withdrawAmount").fill("5000")
     page.locator("#withdrawAddress").fill("ab")
     page.locator("#withdrawSubmit").click()
-    page.wait_for_timeout(350)
-    check("أدخل عنوان استلام صحيحًا" in page.locator("#withdrawError").inner_text(), "live: عنوان سحب قصير يمنعه العميل")
-    check(len(mock.find("POST", "/api/withdraw")) == 0, "live: العنوان القصير لا يُرسل")
+    page.wait_for_timeout(300)
+    check(page.locator("#withdrawError").inner_text().strip() == "أدخل عنوان استلام صحيحًا (من 3 إلى 500 حرف).", "live: عنوان أقصر من 3 أحرف يُرفض محليًا")
+    check(len(tma_calls(mock, "POST", "/api/withdraw")) == 0, "live: لا طلب سحب يُرسل قبل صحة المدخلات")
+    page.locator("#sheet [data-action='preset'][data-value='10000']").click()
+    page.wait_for_timeout(200)
+    check(page.locator("#withdrawAmount").input_value() == "10000" and "10,000.00" in page.locator("#withdrawSummary").inner_text(), "live: زر 10,000 يعبّئ المبلغ ويعرض الملخص")
+    page.locator("#withdrawAmount").fill("5000")
     page.locator("#withdrawAddress").fill("عنوان تجريبي")
     page.locator("#withdrawSubmit").click()
-    page.wait_for_timeout(800)
-    wait_toast(page, "استلمنا طلب السحب. المبلغ محجوز قيد المراجعة.")
-    check(page.locator("#toast").inner_text().strip() == "استلمنا طلب السحب. المبلغ محجوز قيد المراجعة.", "live: toast نجاح السحب")
-    wd_posts = mock.find("POST", "/api/withdraw")
-    check(len(wd_posts) == 1, "live: طلب سحب واحد أُرسل")
-    check(wd_posts and wd_posts[0][3] == {"amount_syp": 5000, "method_id": METHOD_ID, "address": "عنوان تجريبي"}, "live: جسم السحب {amount_syp, method_id, address} بلا user_id")
-    check(wd_posts and (wd_posts[0][2].get("authorization") or "").startswith("tma "), "live: طلب السحب يحمل هيدر tma")
-    wait_sheet_text(page, "تم استلام طلب السحب")
-    check(sheet_open(page) and page_mode(page), "live: صفحة نجاح السحب تُفتح")
-    check("طلب السحب" in page.locator("#sheetTitle").inner_text(), "live: عنوان صفحة النجاح «طلب السحب»")
-    check("تم استلام طلب السحب" in page.locator("#sheet").inner_text(), "live: صفحة النجاح تعرض «تم استلام طلب السحب»")
+    page.wait_for_timeout(900)
+    check(last_post(mock, "/api/withdraw") == {"amount_syp": 5000, "method_id": METHOD_ID, "address": "عنوان تجريبي"}, "live: جسم طلب السحب amount_syp/method_id/address صحيح: %s" % last_post(mock, "/api/withdraw"))
+    check(page.locator("#toast").inner_text().strip() == "استلمنا طلب السحب. المبلغ محجوز قيد المراجعة.", "live: toast استلام طلب السحب")
+    check(page.locator("#sheetTitle").inner_text().strip() == "طلب السحب" and "تم استلام طلب السحب" in sheet_text(page), "live: صفحة نجاح السحب «طلب السحب» / «تم استلام طلب السحب»")
+    check("5,000.00" in sheet_text(page) and "قيد المراجعة" in sheet_text(page), "live: صفحة النجاح تعرض المبلغ والحالة قيد المراجعة")
     close_sheet(page)
-    check(not sheet_open(page), "live: إغلاق صفحة نجاح السحب")
-    goto_tab(page, "home")
-    page.wait_for_timeout(400)
-    check(money(page) == "45000.00", "live: الرصيد بعد السحب يعكس balance_syp من الخادم (45,000): %s" % money(page))
+    check(not sheet_open(page), "live: زر «تم» يغلق صفحة نجاح السحب")
+    check(money(page) == "45000.00", "live: الرصيد بعد السحب 45,000.00 (ظهر: %s)" % money(page))
 
-    # 5) إيداع الماسات بالنجوم: نجاح (paid) ثم تحديث الرصيد من /api/me
-    page.locator("#view-home .star-cta[data-action='open-diamond-deposit']").click()
-    page.wait_for_timeout(400)
-    check(sheet_open(page) and page_mode(page), "live: بطاقة النجوم تفتح صفحة إيداع الماسات كاملة")
-    star_text = page.locator("#sheet").inner_text()
-    check("100 ماسة = 10 نجوم" in star_text and "10 ماسات لكل نجمة" in star_text, "live: صفحة الماس تعرض سعر الصرف وقناة الدفع")
-    check(page.locator("#starSummaryDiamonds").inner_text().strip() == "100 ماسة", "live: الباقة الافتراضية 100 ماسة")
-    check("10 نجوم" in page.locator("#starSummaryStars").inner_text(), "live: تكلفة الباقة الافتراضية 10 نجوم")
-    check(not page.locator("#starSubmit").is_disabled(), "live: زر الدفع بالنجوم مفعّل لحساب نشط")
-    check(page.locator("#starSubmit").inner_text().strip() == "ادفع 10 نجوم", "live: نص زر الدفع «ادفع 10 نجوم»")
-    page.locator("#sheet .star-pack[data-diamonds='200']").click()
-    page.wait_for_timeout(200)
-    check(page.locator("#starSummaryDiamonds").inner_text().strip() == "200 ماسة", "live: اختيار 200 يحدّث ملخص الماس")
-    check("20 نجوم" in page.locator("#starSummaryStars").inner_text(), "live: اختيار 200 يحدّث ملخص النجوم (20)")
-    check(page.locator("#starSubmit").inner_text().strip() == "ادفع 20 نجوم", "live: نص زر الدفع صار «ادفع 20 نجوم»")
-    page.evaluate("window.__invoice = null; window.__invoiceCb = null;")
-    page.locator("#starSubmit").click()
-    page.wait_for_function("() => typeof window.__invoiceCb === 'function'", timeout=4000)
-    star_posts = mock.find("POST", "/api/deposit/diamonds")
-    check(len(star_posts) == 1, "live: طلب فاتورة نجوم واحد أُرسل")
-    check(star_posts and star_posts[0][3] == {"diamonds": 200}, "live: جسم طلب النجوم {diamonds:200} بلا user_id")
-    check(star_posts and (star_posts[0][2].get("authorization") or "").startswith("tma "), "live: طلب النجوم يحمل هيدر tma")
-    check(page.evaluate("window.__invoice") == INVOICE_LINK, "live: openInvoice يُستدعى برابط الفاتورة من الخادم")
-    me_before_paid = len(mock.find("GET", "/api/me"))
-    page.evaluate("window.__invoiceCb('paid')")
-    wait_sheet_text(page, "تمت إضافة ماساتك", timeout=5.0)
-    success_text = page.locator("#sheet").inner_text()
-    check(page.locator("#sheetTitle").inner_text().strip() == "تم الإيداع", "live: صفحة نجاح الإيداع بعنوان «تم الإيداع»")
-    check("تمت إضافة ماساتك" in success_text, "live: صفحة النجاح تعرض «تمت إضافة ماساتك»")
-    facts = page.locator("#sheet .success-facts").inner_text()
-    check("200 ماسة" in facts, "live: حقائق النجاح تعرض 200 ماسة")
-    check("20 نجمة" in facts, "live: حقائق النجاح تعرض 20 نجمة")
-    check("DIA-0123456789ABCDEF" in success_text, "live: صفحة النجاح تعرض مرجع العملية")
-    wait_text(page, "#starSuccessBalance", "320 ماسة", timeout=6.0)
-    check(page.locator("#starSuccessBalance").inner_text().strip() == "320 ماسة", "live: صفحة النجاح تحدّث الرصيد بعد تأكيد الخادم (120 + 200 = 320)")
-    check(len(mock.find("GET", "/api/me")) > me_before_paid, "live: الواجهة تعيد جلب /api/me بعد الدفع للتأكد من إضافة الماسات")
-    check(count(page, "#diamondAnim svg") >= 1, "live: حركة نجاح الماس مرسومة داخل الصفحة (Lottie أو بديل SVG)")
-    page.locator("#sheet [data-action='close-sheet']").last.click()
-    page.wait_for_timeout(500)
-    check(not sheet_open(page), "live: صفحة النجاح تُغلق بزر تم")
-    check("320" in page.locator(".diamond-bar").inner_text(), "live: رصيد الماسات في الرئيسية صار 320")
-    check(money(page) == "45000.00", "live: الدفع بالنجوم لا يغيّر رصيد الليرة محليًا")
-
-    # 6) إيداع الماسات: إلغاء ثم فشل ثم خطأ خادم
-    page.locator("#view-home .star-cta[data-action='open-diamond-deposit']").click()
-    page.wait_for_timeout(400)
-    check(page.locator("#starSummaryDiamonds").inner_text().strip() == "100 ماسة", "live: إعادة فتح الصفحة ترجع الباقة الافتراضية 100")
-    page.evaluate("window.__invoiceCb = null; window.__invoice = null;")
-    page.locator("#starSubmit").click()
-    page.wait_for_function("() => typeof window.__invoiceCb === 'function'", timeout=4000)
-    page.evaluate("window.__invoiceCb('cancelled')")
-    wait_text(page, "#starError", "أُلغيت عملية الدفع. لم تُضف أي ماسة.")
-    check(page.locator("#starError").inner_text().strip() == "أُلغيت عملية الدفع. لم تُضف أي ماسة.", "live: إلغاء الدفع يعرض رسالته في النموذج")
-    check(sheet_open(page) and not page.locator("#starError").is_hidden(), "live: خطأ الإلغاء ظاهر والصفحة ما زالت مفتوحة")
-    page.evaluate("window.__invoiceCb = null; window.__invoice = null;")
-    page.locator("#starSubmit").click()
-    page.wait_for_function("() => typeof window.__invoiceCb === 'function'", timeout=4000)
-    page.evaluate("window.__invoiceCb('failed')")
-    wait_text(page, "#starError", "فشلت عملية الدفع. لم تُضف أي ماسة. جرّب مرة أخرى.")
-    check(page.locator("#starError").inner_text().strip() == "فشلت عملية الدفع. لم تُضف أي ماسة. جرّب مرة أخرى.", "live: فشل الدفع يعرض رسالته في النموذج")
-    mock.on("POST", "/api/deposit/diamonds", 400, err_body("invalid_quantity", "عدد الماسات غير صالح."))
-    page.evaluate("window.__invoiceCb = null; window.__invoice = null;")
-    page.locator("#starSubmit").click()
-    wait_text(page, "#starError", "عدد الماسات غير صالح.")
-    check("عدد الماسات غير صالح." in page.locator("#starError").inner_text(), "live: خطأ الخادم في طلب النجوم يظهر داخل النموذج")
-    check(page.evaluate("window.__invoiceCb === null"), "live: لا تُفتح فاتورة عند فشل طلب النجوم")
-    check(not page.locator("#starSubmit").is_disabled(), "live: زر الدفع يعود قابلًا للنقر بعد خطأ الخادم")
-    mock.overrides.pop(("POST", "/api/deposit/diamonds"), None)
-    close_sheet(page)
-    check(not sheet_open(page), "live: إغلاق صفحة إيداع الماسات")
-    star_posts = mock.find("POST", "/api/deposit/diamonds")
-    check(len(star_posts) == 4, "live: إجمالي طلبات النجوم 4 (paid + cancelled + failed + خطأ خادم): %d" % len(star_posts))
-    check([c[3] for c in star_posts] == [{"diamonds": 200}, {"diamonds": 100}, {"diamonds": 100}, {"diamonds": 100}], "live: أجسام طلبات النجوم صحيحة")
-
-    # 7) إيداع TON: intent ثم check (بلا إيداع ثم مع إيداع) ثم خطأ toncenter وإيقاف الفحص التلقائي
-    page.locator("#view-home .star-cta[data-action='open-diamond-deposit']").click()
-    page.wait_for_timeout(400)
-    page.locator("#sheet [data-action='deposit-tab'][data-tab='ton']").click()
-    wait_selector(page, "#tonAddress")
-    page.wait_for_timeout(300)
-    ton_text = page.locator("#sheet").inner_text()
-    intents = mock.find("POST", "/api/ton/intent")
-    check(len(intents) == 1 and intents[0][3] == {}, "live: تبويب TON يرسل POST /api/ton/intent بجسم {}")
-    check(page.locator("#tonAddress").inner_text().strip() == TON_ADDRESS, "live: عنوان TON من الخادم يظهر في #tonAddress")
-    check(page.locator("#tonMemo").inner_text().strip() == TON_MEMO, "live: الميمو من الخادم يظهر في #tonMemo")
-    check("1 TON = 150 ماسة" in ton_text, "live: سعر الصرف «1 TON = 150 ماسة» يظهر")
-    check("الحد الأدنى 0.01 TON" in ton_text, "live: الحد الأدنى «0.01 TON» يظهر")
-    check(not page.locator("#tonCheck").is_disabled() and page.locator("#tonCheck").inner_text().strip() == "تحقّق من الإيداع", "live: زر التحقق من إيداع TON جاهز")
-    page.locator("#tonCheck").click()
-    wait_text(page, "#tonStatus", "لم يصل إيداع بعد")
-    check("لم يصل إيداع بعد. سنتحقق تلقائيًا كل بضع ثوانٍ." in page.locator("#tonStatus").inner_text(), "live: بلا إيداع يعرض #tonStatus رسالة الانتظار")
-    ton_checks = mock.find("POST", "/api/ton/check")
-    check(len(ton_checks) >= 1 and ton_checks[0][3] == {}, "live: زر التحقق يرسل POST /api/ton/check بجسم {}")
-    mock.ton_credited = [{"diamonds": 225, "tx_hash": "abc"}]
-    mock.diamonds = 345
-    page.locator("#tonCheck").click()
-    wait_sheet_text(page, "تمت إضافة ماساتك", timeout=5.0)
-    wait_toast(page, "تمت إضافة ماساتك.")
-    check(page.locator("#toast").inner_text().strip() == "تمت إضافة ماساتك.", "live: toast نجاح إيداع TON")
-    ton_success = page.locator("#sheet").inner_text()
-    check(page.locator("#sheetTitle").inner_text().strip() == "تم الإيداع", "live: صفحة نجاح TON بعنوان «تم الإيداع»")
-    check("تمت إضافة ماساتك" in ton_success, "live: صفحة نجاح TON تعرض «تمت إضافة ماساتك»")
-    check("225 ماسة" in page.locator("#sheet .success-facts").inner_text(), "live: حقائق النجاح تعرض 225 ماسة")
-    check("abc" in ton_success, "live: صفحة النجاح تعرض مرجع/هاش التحويل")
-    wait_text(page, "#starSuccessBalance", "345 ماسة", timeout=4.0)
-    check(page.locator("#starSuccessBalance").inner_text().strip() == "345 ماسة", "live: رصيد ما بعد TON هو 345 ماسة (balance من الخادم)")
-    page.locator("#sheet [data-action='close-sheet']").last.click()
-    page.wait_for_timeout(500)
-    check(not sheet_open(page), "live: صفحة نجاح TON تُغلق بزر تم")
-    check("345" in page.locator(".diamond-bar").inner_text(), "live: رصيد الماسات في الرئيسية صار 345")
-
-    # TON: فشل toncenter (502 ton_unreachable) ثم توقّف الفحص التلقائي بعد الإغلاق
-    mock.ton_credited = []
-    page.locator("#view-home .star-cta[data-action='open-diamond-deposit']").click()
-    page.wait_for_timeout(400)
-    page.locator("#sheet [data-action='deposit-tab'][data-tab='ton']").click()
-    wait_selector(page, "#tonAddress")
-    page.wait_for_timeout(300)
-    mock.on("POST", "/api/ton/check", 502, err_body("ton_unreachable", "تعذّر الوصول إلى شبكة TON الآن."))
-    page.locator("#tonCheck").click()
-    wait_text(page, "#tonStatus", "تعذّر الوصول إلى شبكة TON الآن.")
-    status = page.locator("#tonStatus")
-    check("تعذّر الوصول إلى شبكة TON الآن." in status.inner_text(), "live: فشل toncenter يعرض رسالة الخطأ في #tonStatus")
-    check("danger" in (status.get_attribute("class") or "").split(), "live: #tonStatus يأخذ class danger عند الخطأ")
-    check(sheet_open(page) and "تمت إضافة ماساتك" not in page.locator("#sheet").inner_text(), "live: فشل TON لا يفتح صفحة نجاح")
-    page.locator("#sheet .sheet-back").click()
-    page.wait_for_timeout(400)
-    check(not sheet_open(page), "live: إغلاق صفحة TON بزر الرجوع")
-    checks_after_close = len(mock.find("POST", "/api/ton/check"))
-    page.wait_for_timeout(7000)
-    check(len(mock.find("POST", "/api/ton/check")) == checks_after_close, "live: الفحص التلقائي لـ TON يتوقف بعد إغلاق الصفحة (%d -> %d)" % (checks_after_close, len(mock.find("POST", "/api/ton/check"))))
-    mock.overrides.pop(("POST", "/api/ton/check"), None)
-
-    # 8) إعدادات: مفتاح «إشعار انضمام صديق» (تشغيل/إطفاء) + فشل الحفظ
-    goto_tab(page, "account")
+    # 5) الإعدادات: تبديل إشعار انضمام الصديق + فشل الحفظ
     toggle = page.locator("#settingsSection [data-action='toggle-friend-notify']")
-    check(count(page, "#settingsSection [data-action='toggle-friend-notify']") == 1 and not toggle.is_disabled(), "live: مفتاح «إشعار انضمام صديق» موجود ومفعّل لحساب نشط")
-    check(toggle.get_attribute("aria-checked") == "true", "live: المفتاح يبدأ مفعّلًا من /api/me (notify_friend_join=true)")
+    check(toggle.get_attribute("role") == "switch" and toggle.get_attribute("aria-checked") == "true" and not toggle.is_disabled(), "live: مفتاح إشعار انضمام صديق مفعّل (aria-checked=true)")
     toggle.click()
-    wait_toast(page, "تم حفظ الإعداد.")
-    check(page.locator("#toast").inner_text().strip() == "تم حفظ الإعداد.", "live: toast حفظ الإعداد")
-    set_posts = mock.find("POST", "/api/settings")
-    check(len(set_posts) == 1, "live: طلب إعدادات واحد أُرسل")
-    check(set_posts and set_posts[0][3] == {"notify_friend_join": False}, "live: جسم الإعدادات {notify_friend_join:false} بلا أي حقل آخر")
-    check(set_posts and (set_posts[0][2].get("authorization") or "").startswith("tma "), "live: طلب الإعدادات يحمل هيدر tma")
-    page.wait_for_timeout(250)
-    check(page.locator("#settingsSection [data-action='toggle-friend-notify']").get_attribute("aria-checked") == "false", "live: المفتاح صار مغلقًا بعد الحفظ")
+    page.wait_for_timeout(600)
+    check(last_post(mock, "/api/settings") == {"notify_friend_join": False}, "live: تبديل الإعداد يرسل notify_friend_join=false")
+    check(page.locator("#settingsSection [data-action='toggle-friend-notify']").get_attribute("aria-checked") == "false", "live: المفتاح يعكس الحالة الجديدة false")
+    check(page.locator("#toast").inner_text().strip() == "تم حفظ الإعداد.", "live: toast «تم حفظ الإعداد.»")
     page.locator("#settingsSection [data-action='toggle-friend-notify']").click()
-    wait_toast(page, "تم حفظ الإعداد.")
-    page.wait_for_timeout(250)
-    set_posts = mock.find("POST", "/api/settings")
-    check(len(set_posts) == 2 and set_posts[1][3] == {"notify_friend_join": True}, "live: الضغط الثاني يرسل {notify_friend_join:true}")
-    check(page.locator("#settingsSection [data-action='toggle-friend-notify']").get_attribute("aria-checked") == "true", "live: المفتاح رجع مفعّلًا")
+    page.wait_for_timeout(600)
+    check(last_post(mock, "/api/settings") == {"notify_friend_join": True}, "live: التبديل الثاني يرسل notify_friend_join=true")
     mock.on("POST", "/api/settings", 500, err_body("db_error", "تعذّر حفظ الإعدادات."))
     page.locator("#settingsSection [data-action='toggle-friend-notify']").click()
-    wait_text(page, "#view-account .form-error.setting-note", "تعذّر حفظ الإعدادات.")
-    check(count(page, "#view-account .form-error.setting-note[role='alert']") == 1, "live: خطأ حفظ الإعدادات يظهر كتنبيه (role=alert)")
-    check(page.locator("#settingsSection [data-action='toggle-friend-notify']").get_attribute("aria-checked") == "true", "live: فشل الحفظ لا يقلب المفتاح")
-    check(not page.locator("#settingsSection [data-action='toggle-friend-notify']").is_disabled(), "live: المفتاح يعود قابلًا للنقر بعد فشل الحفظ")
+    page.wait_for_timeout(600)
+    alert = page.locator("#settingsSection [role=alert]")
+    check(count(page, "#settingsSection [role=alert]") == 1 and "تعذّر حفظ الإعدادات." in alert.inner_text(), "live: فشل الحفظ يعرض «تعذّر حفظ الإعدادات.» أمام الإعداد")
+    check(page.locator("#settingsSection [data-action='toggle-friend-notify']").get_attribute("aria-checked") == "true", "live: المفتاح لا يقلب عند فشل الحفظ")
+    check(page.locator("#settingsSection [data-action='toggle-friend-notify']").is_enabled(), "live: المفتاح يبقى قابلًا للنقر بعد الفشل")
     mock.overrides.pop(("POST", "/api/settings"), None)
 
-    # 8ب) صفحة الإحالة: لا تُجلب إلا عند فتحها (تحميل كسول)
-    check(not mock.find("GET", "/api/referral"), "live: /api/referral لا يُطلب قبل فتح صفحة الإحالة")
+    # 6) الإحالة: /api/referral مرة واحدة + الأرقام من الخادم
     page.locator("#view-account [data-action='open-referral']").click()
-    wait_selector(page, "#sheet .referral-hero")
-    page.wait_for_timeout(300)
-    check(sheet_open(page) and page_mode(page), "live: زر دعوة الأصدقاء يفتح صفحة الإحالة كاملة")
-    check(page.locator("#sheetTitle").inner_text().strip() == "إحالة الأصدقاء", "live: عنوان صفحة الإحالة «إحالة الأصدقاء»")
-    ref_calls = mock.find("GET", "/api/referral")
-    check(
-        len(ref_calls) == 1 and (ref_calls[0][2].get("authorization") or "").startswith("tma "),
-        "live: فتح صفحة الإحالة يرسل GET /api/referral بهيدر tma مرة واحدة: %d" % len(ref_calls),
-    )
-    ref_text = page.locator("#sheet").inner_text()
-    check("عدد المدعوين" in ref_text and "الأرباح (ماسة)" in ref_text, "live: صفحة الإحالة تعرض الإحصاءات من /api/referral")
-    check("https://t.me/tamnhaapp_bot?startapp=TAMNHA" in ref_text, "live: رابط الإحالة من الخادم يظهر في الصفحة")
+    page.wait_for_timeout(900)
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "إحالة الأصدقاء", "live: زر الإحالة يفتح صفحة «إحالة الأصدقاء»")
+    ref_text = sheet_text(page)
+    check(len(tma_calls(mock, "GET", "/api/referral")) == 1, "live: صفحة الإحالة تجلب /api/referral مرة واحدة")
+    check("لك 20 ماسة ولكل صديق 10 ماسات" in ref_text, "live: صفحة الإحالة تعرض المكافأتين 20/10")
+    check("3" in ref_text and "عدد المدعوين" in ref_text, "live: عدد المدعوين من الخادم (3)")
+    check("الأرباح (ماسة)" in ref_text and "30" in ref_text, "live: أرباح الإحالة من الخادم (30 ماسة)")
+    check("https://t.me/tamnhaapp_bot?startapp=TAMNHA" in ref_text, "live: رابط الإحالة يظهر في الصفحة")
     close_sheet(page)
-    check(not sheet_open(page), "live: إغلاق صفحة الإحالة")
 
-    # 9) السجل: حسابي ثم تبويب السجل — يستثني الإيداع والسحب وإيداع الماسات
-    acc_log = account_log(page) or {"count": "", "rows": []}
-    check(acc_log["count"] == "3 عملية", "live: قسم سجل المعاملات في حسابي يعدّ 3 حركات (task + reward + admin_adjust): %s" % acc_log["count"])
-    check(len(acc_log["rows"]) == 3, "live: سجل حسابي يعرض 3 صفوف: %d" % len(acc_log["rows"]))
-    check(not any(any(m in r for m in MONEY_NOTES) for r in acc_log["rows"]), "live: سجل حسابي لا يعرض الإيداع/السحب/إيداع الماسات: %s" % acc_log["rows"][:4])
-    page.locator("#view-account .row-btn[data-tab='transactions']").click()
+    # 7) المهام: تبويب المهام، الفلاتر، فتح مهمة قيد المراجعة بلا إرسال، إرسال مهمة مفتوحة
+    goto_tab(page, "tasks")
+    t_text = page.locator("#view-tasks").inner_text()
+    check(count(page, "#view-tasks .task-card") == 2, "live: تبويب المهام يعرض مهمتين من fixtures")
+    check("1" in t_text and "متاحة" in t_text and "قيد المراجعة" in t_text, "live: إحصاء المهام (1 متاحة | 1 قيد المراجعة | 0 مكتملة)")
+    check("إنجاز المهمة" in page.locator("#view-tasks .task-card").first.inner_text(), "live: زر المهمة المتاحة «إنجاز المهمة»")
+    check("التفاصيل" in page.locator("#view-tasks .task-card").nth(1).inner_text(), "live: زر المهمة قيد المراجعة «التفاصيل»")
+    page.locator("#view-tasks .task-card").nth(1).locator("[data-action='open-task']").click()
+    page.wait_for_timeout(400)
+    pend_text = sheet_text(page)
+    check(count(page, "#taskSubmit") == 0 and "المهمة قيد المراجعة. لا تُضاف المكافأة حتى يتم اعتمادها." in pend_text, "live: المهمة قيد المراجعة تُفتح للعرض بلا زر إرسال")
+    close_sheet(page)
+    page.locator("#view-tasks .task-card").first.locator("[data-action='open-task']").click()
+    page.wait_for_timeout(400)
+    check(count(page, "#taskSubmit") == 1 and page.locator("#taskSubmit").is_enabled() and page.locator("#taskSubmit").inner_text().strip() == "إرسال المهمة", "live: زر إرسال المهمة مفعّل «إرسال المهمة»")
+    check(count(page, "#taskProof") == 1, "live: شيت المهمة يعرض خانة الإثبات")
+    page.locator("#taskProof").fill("إثبات تجريبي")
+    page.locator("#taskSubmit").click()
+    page.wait_for_timeout(900)
+    check(last_post(mock, "/api/tasks/submit") == {"task_id": TASK_OPEN_ID, "proof": "إثبات تجريبي"}, "live: جسم إرسال المهمة task_id/proof صحيح: %s" % last_post(mock, "/api/tasks/submit"))
+    check(page.locator("#toast").inner_text().strip() == "أُرسلت المهمة للمراجعة. المكافأة تُضاف بعد الاعتماد.", "live: toast إرسال المهمة للمراجعة")
+    after_text = sheet_text(page)
+    check("قيد المراجعة" in after_text and "المهمة قيد المراجعة. لا تُضاف المكافأة حتى يتم اعتمادها." in after_text, "live: الشيت يتحدث إلى «قيد المراجعة» بعد الإرسال")
+    check(count(page, "#taskSubmit") == 0, "live: زر الإرسال يختفي بعد إرسال المهمة")
+    check(money(page) == "45000.00", "live: إرسال المهمة لا يضيف مكافأة للرصيد")
+    close_sheet(page)
+    check("قيد المراجعة" in page.locator("#view-tasks .task-card").first.inner_text(), "live: بطاقة المهمة في التبويب تصبح «قيد المراجعة» بعد الإرسال")
+
+    # 8) القسائم: شراء قسيمة ثم بطاقاتي ثم الاسترداد
+    goto_tab(page, "home")
+    page.locator("#view-home [data-action='open-vouchers']").click()
+    page.wait_for_timeout(800)
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "القسائم", "live: صفحة «القسائم» تُفتح كصفحة كاملة")
+    check(len(tma_calls(mock, "GET", "/api/vouchers")) == 1, "live: صفحة القسائم تجلب /api/vouchers مرة واحدة")
+    check(count(page, "#sheet .voucher-card") == 2, "live: صفحة القسائم تعرض قسيمتي fixtures")
+    v_text = sheet_text(page)
+    check("بطاقة رصيد 10,000 ل.س" in v_text and "المتاح: 2" in v_text, "live: القسيمة الأولى تعرض الاسم والمخزون 2")
+    check("غير متوفرة حاليًا" in page.locator("#sheet .voucher-card").nth(1).inner_text() and page.locator("#sheet .voucher-card").nth(1).locator("[data-action='buy-voucher']").is_disabled(), "live: القسيمة المنتهية تظهر «غير متوفرة حاليًا» وزر شرائها معطّل")
+    page.locator("#sheet .voucher-card [data-action='buy-voucher']").first.click()
+    page.wait_for_timeout(900)
+    check(last_post(mock, "/api/vouchers/buy") == {"voucher_id": VOUCHER_ID}, "live: جسم شراء القسيمة voucher_id صحيح: %s" % last_post(mock, "/api/vouchers/buy"))
+    check(page.locator("#toast").inner_text().strip() == "تم شراء القسيمة.", "live: toast «تم شراء القسيمة.»")
+    check(count(page, "#purchasedBox") == 1 and page.locator("#purchasedCode").inner_text().strip() == "VCH-FAKE-0001", "live: صندوق الشراء يعرض رمز القسيمة VCH-FAKE-0001")
+    check("المتاح: 1" in page.locator("#sheet .voucher-card").first.inner_text(), "live: مخزون القسيمة ينقص إلى 1 بعد الشراء")
+    check(mock.balance == 36000, "live: سعر القسيمة (9,000) يُخصم من الرصيد على الخادم (45,000 → 36,000)")
+    close_sheet(page)
+
+    page.locator("#view-home [data-action='open-my-vouchers']").click()
+    page.wait_for_timeout(800)
+    check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "بطاقاتي", "live: صفحة «بطاقاتي» تُفتح")
+    check(len(tma_calls(mock, "GET", "/api/my-vouchers")) == 1, "live: بطاقاتي تجلب /api/my-vouchers مرة واحدة")
+    check("VCH-FAKE-0001" in sheet_text(page), "live: بطاقاتي تعرض القسيمة المشتراة ورمزها")
+    close_sheet(page)
+
+    page.locator("#view-home [data-action='open-redeem']").click()
+    page.wait_for_timeout(600)
+    check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "استرداد كود", "live: صفحة «استرداد كود» تُفتح")
+    check(count(page, "#redeemCode") == 1 and page.locator("#redeemSubmit").is_enabled() and page.locator("#redeemSubmit").inner_text().strip() == "استرداد", "live: زر الاسترداد مفعّل «استرداد»")
+    page.locator("#redeemSubmit").click()
     page.wait_for_timeout(300)
-    check(visible_views(page) == ["view-transactions"], "live: «عرض السجل الكامل» ينقل لتبويب السجل")
-    tx_text = page.locator("#view-transactions").inner_text()
-    check("سجل المعاملات" in tx_text and "كل الحركات ما عدا الإيداع والسحب." in tx_text, "live: تبويب السجل بعنوانه ووصفه")
-    rows = tx_texts(page)
-    check(len(rows) == 3, "live: السجل يعرض 3 صفوف فقط من أصل 6 معاملات: %d" % len(rows))
-    for note in LOG_NOTES:
-        check(any(note in r for r in rows), "live: السجل يعرض «%s»" % note)
-    for note in MONEY_NOTES:
-        check(not any(note in r for r in rows), "live: السجل لا يعرض «%s»" % note)
-    for flt, expected in [("tasks", 1), ("rewards", 1), ("other", 1), ("all", 3)]:
-        page.locator('#view-transactions [data-action="set-tx-filter"][data-filter="%s"]' % flt).click()
-        page.wait_for_timeout(220)
-        n = len(tx_texts(page))
-        active = page.evaluate("Array.from(document.querySelectorAll('#view-transactions [data-action=set-tx-filter]')).filter(e => e.classList.contains('active')).map(e => e.dataset.filter)")
-        check(n == expected and active == [flt], "live: فلتر السجل %s يعرض %d حركة ويُعلَّم نشطًا" % (flt, expected))
-    page.locator('#view-transactions [data-action="set-tx-filter"][data-filter="all"]').click()
-    page.wait_for_timeout(150)
-    tx_reqs = mock.find("GET", "/api/transactions")
-    check(tx_reqs and all("user_id" not in c[1] for c in tx_reqs), "live: طلبات السجل لا تحمل user_id (العزل من الخادم)")
+    check(page.locator("#redeemError").inner_text().strip() == "أدخل الكود أولًا.", "live: استرداد بلا كود يعرض «أدخل الكود أولًا.»")
+    check(len(tma_calls(mock, "POST", "/api/redeem")) == 0, "live: لا طلب استرداد بلا كود")
+    page.locator("#redeemCode").fill("WRONG-CODE")
+    page.locator("#redeemSubmit").click()
+    page.wait_for_timeout(800)
+    check(page.locator("#redeemError").inner_text().strip() == "الكود غير صحيح.", "live: كود خاطئ يعرض «الكود غير صحيح.» من الخادم")
+    check(last_post(mock, "/api/redeem") == {"code": "WRONG-CODE"}, "live: جسم الاسترداد code صحيح")
+    page.locator("#redeemCode").fill("CODE-FAKE-123")
+    page.locator("#redeemSubmit").click()
+    page.wait_for_timeout(900)
+    check(last_post(mock, "/api/redeem") == {"code": "CODE-FAKE-123"}, "live: طلب الاسترداد الصحيح code=CODE-FAKE-123")
+    check(page.locator("#toast").inner_text().strip() == "تم استرداد الكود.", "live: toast «تم استرداد الكود.»")
+    check("تم استرداد الكود وإضافة 5,000.00 ل.س إلى رصيدك." in sheet_text(page), "live: رسالة نجاح الاسترداد تعرض المبلغ المضاف 5,000.00")
+    check(mock.balance == 41000, "live: مبلغ الكود (5,000) يُضاف للرصيد على الخادم (36,000 → 41,000)")
+    close_sheet(page)
 
-    js_console = [m for m in errors["console"] if "Failed to load resource" not in m]
+    # 9) التحويل: بحث، اختيار، تحقق، تأكيد، نجاح مع بديل SVG للشارة
+    page.locator("#view-home [data-action='open-transfer']").click()
+    page.wait_for_timeout(600)
+    check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "تحويل", "live: صفحة «تحويل» تُفتح")
+    check(count(page, "#transferSearch") == 1, "live: صفحة التحويل فيها خانة البحث")
+    page.locator("#transferSearch").fill("user_b")
+    page.wait_for_selector("#transferResults .user-row", timeout=4000)
+    page.wait_for_timeout(200)
+    res_text = page.locator("#transferResults").inner_text()
+    check("مستخدم ب" in res_text and "@user_b_fake · ID 777000222" in res_text, "live: نتيجة البحث تعرض اسم المستخدم ومعرّفه")
+    check(any("q=user_b" in c[1] for c in tma_calls(mock, "GET", "/api/users/search")) or len(tma_calls(mock, "GET", "/api/users/search")) >= 1, "live: البحث يرسل GET /api/users/search")
+    page.locator("#transferResults .user-row").first.click()
+    page.wait_for_timeout(400)
+    pick_text = sheet_text(page)
+    check("المستخدم المختار" in pick_text and "مستخدم ب" in pick_text and count(page, "#transferAmount") == 1, "live: اختيار المستخدم يعرض شاشة المبلغ")
+    page.locator("#transferAmount").fill("0")
+    page.locator("#transferSubmit").click()
+    page.wait_for_timeout(300)
+    check(page.locator("#transferError").inner_text().strip() == "أدخل مبلغًا صحيحًا أكبر من صفر.", "live: مبلغ صفر يُرفض محليًا برسالة واضحة")
+    check(len(tma_calls(mock, "POST", "/api/transfer")) == 0, "live: لا طلب تحويل بمبلغ غير صالح")
+    page.locator("#transferAmount").fill("1000")
+    page.locator("#transferSubmit").click()
+    page.wait_for_timeout(400)
+    conf_text = sheet_text(page)
+    check("تأكيد التحويل إلى:" in conf_text and "1,000.00 ل.س" in conf_text and count(page, "#transferConfirmBtn") == 1, "live: شاشة تأكيد التحويل تعرض المستلم والمبلغ")
+    check(len(tma_calls(mock, "POST", "/api/transfer")) == 0, "live: لا يُرسل التحويل قبل الضغط على «تأكيد التحويل»")
+    page.locator("#transferConfirmBtn").click()
+    page.wait_for_timeout(1000)
+    check(last_post(mock, "/api/transfer") == {"amount_syp": 1000, "telegram_id": str(OTHER_TG_ID)}, "live: جسم التحويل amount_syp/telegram_id صحيح: %s" % last_post(mock, "/api/transfer"))
+    check(page.locator("#toast").inner_text().strip() == "تم التحويل بنجاح.", "live: toast «تم التحويل بنجاح.»")
+    ok_text = sheet_text(page)
+    check("تم التحويل بنجاح" in ok_text and "تم تحويل 1,000.00 ل.س إلى مستخدم ب." in ok_text, "live: نتيجة التحويل تعرض النجاح والمستلم والمبلغ")
+    check(("الرصيد بعد التحويل: %s ل.س" % fmt_syp(mock.balance)) in ok_text, "live: نتيجة التحويل تعرض الرصيد بعد التحويل %s" % fmt_syp(mock.balance))
+    check(page.locator("#sheet .result-badge img").count() >= 1 and not page.locator("#sheet .result-badge img").first.is_visible() and page.locator("#sheet .result-badge-fb").first.is_visible(), "live: فشل صورة شارة النجاح (تُقطع محليًا) يُظهر بديل SVG داخل الشارة")
+    check(page.locator("#sheet .result-badge-fb svg").count() >= 1, "live: بديل الشارة SVG محلي")
+    close_sheet(page)
+    page.locator("#view-home [data-action='open-transfer']").click()
+    page.wait_for_timeout(600)
+    page.locator("#transferSearch").fill("nobody_here")
+    page.wait_for_timeout(1300)
+    check("ما في مستخدم بهذا الاسم أو المعرّف." in page.locator("#transferResults").inner_text(), "live: بحث بلا نتيجة يعرض «ما في مستخدم بهذا الاسم أو المعرّف.»")
+    close_sheet(page)
+
+    # 10) النجوم: نجاح paid (200) ثم إلغاء ثم فشل ثم invalid_quantity من الخادم
+    page.locator("#view-home .star-cta").click()
+    page.wait_for_timeout(600)
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "إيداع الماسات", "live: بطاقة النجوم تفتح صفحة «إيداع الماسات»")
+    check(page.locator("#starSubmit").inner_text().strip() == "ادفع 10 نجوم" and page.locator("#starSubmit").is_enabled(), "live: زر النجوم الافتراضي «ادفع 10 نجوم» (باقة 100)")
+    page.locator("#sheet .star-pack[data-diamonds='200']").click()
+    page.wait_for_timeout(200)
+    check(page.locator("#starSummaryDiamonds").inner_text().strip() == "200 ماسة" and "20 نجوم" in page.locator("#starSummaryStars").inner_text(), "live: اختيار باقة 200 يحدّث الملخص (200 ماسة / 20 نجمة)")
+    check(page.locator("#starSubmit").inner_text().strip() == "ادفع 20 نجوم", "live: نص الزر يتبع الباقة «ادفع 20 نجوم»")
+    page.locator("#starSubmit").click()
+    page.wait_for_timeout(800)
+    check(last_post(mock, "/api/deposit/diamonds") == {"diamonds": 200}, "live: جسم طلب النجوم diamonds=200")
+    check(page.evaluate("window.__invoice") == INVOICE_LINK and page.evaluate("typeof window.__invoiceCb === 'function'"), "live: يُفتح openInvoice برابط الفاتورة من الخادم")
+    page.evaluate("window.__invoiceCb('paid')")
+    page.wait_for_timeout(700)
+    ok_star = sheet_text(page)
+    check(page.locator("#sheetTitle").inner_text().strip() == "تم الإيداع" and "تمت إضافة ماساتك" in ok_star, "live: نجاح الدفع يفتح صفحة «تم الإيداع» / «تمت إضافة ماساتك»")
+    check("الماسات المضافة" in ok_star and "200 ماسة" in ok_star and "20 نجمة" in ok_star, "live: صفحة النجاح تعرض 200 ماسة و20 نجمة")
+    check("DIA-0123456789ABCDEF" in ok_star, "live: صفحة النجاح تعرض رقم المرجع")
+    check(count(page, "#diamondAnim svg") >= 1, "live: حركة الماسة (SVG بديل/Lottie) موجودة")
+    page.wait_for_timeout(1700)
+    check(page.locator("#starSuccessBalance").inner_text().strip() == "320 ماسة", "live: رصيد الماسات في صفحة النجاح يُحدَّث تلقائيًا إلى 320 (ظهر: %s)" % page.locator("#starSuccessBalance").inner_text().strip())
+    close_sheet(page)
+    check("320" in page.locator("#view-home .bc-gems").inner_text(), "live: الرئيسية تعرض 320 ماسة بعد الإيداع")
+    check(money(page) == fmt_syp(mock.balance).replace(",", ""), "live: إيداع الماسات بالنجوم لا يغيّر رصيد الليرة (%s)" % fmt_syp(mock.balance))
+
+    page.locator("#view-home .star-cta").click()
+    page.wait_for_timeout(500)
+    page.locator("#starSubmit").click()
+    page.wait_for_timeout(700)
+    page.evaluate("window.__invoiceCb('cancelled')")
+    page.wait_for_timeout(400)
+    check(page.locator("#starError").inner_text().strip() == "أُلغيت عملية الدفع. لم تُضف أي ماسة.", "live: إلغاء الفاتورة يعرض رسالة الإلغاء بلا إضافة ماسات")
+    page.locator("#starSubmit").click()
+    page.wait_for_timeout(700)
+    page.evaluate("window.__invoiceCb('failed')")
+    page.wait_for_timeout(400)
+    check(page.locator("#starError").inner_text().strip() == "فشلت عملية الدفع. لم تُضف أي ماسة. جرّب مرة أخرى.", "live: فشل الفاتورة يعرض رسالة الفشل")
+    mock.on("POST", "/api/deposit/diamonds", 400, err_body("invalid_quantity", "عدد الماسات غير صالح."))
+    page.locator("#starSubmit").click()
+    page.wait_for_timeout(700)
+    check(page.locator("#starError").inner_text().strip() == "عدد الماسات غير صالح.", "live: خطأ الخادم invalid_quantity يظهر في نموذج النجوم")
+    check(page.locator("#starSubmit").is_enabled() and page.locator("#starSubmit").inner_text().strip() == "ادفع 10 نجوم", "live: زر النجوم يعود جاهزًا بعد خطأ الخادم")
+    mock.overrides.pop(("POST", "/api/deposit/diamonds"), None)
+    check([c[3] for c in tma_calls(mock, "POST", "/api/deposit/diamonds")] == [{"diamonds": 200}, {"diamonds": 100}, {"diamonds": 100}, {"diamonds": 100}], "live: أجسام طلبات النجوم [200,100,100,100]")
+
+    # 11) TON: intent ثم تحقق بلا إيداع ثم نجاح 225 ماسة ثم خطأ ton_unreachable وتوقف الاستطلاع
+    page.locator("#sheet [data-action='deposit-tab'][data-tab='ton']").click()
+    page.wait_for_timeout(1000)
+    check(len(tma_calls(mock, "POST", "/api/ton/intent")) == 1, "live: تبويب TON يطلب POST /api/ton/intent مرة واحدة")
+    ton_text = sheet_text(page)
+    check(page.locator("#tonAddress").inner_text().strip() == TON_ADDRESS and page.locator("#tonMemo").inner_text().strip() == TON_MEMO, "live: صفحة TON تعرض عنوان الاستلام والميمو من الخادم")
+    check("1 TON = 150 ماسة" in ton_text and "الحد الأدنى 0.01 TON" in ton_text, "live: صفحة TON تعرض سعر الصرف 150 والحد الأدنى 0.01")
+    check(page.locator("#tonCheck").is_enabled() and page.locator("#tonCheck").inner_text().strip() == "تحقّق من الإيداع", "live: زر TON جاهز «تحقّق من الإيداع»")
+    page.locator("#tonCheck").click()
+    page.wait_for_timeout(700)
+    check(page.locator("#tonStatus").inner_text().strip() == "لم يصل إيداع بعد. سنتحقق تلقائيًا كل بضع ثوانٍ.", "live: تحقق TON بلا إيداع يعرض رسالة الانتظار")
+    check(last_post(mock, "/api/ton/check") == {}, "live: جسم /api/ton/check فارغ")
+    mock.ton_credited = [{"diamonds": 225, "tx_hash": "abc"}]
+    d_before_ton = mock.diamonds
+    page.locator("#tonCheck").click()
+    page.wait_for_timeout(1100)
+    mock.ton_credited = []
+    check(page.locator("#toast").inner_text().strip() == "تمت إضافة ماساتك.", "live: toast «تمت إضافة ماساتك.» بعد إيداع TON")
+    ton_ok = sheet_text(page)
+    check(page.locator("#sheetTitle").inner_text().strip() == "تم الإيداع" and "تمت إضافة ماساتك" in ton_ok, "live: نجاح TON يفتح صفحة «تم الإيداع»")
+    check("225 ماسة" in ton_ok and "abc" in ton_ok, "live: صفحة نجاح TON تعرض 225 ماسة ومرجع المعاملة")
+    ton_total = d_before_ton + 225
+    check(page.locator("#starSuccessBalance").inner_text().strip() == "%d ماسة" % ton_total, "live: رصيد الماسات بعد TON = %d (ظهر: %s)" % (ton_total, page.locator("#starSuccessBalance").inner_text().strip()))
+    close_sheet(page)
+    check(str(ton_total) in page.locator("#view-home .bc-gems").inner_text(), "live: الرئيسية تعرض %d ماسة بعد إيداع TON" % ton_total)
+
+    page.locator("#view-home .star-cta").click()
+    page.wait_for_timeout(500)
+    page.locator("#sheet [data-action='deposit-tab'][data-tab='ton']").click()
+    page.wait_for_timeout(1000)
+    mock.on("POST", "/api/ton/check", 502, err_body("ton_unreachable", "تعذّر الاتصال بشبكة TON الآن."))
+    page.locator("#tonCheck").click()
+    page.wait_for_timeout(700)
+    check(page.locator("#tonStatus").inner_text().strip() == "تعذّر الاتصال بشبكة TON الآن.", "live: فشل toncenter (502 ton_unreachable) يعرض رسالته في حالة TON")
+    check("danger" in (page.locator("#tonStatus").get_attribute("class") or "").split(), "live: حالة خطأ TON تحمل class danger")
+    mock.overrides.pop(("POST", "/api/ton/check"), None)
+    page.locator("#sheet .sheet-back").click()
+    page.wait_for_timeout(400)
+    check(not sheet_open(page), "live: زر الرجوع يغلق صفحة الإيداع")
+    before_poll = len(tma_calls(mock, "POST", "/api/ton/check"))
+    page.wait_for_timeout(6800)
+    check(len(tma_calls(mock, "POST", "/api/ton/check")) == before_poll, "live: استطلاع TON التلقائي يتوقف بعد إغلاق الصفحة")
+
+    # 12) عجلة الحظ: تدوير ناجح 250 ماسة، ثم لا إعادة جلب في المكافآت
+    check(page.locator("#view-home .wheel-btn").is_enabled(), "live: زر العجلة جاهز قبل التدوير")
+    tx_before_spin = len(tma_calls(mock, "GET", "/api/transactions"))
+    gems_before_spin = mock.diamonds
+    page.locator("#view-home .wheel-btn").click()
+    page.wait_for_timeout(500)
+    spin_btn = page.locator("#view-home .wheel-btn")
+    check(count(page, "#view-home .wheel-btn") == 1 and spin_btn.is_disabled() and spin_btn.inner_text().strip() == "جارٍ الدوران...", "live: أثناء الدوران الزر «جارٍ الدوران...» معطّل")
+    page.wait_for_timeout(3400)
+    check(count(page, "#view-home .wheel-win") == 1 and "ربحت 250 ماسة" in page.locator("#view-home .wheel-win").inner_text().replace("\n", " "), "live: نتيجة الدوران «ربحت 250 ماسة»: %s" % page.locator("#view-home .wheel-win").inner_text().replace("\n", " ") if count(page, "#view-home .wheel-win") else "live: نتيجة الدوران «ربحت 250 ماسة»")
+    check(count(page, "#view-home .wheel-btn") == 0 and count(page, "#view-home .wheel-done") == 1 and "جرّبت اليوم — رجّع غدًا" in page.locator("#view-home .wheel-done").inner_text(), "live: بعد استهلاك المحاولة يظهر «جرّبت اليوم — رجّع غدًا» بدل الزر")
+    check(last_post(mock, "/api/wheel/spin") == {}, "live: جسم /api/wheel/spin فارغ {}")
+    check(len(tma_calls(mock, "GET", "/api/transactions")) == tx_before_spin + 1, "live: بعد الدوران تُحدَّث المعاملات (GET /api/transactions مرة إضافية)")
+    check(str(gems_before_spin + 250) in page.locator("#view-home .bc-gems").inner_text(), "live: رصيد الماسات في الرئيسية %d بعد ربح 250" % (gems_before_spin + 250))
+    wheel_gets = len(tma_calls(mock, "GET", "/api/wheel"))
+    goto_tab(page, "rewards")
+    check(len(tma_calls(mock, "GET", "/api/wheel")) == wheel_gets, "live: تبويب المكافآت لا يعيد جلب /api/wheel")
+    check(count(page, "#view-rewards .wheel-win") == 1 and count(page, "#view-rewards .wheel-done") == 1, "live: بطاقة العجلة في المكافآت تعرض نفس النتيجة والحالة")
+
+    # 13) الختام: لا أخطاء ولا مسارات مجهولة ولا طلبات خارجية
     check(errors["page"] == [], "live: لا أخطاء JavaScript: %s" % errors["page"][:3])
-    check(js_console == [], "live: لا أخطاء console غير ضجيج 4xx/5xx المتعمّد: %s" % js_console[:3])
+    check(no_noise(errors) == [], "live: لا أخطاء console غير فشل الموارد المقطوعة/المتعمّدة: %s" % no_noise(errors)[:3])
+    check(mock.unknown == [], "live: لم تُطلب مسارات API غير معروفة: %s" % mock.unknown[:3])
+    check(all(c[0] != "EXTERNAL" for c in mock.calls), "live: لا طلبات خارجية غير API: %s" % [c[1] for c in mock.calls if c[0] == "EXTERNAL"][:3])
+    check(all_tma_have_auth(mock), "live: كل الطلبات (بما فيها اللاحقة) تحمل ترويسة tma بالـ initData الوهمي")
     ctx.close()
 
 
-# ============================ 3) حالات البوابة والأخطاء ============================
+# ============================ 3) عجلة الحظ — الحالات الخاصة ============================
+
+def new_page_reduced(browser, handler, tg=FAKE_TG_SCRIPT, errors=None, wait_ms=900):
+    """سياق بتقليل الحركة: دوران العجلة يُنجز فورًا (بلا انتظار 3000ms)."""
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, locale="ar", reduced_motion="reduce")
+    page = ctx.new_page()
+    if errors is not None:
+        page.on("pageerror", lambda e: errors["page"].append(str(e)))
+        page.on("console", lambda m: errors["console"].append(m.text) if m.type == "error" else None)
+    page.route("**/*", handler)
+    if tg:
+        page.add_init_script(tg)
+    page.goto(URL, wait_until="load")
+    page.wait_for_timeout(wait_ms)
+    return ctx, page
+
+
+def wheel_variant(browser, setup, label, verify):
+    mock = LiveMock()
+    setup(mock)
+    errors = {"page": [], "console": []}
+    ctx, page = new_page_reduced(browser, mock.handler, errors=errors)
+    try:
+        verify(mock, errors, page)
+    finally:
+        check(errors["page"] == [], "wheel[%s]: لا أخطاء JavaScript: %s" % (label, errors["page"][:3]))
+        ctx.close()
+
+
+def test_wheel_variants(browser):
+    # 1) جائزة ليرة: تُعرض بالصيغة المالية وتُضاف للرصيد
+    def syp(mock, errors, page):
+        check(count(page, "#view-home .wheel-btn") == 1 and count(page, "#view-home .wheel-disc svg > path") == 10, "wheel[syp]: الزر والعجلة بعشرة قطاعات جاهزان")
+        page.locator("#view-home .wheel-btn").click()
+        page.wait_for_selector("#view-home .wheel-win", timeout=4000)
+        win = page.locator("#view-home .wheel-win").inner_text().replace("\n", " ")
+        check("ربحت 50.00 ل.س" in win, "wheel[syp]: نتيجة جائزة الليرة «ربحت 50.00 ل.س» (ظهر: %s)" % win)
+        check(page.locator("#view-home .wheel-win.is-none").count() == 0, "wheel[syp]: جائزة الليرة ليست «حظ أوفر»")
+        check(money(page) == "50050.00", "wheel[syp]: الرصيد يزيد 50 إلى 50,050.00 (ظهر: %s)" % money(page))
+        check(mock.balance == 50050 and mock.diamonds == 120, "wheel[syp]: الليرة تُضاف والماسات لا تتغير على الخادم")
+        check(count(page, "#view-home .wheel-done") == 1 and count(page, "#view-home .wheel-btn") == 0, "wheel[syp]: بعد التدوير تظهر «جرّبت اليوم — رجّع غدًا»")
+
+    wheel_variant(browser, lambda m: setattr(m, "spin_prize", {"kind": "syp", "amount": 50}), "syp", syp)
+
+    # 2) قطاع فارغ: «حظ أوفر المرة الجاية» بلا تغيير في الأرصدة
+    def none(mock, errors, page):
+        page.locator("#view-home .wheel-btn").click()
+        page.wait_for_selector("#view-home .wheel-win.is-none", timeout=4000)
+        win = page.locator("#view-home .wheel-win.is-none").inner_text().replace("\n", " ")
+        check("حظ أوفر المرة الجاية" in win, "wheel[none]: نتيجة القطاع الفارغ «حظ أوفر المرة الجاية» (ظهر: %s)" % win)
+        check(money(page) == "50000.00" and "120" in page.locator("#view-home .bc-gems").inner_text(), "wheel[none]: الرصيد والماسات لا يتغيران عند الحظ الأوفر")
+        check(mock.balance == 50000 and mock.diamonds == 120, "wheel[none]: لا تغيير على الخادم")
+        check(count(page, "#view-home .wheel-done") == 1, "wheel[none]: المحاولة تُستهلك وتظهر «جرّبت اليوم — رجّع غدًا»")
+
+    wheel_variant(browser, lambda m: setattr(m, "spin_prize", {"kind": "none", "amount": 0}), "none", none)
+
+    # 3) الخادم يرفض بـ no_spins: توست + حالة «جرّبت اليوم» بلا رسالة خطأ
+    def no_spins(mock, errors, page):
+        page.locator("#view-home .wheel-btn").click()
+        wait_toast(page, "جرّبت اليوم — رجّع غدًا")
+        page.wait_for_timeout(300)
+        check(page.locator("#toast").inner_text().strip() == "جرّبت اليوم — رجّع غدًا", "wheel[no_spins]: توست «جرّبت اليوم — رجّع غدًا» عند رفض الخادم")
+        check(count(page, "#view-home .wheel-done") == 1 and count(page, "#view-home .wheel-btn") == 0, "wheel[no_spins]: يظهر «جرّبت اليوم — رجّع غدًا» بدل الزر")
+        check(count(page, "#view-home .wheel-err") == 0, "wheel[no_spins]: لا رسالة خطأ حمراء لحالة no_spins")
+        check(count(page, "#view-home .wheel-win") == 0, "wheel[no_spins]: لا نتيجة جائزة")
+        check(mock.diamonds == 120 and mock.balance == 50000, "wheel[no_spins]: لا تغيير في الأرصدة")
+        check(len(tma_calls(mock, "POST", "/api/wheel/spin")) == 1, "wheel[no_spins]: طلب تدوير واحد فقط")
+
+    wheel_variant(
+        browser,
+        lambda m: setattr(m, "spin_error", (400, err_body("no_spins", "جرّبت حظك اليوم — رجّع غدًا."))),
+        "no_spins",
+        no_spins,
+    )
+
+    # 4) خطأ خادم آخر: رسالة في البطاقة (role=alert) + توست + الزر يعود
+    def db_error(mock, errors, page):
+        page.locator("#view-home .wheel-btn").click()
+        page.wait_for_selector("#view-home .wheel-err", timeout=4000)
+        err = page.locator("#view-home .wheel-err")
+        check(err.get_attribute("role") == "alert" and err.inner_text().strip() == "تعذّر تدوير العجلة الآن.", "wheel[err]: رسالة الخطأ تظهر داخل بطاقة العجلة (role=alert): %s" % err.inner_text().strip())
+        page.wait_for_timeout(200)
+        check(page.locator("#toast").inner_text().strip() == "تعذّر تدوير العجلة الآن.", "wheel[err]: نفس الرسالة تظهر في التوست")
+        check(count(page, "#view-home .wheel-btn") == 1 and page.locator("#view-home .wheel-btn").is_enabled() and page.locator("#view-home .wheel-btn").inner_text().strip() == "جرّب حظك", "wheel[err]: الزر يعود جاهزًا «جرّب حظك» بعد الخطأ")
+        check(count(page, "#view-home .wheel-win") == 0 and count(page, "#view-home .wheel-done") == 0, "wheel[err]: لا نتيجة ولا استهلاك للمحاولة")
+        check(mock.diamonds == 120 and mock.balance == 50000, "wheel[err]: لا تغيير في الأرصدة")
+        check(len(tma_calls(mock, "POST", "/api/wheel/spin")) == 1, "wheel[err]: طلب تدوير واحد فقط")
+
+    wheel_variant(
+        browser,
+        lambda m: setattr(m, "spin_error", (502, err_body("db_error", "تعذّر تدوير العجلة الآن."))),
+        "err",
+        db_error,
+    )
+
+    # 5) spins_left=0 من البداية: لا زر بل «جرّبت اليوم — رجّع غدًا»
+    def exhausted(mock, errors, page):
+        check(count(page, "#view-home .wheel-btn") == 0 and count(page, "#view-home .wheel-done") == 1, "wheel[0]: بلا محاولات لا يظهر زر التدوير بل رسالة «جرّبت اليوم»")
+        check("جرّبت اليوم — رجّع غدًا" in page.locator("#view-home .wheel-done").inner_text(), "wheel[0]: نص الرسالة «جرّبت اليوم — رجّع غدًا»")
+        check(count(page, "#view-home .wheel-disc svg > path") == 10, "wheel[0]: العجلة تبقى مرسومة بعشرة قطاعات")
+        goto_tab(page, "rewards")
+        check(count(page, "#view-rewards .wheel-done") == 1 and count(page, "#view-rewards .wheel-btn") == 0, "wheel[0]: بطاقة العجلة في المكافآت تعرض نفس الحالة")
+
+    wheel_variant(browser, lambda m: setattr(m, "spins_left", 0), "0", exhausted)
+
+    # 6) prizes فارغة من الخادم: الواجهة تستخدم التوزيع الاحتياطي (10 قطاعات)
+    def fallback(mock, errors, page):
+        check(count(page, "#view-home .wheel-disc svg > path") == 10, "wheel[fallback]: prizes فارغة → 10 قطاعات من التوزيع الاحتياطي")
+        seg = page.evaluate("Array.from(document.querySelectorAll('#view-home .wheel-disc svg text')).map(e => e.textContent).join(' ')")
+        check("2,000" in seg and seg.count("حظ") == 2, "wheel[fallback]: التوزيع الاحتياطي يحمل 2,000 ماسة وقطاعَي حظ أوفر")
+        check(count(page, "#view-home .wheel-btn") == 1, "wheel[fallback]: زر التدوير يبقى متاحًا")
+
+    wheel_variant(browser, lambda m: setattr(m, "wheel_prizes", []), "fallback", fallback)
+
+
+# ============================ 4) لوحة الإدارة ============================
+
+def test_admin_panel(browser):
+    mock = LiveMock()
+    mock.admin = True
+    errors = {"page": [], "console": []}
+    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors, wait_ms=1400)
+
+    check(not page.locator("#gate").is_visible() and visible_views(page) == ["view-home"], "admin: التطبيق يفتح عاديًا للحساب الإداري")
+    check(len(tma_calls(mock, "GET", "/api/me")) == 2, "admin: /api/me يُطلب مرتين (تحميل + فحص صلاحية الأدمن)")
+    check(count(page, ".tadm-entry") == 1, "admin: مدخل «لوحة الإدارة» يُركَّب لحساب is_admin=true")
+    goto_tab(page, "account")
+    entry = page.locator(".tadm-entry")
+    check(entry.is_visible() and "لوحة الإدارة" in entry.inner_text() and "إدارة المستخدمين والمهام والطلبات" in entry.inner_text(), "admin: مدخل اللوحة يظهر في أعلى حسابي بنصه")
+    check(len(tma_calls(mock, "GET", "/api/admin/stats")) == 0, "admin: لا تُطلب بيانات اللوحة قبل فتحها")
+    entry.click()
+    page.wait_for_selector("#tadmOverlay:not([hidden])", timeout=4000)
+    page.wait_for_timeout(900)
+    overlay = page.locator("#tadmOverlay")
+    check(overlay.is_visible(), "admin: النقر على المدخل يفتح لوحة الإدارة (#tadmOverlay ظاهر)")
+    adm_text = overlay.inner_text()
+    check("لوحة الإدارة" in adm_text, "admin: عنوان «لوحة الإدارة» داخل اللوحة")
+    check("إجمالي الأرصدة: 1,250,000 ل.س" in adm_text, "admin: إجمالي الأرصدة من /api/admin/stats يظهر (1,250,000 ل.س)")
+    tabs = page.evaluate("Array.from(document.querySelectorAll('#tadmTabs [data-tab]')).map(e => e.dataset.tab + ':' + e.innerText.trim() + ':' + e.getAttribute('aria-selected'))")
+    check(
+        tabs == ["overview:نظرة عامة:true", "users:المستخدمون:false", "tasks:المهام:false", "vouchers:القسائم والأكواد:false", "settings:الإعدادات:false"],
+        "admin: تبويبات اللوحة الخمسة بترتيبها ونصها: %s" % tabs,
+    )
+    check("نظرة عامة" in adm_text and "ملخص سريع" in adm_text, "admin: تبويب «نظرة عامة» يعرض «ملخص سريع»")
+    check("يحتاج انتباهك" in adm_text and "طلبات السحب" in adm_text and "طلبات الإيداع" in adm_text, "admin: قسم «يحتاج انتباهك» يعرض طلبات السحب والإيداع")
+    check(len(tma_calls(mock, "GET", "/api/admin/stats")) >= 1 and len(tma_calls(mock, "GET", "/api/admin/vouchers")) >= 1, "admin: اللوحة تجلب /api/admin/stats و/api/admin/vouchers")
+    check(all(c[2].get("authorization", "").startswith("tma " + FAKE_INIT_DATA) for c in mock.calls if c[1].startswith("/api/admin/")), "admin: طلبات اللوحة تحمل ترويسة tma بالـ initData")
+
+    page.locator("#tadmTabs [data-tab='users']").click()
+    page.wait_for_timeout(900)
+    users_text = overlay.inner_text()
+    check(len(tma_calls(mock, "GET", "/api/admin/users")) == 1, "admin: تبويب «المستخدمون» يجلب /api/admin/users")
+    check("مستخدم أ" in users_text and "1 حساب" in users_text, "admin: قائمة المستخدمين تعرض المستخدم التجريبي وعدد الحسابات (1)")
+    check("@user_a_fake" in users_text and "ID 777000111" in users_text, "admin: صف المستخدم يعرض المعرّف ورقم تيليجرام")
+    check(page.locator("#tadmTabs [data-tab='users']").get_attribute("aria-selected") == "true", "admin: تبويب «المستخدمون» صار محددًا")
+
+    page.locator(".tadm-close").click()
+    page.wait_for_timeout(500)
+    check(not overlay.is_visible(), "admin: زر الإغلاق يخفي لوحة الإدارة")
+    check(visible_views(page) == ["view-account"], "admin: بعد إغلاق اللوحة يبقى تبويب حسابي ظاهرًا")
+    check(errors["page"] == [], "admin: لا أخطاء JavaScript: %s" % errors["page"][:3])
+    check(no_noise(errors) == [], "admin: لا أخطاء console: %s" % no_noise(errors)[:3])
+    check(mock.unknown == [], "admin: لم تُطلب مسارات غير معروفة: %s" % mock.unknown[:3])
+    ctx.close()
+
+    # غير أدمن: لا مدخل ولا لوحة ولا طلبات إدارية
+    mock2 = LiveMock()
+    errors2 = {"page": [], "console": []}
+    ctx2, page2 = new_page(browser, URL, mock2.handler, tg=FAKE_TG_SCRIPT, errors=errors2, wait_ms=1200)
+    goto_tab(page2, "account")
+    check(count(page2, ".tadm-entry") == 0, "admin: الحساب العادي لا يرى مدخل لوحة الإدارة")
+    check(count(page2, "#tadmOverlay") == 0 and page2.locator("#tadmOverlay").is_hidden(), "admin: لوحة الإدارة غير ظاهرة للحساب العادي")
+    check(len(tma_calls(mock2, "GET", "/api/admin/stats")) == 0 and len(tma_calls(mock2, "GET", "/api/admin/users")) == 0, "admin: الحساب العادي لا يُرسل أي طلب /api/admin/*")
+    check(errors2["page"] == [], "admin: لا أخطاء JavaScript للحساب العادي: %s" % errors2["page"][:3])
+    ctx2.close()
+
+
+# ============================ 5) البوابات والأخطاء ============================
 
 def gate_scenario(browser, mode, expected_title, extra=None):
     mock = LiveMock()
     mock.mode = mode
     errors = {"page": [], "console": []}
-    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors)
+    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors, wait_ms=1200)
     gate = page.locator("#gate")
     check(gate.is_visible(), "gate[%s]: البوابة ظاهرة" % mode)
     check(expected_title in gate.inner_text(), "gate[%s]: الرسالة «%s»" % (mode, expected_title))
     check(count(page, "#gate a") == 0, "gate[%s]: لا روابط تجاوز في البوابة" % mode)
     check(count(page, "#balanceNum") == 0 and page.locator("#view-home").inner_text().strip() == "", "gate[%s]: لا يُعرض أي محتوى/بيانات خلف البوابة" % mode)
     check("away" in (page.locator("#nav").get_attribute("class") or "").split(), "gate[%s]: شريط التنقل مخفي خلف البوابة" % mode)
+    # خلف البوابة يبقى الهيكل العظمي (skeleton) فقط: لا نص ولا بيانات ولا شيت مفتوح
+    check(page.locator("#screen").inner_text().strip() == "", "gate[%s]: لا نص/بيانات ظاهرة في الشاشة خلف البوابة (skeleton فقط)" % mode)
+    check(count(page, "#view-home .balance-card") == 0 and count(page, "#view-home .wheel-card") == 0, "gate[%s]: لا بطاقات بيانات (رصيد/عجلة) مرسومة خلف البوابة" % mode)
+    check(count(page, "#sheetLayer.open") == 0, "gate[%s]: لا شيت مفتوح فوق البوابة" % mode)
     if extra:
         extra(page, mock)
     check(errors["page"] == [], "gate[%s]: لا أخطاء JavaScript: %s" % (mode, errors["page"][:3]))
+    check(no_noise(errors) == [], "gate[%s]: لا أخطاء console غير فشل الموارد المتعمّد: %s" % (mode, no_noise(errors)[:3]))
     ctx.close()
 
 
 def extra_rate_limit(page, mock):
     text = page.locator("#gate").inner_text()
-    check("أعد المحاولة بعد" in text and "ثانية" in text, "gate[429]: عدّاد الانتظار من Retry-After يظهر")
+    check("أعد المحاولة بعد" in text and "ثانية" in text, "gate[429]: عدّاد الانتظار من Retry-After يظهر في نص البوابة")
+    check("أعد المحاولة بعد" in page.locator("#gateRateText").inner_text(), "gate[429]: نص العدّاد في #gateRateText")
     check(page.locator("#gateRetry").is_disabled(), "gate[429]: زر إعادة المحاولة معطّل أثناء التهدئة")
-    check("انتظر" in page.locator("#gateRetry").inner_text(), "gate[429]: نص الزر يعرض الانتظار")
+    check("انتظر" in page.locator("#gateRetry").inner_text() and "ثانية" in page.locator("#gateRetry").inner_text(), "gate[429]: نص الزر يعرض «انتظر N ثانية»")
+    check(len(mock.calls) >= 1 and all(c[1] != "/api/tasks" for c in mock.calls), "gate[429]: لا تُجلب بيانات إضافية أثناء التهدئة")
 
 
 def extra_down_retry(page, mock):
     check(count(page, "#gate [data-action='retry-load']") == 1, "gate[down]: زر إعادة المحاولة متاح")
+    check(page.locator("#gateRetry").is_enabled() and page.locator("#gateRetry").inner_text().strip() == "إعادة المحاولة", "gate[down]: زر البوابة «إعادة المحاولة» مفعّل")
     mock.mode = "ok"
     page.locator("#gate [data-action='retry-load']").click()
-    page.wait_for_timeout(1000)
+    page.wait_for_timeout(1200)
     check(not page.locator("#gate").is_visible(), "gate[down]: إعادة المحاولة بعد عودة الخدمة تختفي البوابة")
     check(visible_views(page) == ["view-home"], "gate[down]: الرئيسية تظهر بعد إعادة المحاولة")
     check(money(page) == "50000.00", "gate[down]: الرصيد يظهر بعد إعادة المحاولة: %s" % money(page))
+    check("away" not in (page.locator("#nav").get_attribute("class") or "").split(), "gate[down]: شريط التنقل يعود بعد نجاح التحميل")
 
 
 def test_rate_limited_write(browser):
     mock = LiveMock()
     mock.on("POST", "/api/deposit/diamonds", 429, err_body("rate_limited"), headers={"Retry-After": "60"})
     errors = {"page": [], "console": []}
-    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors)
+    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors, wait_ms=1200)
     page.locator("#view-home .star-cta").click()
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(500)
     page.locator("#starSubmit").click()
-    page.wait_for_timeout(700)
+    page.wait_for_timeout(800)
     err_text = page.locator("#starError").inner_text()
     check("تم تجاوز عدد الطلبات المسموح به" in err_text, "429write: خطأ التجاوز يظهر في نموذج النجوم")
     check("ثانية" in err_text, "429write: الخطأ يذكر مدة الانتظار من Retry-After")
     check(page.locator("#starSubmit").is_disabled(), "429write: زر الدفع بالنجوم يتعطّل أثناء التهدئة")
     check("انتظر" in page.locator("#starSubmit").inner_text(), "429write: نص زر النجوم يعرض الانتظار")
-    check(len(mock.find("POST", "/api/deposit/diamonds")) == 1, "429write: طلب نجوم واحد فقط أُرسل")
+    check(len(tma_calls(mock, "POST", "/api/deposit/diamonds")) == 1, "429write: طلب نجوم واحد فقط أُرسل")
     close_sheet(page)
-    # أثناء التهدئة: صفحة السحب تُفتح وزر السحب معطّل بانتظار انتهاء العدّاد
     goto_tab(page, "account")
     page.locator("#view-account [data-action='open-withdraw']").click()
-    page.wait_for_timeout(800)
+    page.wait_for_timeout(1000)
     check(page.locator("#withdrawSubmit").is_disabled() and "انتظر" in page.locator("#withdrawSubmit").inner_text(), "429write: زر السحب معطّل أثناء التهدئة")
     check("تم تجاوز عدد الطلبات المسموح به" in page.locator("#withdrawError").inner_text(), "429write: رسالة التهدئة تظهر في صفحة السحب")
+    page.locator("#withdrawAmount").fill("5000")
+    page.locator("#withdrawAddress").fill("عنوان تجريبي")
     page.locator("#withdrawSubmit").click(force=True)
-    page.wait_for_timeout(300)
-    check(len(mock.find("POST", "/api/withdraw")) == 0, "429write: لا طلب سحب أثناء التهدئة")
+    page.wait_for_timeout(400)
+    check(len(tma_calls(mock, "POST", "/api/withdraw")) == 0, "429write: لا طلب سحب أثناء التهدئة")
     check(errors["page"] == [], "429write: لا أخطاء JavaScript: %s" % errors["page"][:3])
     ctx.close()
 
@@ -1257,23 +1790,24 @@ def test_restricted_account(browser):
     mock = LiveMock()
     mock.on("GET", "/api/me", 200, profile_body(status="restricted"))
     errors = {"page": [], "console": []}
-    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors)
+    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors, wait_ms=1200)
     check(not page.locator("#gate").is_visible(), "restricted: الحساب المقيّد يرى الرئيسية (قراءة فقط)")
     check(page.locator("#view-home .star-cta .star-cta-badge").inner_text().strip() == "غير متاح", "restricted: شارة النجوم «غير متاح»")
     page.locator("#view-home .star-cta").click()
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(500)
     check(page.locator("#starSubmit").is_disabled(), "restricted: زر الدفع بالنجوم معطّل")
     check("الدفع غير متاح لهذا الحساب" in page.locator("#starSubmit").inner_text(), "restricted: نص زر النجوم للحساب المقيّد")
-    check("الحساب تحت المراجعة" in page.locator("#sheet").inner_text(), "restricted: ملاحظة المراجعة تظهر في صفحة الإيداع")
+    check("الحساب تحت المراجعة" in sheet_text(page), "restricted: ملاحظة المراجعة تظهر في صفحة الإيداع")
     close_sheet(page)
     goto_tab(page, "account")
     check(count(page, "#view-account [data-action='open-diamond-deposit']") == 1 and count(page, "#view-account [data-action='open-withdraw']") == 1, "restricted: زرّا الإيداع والسحب في حسابي يبقيان ظاهرين")
     check(not page.locator("#view-account [data-action='open-withdraw']").is_disabled(), "restricted: زر السحب في حسابي قابل للفتح (للعرض)")
     check(page.locator("#settingsSection [data-action='toggle-friend-notify']").is_disabled(), "restricted: مفتاح إشعار الصديق معطّل")
     page.locator("#view-account [data-action='open-withdraw']").click()
-    page.wait_for_timeout(800)
+    page.wait_for_timeout(900)
     check(page.locator("#withdrawSubmit").is_disabled() and page.locator("#withdrawSubmit").inner_text().strip() == "الطلب غير متاح", "restricted: زر السحب معطّل «الطلب غير متاح»")
-    check("الحساب تحت المراجعة" in page.locator("#sheet").inner_text(), "restricted: ملاحظة المراجعة تظهر في صفحة السحب")
+    check("الحساب تحت المراجعة" in sheet_text(page), "restricted: ملاحظة المراجعة تظهر في صفحة السحب")
+    check(len(tma_calls(mock, "POST", "/api/withdraw")) == 0, "restricted: لا طلب سحب للحساب المقيّد")
     close_sheet(page)
     goto_tab(page, "transactions")
     check(len(tx_texts(page)) == 3, "restricted: السجل يبقى قابلًا للقراءة (3 حركات)")
@@ -1284,14 +1818,15 @@ def test_restricted_account(browser):
 def test_star_without_open_invoice(browser):
     mock = LiveMock()
     errors = {"page": [], "console": []}
-    ctx, page = new_page(browser, URL, mock.handler, tg=tg_script(open_invoice=False), errors=errors)
+    ctx, page = new_page(browser, URL, mock.handler, tg=tg_script(open_invoice=False), errors=errors, wait_ms=1200)
     check(not page.locator("#gate").is_visible(), "no-openInvoice: التطبيق يفتح عاديًا")
     page.locator("#view-home .star-cta").click()
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(500)
+    check(page.locator("#starSubmit").is_enabled(), "no-openInvoice: زر النجوم يبقى مفعّلًا قبل الضغط")
     page.locator("#starSubmit").click()
     wait_text(page, "#starError", "الدفع بالنجوم متاح فقط من داخل تطبيق تيليجرام.")
     check(page.locator("#starError").inner_text().strip() == "الدفع بالنجوم متاح فقط من داخل تطبيق تيليجرام.", "no-openInvoice: رسالة عدم توفر الدفع تظهر")
-    check(len(mock.find("POST", "/api/deposit/diamonds")) == 0, "no-openInvoice: لا يُرسل طلب فاتورة بلا openInvoice")
+    check(len(tma_calls(mock, "POST", "/api/deposit/diamonds")) == 0, "no-openInvoice: لا يُرسل طلب فاتورة بلا openInvoice")
     check(page.evaluate("typeof window.__invoice") == "undefined", "no-openInvoice: لم تُفتح أي فاتورة")
     check(errors["page"] == [], "no-openInvoice: لا أخطاء JavaScript: %s" % errors["page"][:3])
     ctx.close()
@@ -1301,13 +1836,13 @@ def test_withdraw_methods_error_retry(browser):
     mock = LiveMock()
     mock.on("GET", "/api/withdraw-methods", 500, err_body("db_error", "تعذّر القراءة الآن."))
     errors = {"page": [], "console": []}
-    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors)
+    ctx, page = new_page(browser, URL, mock.handler, tg=FAKE_TG_SCRIPT, errors=errors, wait_ms=1200)
     check(visible_views(page) == ["view-home"], "methods-err: فشل طرق السحب لا يمنع فتح الرئيسية")
     goto_tab(page, "account")
     page.locator("#view-account [data-action='open-withdraw']").click()
-    page.wait_for_timeout(800)
-    sheet_text = page.locator("#sheet").inner_text()
-    check("تعذّر جلب طرق السحب: تعذّر القراءة الآن." in sheet_text, "methods-err: رسالة خطأ طرق السحب تظهر في صفحة السحب")
+    page.wait_for_timeout(900)
+    wd_text = sheet_text(page)
+    check("تعذّر جلب طرق السحب: تعذّر القراءة الآن." in wd_text, "methods-err: رسالة خطأ طرق السحب تظهر في صفحة السحب")
     check(count(page, "#sheet [data-action='retry-withdraw-methods']") == 1, "methods-err: زر إعادة المحاولة متاح")
     check(count(page, "#sheet input[name=withdrawMethod]") == 0, "methods-err: لا طرق سحب وهمية عند الفشل")
     check(page.locator("#withdrawSubmit").is_disabled(), "methods-err: زر السحب معطّل عند فشل الطرق")
@@ -1315,13 +1850,14 @@ def test_withdraw_methods_error_retry(browser):
     mock.overrides.pop(("GET", "/api/withdraw-methods"), None)
     page.locator("#sheet [data-action='retry-withdraw-methods']").click()
     wait_selector(page, "#sheet input[name=withdrawMethod]")
-    page.wait_for_timeout(400)
+    page.wait_for_timeout(500)
     check(
         radios_state(page) == [METHOD_ID + ":true:false", BINANCE_ID + ":false:false", LTC_ID + ":false:true"],
-        "methods-err: إعادة المحاولة تجلب الطرق من الخادم",
+        "methods-err: إعادة المحاولة تجلب الطرق من الخادم (شام كاش محددة، بايننس متاحة، ليرتك مقفلة): %s" % radios_state(page),
     )
     check(not page.locator("#withdrawSubmit").is_disabled() and page.locator("#withdrawSubmit").inner_text().strip() == "إرسال طلب السحب", "methods-err: زر السحب يعود جاهزًا بعد النجاح")
-    check("تعذّر جلب طرق السحب" not in page.locator("#sheet").inner_text(), "methods-err: رسالة الخطأ تختفي بعد النجاح")
+    check("تعذّر جلب طرق السحب" not in sheet_text(page), "methods-err: رسالة الخطأ تختفي بعد النجاح")
+    check(len(tma_calls(mock, "GET", "/api/withdraw-methods")) == 2, "methods-err: طرق السحب طُلبت مرتين (فشل ثم إعادة محاولة)")
     check(errors["page"] == [], "methods-err: لا أخطاء JavaScript: %s" % errors["page"][:3])
     ctx.close()
 
@@ -1331,7 +1867,7 @@ def test_telegram_required(browser):
     for label, url in [("tg-req", URL), ("tg-req-demo", URL_DEMO)]:
         guard = DemoGuard()
         errors = {"page": [], "console": []}
-        ctx, page = new_page(browser, url, guard.handler, errors=errors)
+        ctx, page = new_page(browser, url, guard.handler, errors=errors, wait_ms=1200)
         gate = page.locator("#gate")
         check(gate.is_visible(), "%s: البوابة ظاهرة" % label)
         check("افتح التطبيق من تيليجرام" in gate.inner_text(), "%s: رسالة «افتح التطبيق من تيليجرام»" % label)
@@ -1340,6 +1876,7 @@ def test_telegram_required(browser):
         check(count(page, "#gate a") == 0, "%s: لا روابط في البوابة" % label)
         check(visible_views(page) == [], "%s: لا يظهر أي تبويب" % label)
         check("125,000" not in page.locator("body").inner_text(), "%s: لا بيانات تجريبية ظاهرة" % label)
+        check("away" in (page.locator("#nav").get_attribute("class") or "").split(), "%s: شريط التنقل مخفي" % label)
         check(guard.api_calls == [], "%s: صفر طلبات API: %s" % (label, guard.api_calls[:3]))
         check(guard.external == [], "%s: لا طلبات شبكة خارجية: %s" % (label, guard.external[:3]))
         check(errors["page"] == [], "%s: لا أخطاء JavaScript: %s" % (label, errors["page"][:3]))
@@ -1350,10 +1887,10 @@ def test_no_initdata(browser):
     """Telegram.WebApp موجود لكن initData فارغ: لا تُرسل أي طلب ولا يُفتح التطبيق."""
     guard = DemoGuard()
     errors = {"page": [], "console": []}
-    ctx, page = new_page(browser, URL, guard.handler, tg=tg_script(init_data=""), errors=errors)
+    ctx, page = new_page(browser, URL, guard.handler, tg=tg_script(init_data=""), errors=errors, wait_ms=1200)
     gate = page.locator("#gate")
     check(gate.is_visible() and "افتح التطبيق من تيليجرام" in gate.inner_text(), "no-initdata: بوابة «افتح التطبيق من تيليجرام»")
-    check(count(page, "#gateRetry") == 0, "no-initdata: لا زر إعادة محاولة")
+    check(count(page, "#gateRetry") == 0 and count(page, "#gate [data-action='retry-load']") == 0, "no-initdata: لا زر إعادة محاولة")
     check(guard.api_calls == [], "no-initdata: صفر طلبات API بلا initData: %s" % guard.api_calls[:3])
     check(guard.external == [], "no-initdata: لا طلبات شبكة خارجية: %s" % guard.external[:3])
     check(visible_views(page) == [], "no-initdata: لا يظهر أي تبويب")
@@ -1366,6 +1903,8 @@ def run():
         browser = p.chromium.launch(headless=True)
         test_demo(browser)
         test_live_flow(browser)
+        test_wheel_variants(browser)
+        test_admin_panel(browser)
         gate_scenario(browser, "unauthorized", "افتح التطبيق من داخل تيليجرام")
         gate_scenario(browser, "banned", "هذا الحساب موقوف")
         gate_scenario(browser, "rate_limited", "طلبات كثيرة حاليًا", extra=extra_rate_limit)
