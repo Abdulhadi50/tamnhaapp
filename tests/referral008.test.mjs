@@ -220,7 +220,7 @@ test('Referral 008: GET /api/referral returns code, link, invited_count, earning
   assert.equal(resA.status, 200);
   const a = refOf(resA);
   assert.equal(a.code, genRefCode(TG_IDS.userA));
-  assert.ok(String(a.link).includes(a.code), 'link contains the code');
+  assert.equal(String(a.link), `https://t.me/tamnhaapp_bot?startapp=${TG_IDS.userA}`, 'link uses telegram id');
   assert.match(String(a.link), /^https:\/\/t\.me\/tamnhaapp_bot\?start(app)?=/);
   assert.equal(Number(a.invited_count), 0);
   assert.equal(Number(a.earnings), 0);
