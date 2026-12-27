@@ -182,8 +182,9 @@ test('TON check: no matching transactions returns empty credited, unchanged bala
   assert.deepEqual(res.json, { ok: true, credited: [], balance: 0, has_recent: false });
   assert.equal(db.users.get(FIXTURES.userA).diamonds, 0);
   assert.equal(rpcCalls('tamnha_ton_credit').length, 0);
-  assert.equal(db.toncenterCalls.length, 1);
-  const u = new URL(db.toncenterCalls[0].url);
+  const v2calls = db.toncenterCalls.filter((c) => c.url.startsWith('https://toncenter.com/api/v2/getTransactions'));
+  assert.equal(v2calls.length, 1);
+  const u = new URL(v2calls[0].url);
   assert.equal(u.origin + u.pathname, 'https://toncenter.com/api/v2/getTransactions');
   assert.equal(u.searchParams.get('address'), TON_ADDRESS);
   assert.equal(u.searchParams.get('limit'), '25');
@@ -335,8 +336,9 @@ test('TON check: sends X-API-Key only when TONCENTER_API_KEY is set and uses TON
   db.toncenterResult = [];
   const env = { ...TEST_ENV, TON_RECEIVE_ADDRESS: 'UQCustomAddr000000000000000000000000000000000000' };
   await callWorker('/api/ton/check', { method: 'POST', initData: initDataFor('a'), env });
-  assert.equal(db.toncenterCalls.length, 1);
-  const first = db.toncenterCalls[0];
+  const v2calls = db.toncenterCalls.filter((c) => c.url.startsWith('https://toncenter.com/api/v2/getTransactions'));
+  assert.equal(v2calls.length, 1);
+  const first = v2calls[0];
   assert.equal(new URL(first.url).searchParams.get('address'), 'UQCustomAddr000000000000000000000000000000000000');
   const h1 = new Headers(first.headers);
   assert.equal(h1.has('X-API-Key'), false);
@@ -346,7 +348,9 @@ test('TON check: sends X-API-Key only when TONCENTER_API_KEY is set and uses TON
     initData: initDataFor('a'),
     env: { ...env, TONCENTER_API_KEY: 'test-toncenter-key-not-real' },
   });
-  const h2 = new Headers(db.toncenterCalls[1].headers);
+  const v2after = db.toncenterCalls.filter((c) => c.url.startsWith('https://toncenter.com/api/v2/getTransactions'));
+  assert.equal(v2after.length, 2);
+  const h2 = new Headers(v2after[1].headers);
   assert.equal(h2.get('X-API-Key'), 'test-toncenter-key-not-real');
 });
 
