@@ -267,3 +267,57 @@ test('Wheel: the wheel transaction appears in /api/transactions for its owner on
   const ledgerB = await callWorker('/api/transactions', { initData: initDataFor('b') });
   assert.equal(ledgerB.json.items.filter((t) => t.kind === 'wheel').length, 0);
 });
+
+test('Wheel 013: none prizes are listed by GET /api/wheel and a none spin gives nothing but consumes the daily spin', async () => {
+  db.wheelPrizes.push({ id: 'p-none-1', kind: 'none', amount: 0, weight: 1, active: true, sort_order: 3 });
+  const state = await callWorker('/api/wheel', { initData: initDataFor('a') });
+  assert.equal(state.status, 200);
+  const none = state.json.prizes.find((p) => p.kind === 'none');
+  assert.ok(none, 'none prize is returned');
+  assert.equal(Number(none.amount), 0);
+  // prizes: diamonds(1) + syp(3) + none(1) = 5 → roll 0.95*5=4.75 يقع على none
+  db.wheelRoll = 0.95;
+  const beforeSyp = Number(userA().balance_syp);
+  const beforeDia = Number(userA().diamonds);
+  const res = await callWorker('/api/wheel/spin', { method: 'POST', initData: initDataFor('a') });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.json.prize, { kind: 'none', amount: 0 });
+  assert.equal(res.json.spins_left, 0);
+  assert.equal(Number(userA().balance_syp), beforeSyp, 'no syp added');
+  assert.equal(Number(userA().diamonds), beforeDia, 'no diamonds added');
+  assert.equal(db.transactions.filter((t) => t.kind === 'wheel').length, 0, 'no ledger entry for none');
+  assert.equal(db.wheelSpins.length, 1);
+  assert.equal(db.wheelSpins[0].prize_kind, 'none');
+  assert.equal(Number(db.wheelSpins[0].amount), 0);
+  const second = await callWorker('/api/wheel/spin', { method: 'POST', initData: initDataFor('a') });
+  assert.equal(second.status, 400);
+  assert.equal(second.json.error.code, 'no_spins');
+});
+
+test('Wheel 013: the default 10-prize layout — 20% big, 60% regular, 20% none, total weight 100', async () => {
+  const layout = [
+    ['diamonds', 25, 10], ['diamonds', 2000, 10], ['syp', 50, 10], ['none', 0, 10], ['diamonds', 100, 10],
+    ['syp', 200, 10], ['diamonds', 250, 10], ['syp', 100, 10], ['diamonds', 500, 10], ['none', 0, 10],
+  ];
+  db.wheelPrizes = layout.map(([kind, amount, weight], i) => ({ id: `p-${i}`, kind, amount, weight, active: true, sort_order: i + 1 }));
+  const state = await callWorker('/api/wheel', { initData: initDataFor('a') });
+  assert.equal(state.status, 200);
+  assert.equal(state.json.prizes.length, 10);
+  assert.deepEqual(state.json.prizes.map((p) => p.kind), layout.map(([k]) => k));
+  assert.equal(state.json.prizes.reduce((acc, p) => acc + Number(p.weight), 0), 100);
+  const total = (pred) => layout.filter(pred).reduce((acc, [, , w]) => acc + w, 0);
+  assert.equal(total(([k, a]) => k === 'none'), 20);
+  // الكبرى: 2000 ماسة + 200 ل.س (20%)؛ العادية: 500/250/100/25 ماسة و100/50 ل.س (60%)
+  assert.equal(total(([k, a]) => (k === 'diamonds' && a === 2000) || (k === 'syp' && a === 200)), 20);
+  assert.equal(total(([k, a]) => k !== 'none' && !((k === 'diamonds' && a === 2000) || (k === 'syp' && a === 200))), 60);
+  assert.ok(layout.filter(([k]) => k === 'diamonds').every(([, a]) => a <= 2000));
+  assert.ok(layout.filter(([k]) => k === 'syp').every(([, a]) => a <= 200));
+
+  // roll حتمي: 0.01 → أول جائزة (25 ماسة)، 0.35 → 50 ل.س (بعد 20+10)، 0.95 → none الأخيرة
+  db.wheelRoll = 0.01;
+  const first = await callWorker('/api/wheel/spin', { method: 'POST', initData: initDataFor('a') });
+  assert.deepEqual(first.json.prize, { kind: 'diamonds', amount: 25 });
+  db.wheelRoll = 0.95;
+  const second = await callWorker('/api/wheel/spin', { method: 'POST', initData: initDataFor('b') });
+  assert.deepEqual(second.json.prize, { kind: 'none', amount: 0 });
+});

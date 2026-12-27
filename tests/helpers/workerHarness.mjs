@@ -1518,7 +1518,12 @@ export class FakeSupabase {
       let acc = 0;
       let prize = active[active.length - 1];
       for (const p of active) { acc += Number(p.weight || 1); if (roll < acc) { prize = p; break; } }
-      const amount = Number(prize.amount);
+      const amount = prize.kind === 'none' ? 0 : Number(prize.amount);
+      if (prize.kind === 'none') {
+        // بطاقة فارغة (013): بلا رصيد وبلا حركة مالية
+        this.wheelSpins.push({ id: randomUUID(), user_id: me.id, prize_kind: 'none', amount: 0, created_at: new Date().toISOString() });
+        return jsonResponse({ ok: true, prize: { kind: 'none', amount: 0 }, spins_left: Math.max(daily - (used + 1), 0), daily_spins: daily, balance_syp: me.balance_syp, diamonds: me.diamonds });
+      }
       if (prize.kind === 'diamonds') {
         me.diamonds = Number(me.diamonds || 0) + amount;
         this.transactions.push({ id: randomUUID(), user_id: me.id, kind: 'wheel', amount_syp: 0, amount_diamonds: amount, note: 'عجلة الحظ', created_at: new Date().toISOString() });
