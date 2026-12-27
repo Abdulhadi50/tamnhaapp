@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""اختبارات قبول لتدفقات واجهة Mini App (تمنّها) عبر Playwright — واجهة «برق» الجديدة.
+"""اختبارات قبول لتدفقات واجهة Mini App (تمنّها) عبر Playwright — واجهة «الرجوع» الأبيض/الأسود (54d0860).
 
 التشغيل:
     python3 tests/miniapp.flows.test.py
@@ -8,20 +8,24 @@
 - وضع المعاينة (?demo=1): لا طلبات API إطلاقًا؛ أي طلب خارجي (عدا سكربت telegram.org المعترض) يفشل الاختبار.
 - الوضع الحي الوهمي: تعترض الطلبات إلى tamnha-api وتُرَدّ ببيانات fixtures وهمية، وwindow.Telegram.WebApp وهمي.
 
-ملاحظات واجهة «برق» (commit c1f5102):
+ملاحظات واجهة «الرجوع» (54d0860 / بناء 322732b):
 - البوابة: التطبيق لا يفتح إلا داخل تيليجرام (Telegram.WebApp.initData نص غير فارغ) حتى في وضع المعاينة.
-- 5 تبويبات أيقونات فقط (بلا عناوين نصية): home / tasks / rewards / transactions / account، والترس صورة خارجية
-  لتبويب «حسابي» مع بديل SVG محلي عند فشلها.
-- الرئيسية: ترويسة (تحية + اسم + جرس + قائمة)، بطاقة رصيد داكنة فيها رقم الليرة (fmtSypHtml) والماسات وزر العين
-  وثلاثة أزرار دائرية (إضافة أموال / العمليات / الحساب)، شبكة «الخدمات» (6 أزرار)، بطاقة «عجلة الحظ» بعشرة
-  قطاعات من الخادم (زر «جرّب حظك» — مرة كل يوم)، بطاقة «إيداع الماسات بالنجوم»، «مهام اليوم»، «آخر العمليات».
-- المكافآت: «المكافآت» + بطاقة ماسات نعناعية + بطاقة مهام وردية + بطاقة العجلة + معاينة 3 مهام + متجر الجوائز.
-- حسابي: بطاقة بروفايل (شارة نشط + عضو منذ) + ثلاث بطاقات إحصائية + زرّا «إيداع الماسات» و«سحب» + «تحديث المعلومات»
-  + سجل المعاملات + طلبات السحب + الإحالة + الإعدادات (إشعار الصديق + تبديل اللغة).
+- 5 تبويبات أيقونات فقط بلا عناوين نصية: home / tasks / rewards / transactions / account؛ الترويسة العلوية فيها الجرس
+  وصورة الحساب فقط (بلا تحية ولا اسم ولا قائمة) وضبابية علوية 5% (.top-frost)، والترس صورة icons8 لتبويب «حسابي»
+  مع بديل SVG محلي عند فشلها.
+- الرئيسية: تحية وسطر ترحيب (.hello)، بطاقة رصيد داكنة (رقم الليرة fmtSypHtml + الماسات بأيقونة #i-gem الأصلية بلا Lottie
+  + زر العين + ثلاثة أزرار: إضافة أموال/العمليات/الحساب)، شبكة خدمات سريعة من 4 أزرار (تحويل/بطاقاتي/استرداد كود/القسائم)،
+  بطاقة «عجلة الحظ» للعرض (رسمة SVG بعشرة قطاعات + زر «جرّب حظك» يفتح الصفحة)، بطاقة «إيداع الماسات بالنجوم»،
+  «مهام اليوم» (أول 3 مهام + شريحة «N متاحة»)، «آخر العمليات» (أحدث حركتين غير ماليتين).
+- عجلة الحظ صفحة منفصلة (page-mode) بعنوان «عجلة الحظ» ووصف «جرّب حظك مرة كل يوم»: بطاقة العجلة بلا رأس مكرر،
+  زر «جرّب حظك» أو «جارٍ الدوران...» أو رسالة «جرّبت اليوم — رجّع غدًا».
+- الجوائز: «الجوائز» + بطاقة رصيد الماسات (.gems-card) + مدخل عجلة الحظ (.wheel-entry) + بطاقة النجوم + متجر الجوائز + خطوات الجمع.
+- حسابي: بطاقة بروفايل + ثلاث إحصاءات + زرّا «إيداع الماسات» و«سحب» + صف «سجل المعاملات» (يفتح تبويب السجل، بلا صفوف داخله)
+  + طلبات السحب + الإحالة + الإعدادات (إشعار الصديق + تبديل اللغة) + سطر الإصدار. لا زر «تحديث المعلومات».
 - الإيداع بالنجوم/TON والسحب والإحالة والقسائم وبطاقاتي والاسترداد والتحويل صفحات كاملة (page-mode).
 - السجل يستثني الإيداع والسحب وإيداع الماسات في الواجهة فقط.
 - التحميل الكسول: الرئيسية تجلب /api/me + /api/transactions + /api/wheel، ثم المهام → /api/tasks،
-  المكافآت → لا جديد (rewards غير مثبت في الجسر)، حسابي → /api/withdrawals، صفحة السحب → /api/withdraw-methods،
+  الجوائز → لا جديد (rewards غير مثبت في الجسر)، السجل → لا جديد، حسابي → /api/withdrawals، صفحة السحب → /api/withdraw-methods،
   صفحة الإحالة → /api/referral، القسائم → /api/vouchers، بطاقاتي → /api/my-vouchers.
 - عجلة الحظ: GET /api/wheel (10 جوائز: ماسات حتى 2000 وليرات حتى 200 وقطاعا «حظ أوفر»)،
   POST /api/wheel/spin → { prize:{kind,amount}, spins_left, balance_syp, diamonds }؛ بعد نفاد المحاولة تظهر
@@ -702,16 +706,18 @@ def sheet_text(page):
 
 
 def account_log(page):
-    """عدد العمليات ونصوص صفوف قسم «سجل المعاملات» في حسابي فقط."""
+    """صف «سجل المعاملات» في حسابي: العنوان والنص الفرعي (عدد العمليات) وأي صفوف tx داخل القسم إن وُجدت."""
     return page.evaluate(
         """() => {
-          const secs = Array.from(document.querySelectorAll('#view-account section.section-card'));
-          const sec = secs.find(s => { const h = s.querySelector('.section-card-head h2'); return h && h.textContent.trim() === 'سجل المعاملات'; });
-          if (!sec) return null;
-          const head = sec.querySelector('.section-card-head span');
+          const btn = document.querySelector('#view-account .row-btn[data-action="tab"][data-tab="transactions"]');
+          if (!btn) return null;
+          const t = btn.querySelector('.row-title');
+          const s = btn.querySelector('.row-sub');
+          const sec = btn.closest('.section-card');
           return {
-            count: head ? head.textContent.trim() : '',
-            rows: Array.from(sec.querySelectorAll('.tx-list .tx')).map(e => e.innerText)
+            title: t ? t.textContent.trim() : '',
+            sub: s ? s.textContent.trim() : '',
+            rows: sec ? Array.from(sec.querySelectorAll('.tx-list .tx')).map(e => e.innerText) : []
           };
         }"""
     )
@@ -781,10 +787,19 @@ def test_demo(browser):
     nav_texts = page.evaluate("Array.from(document.querySelectorAll('.nav-btn')).map(e => e.innerText.trim())")
     check(all(t == "" for t in nav_texts), "demo: أزرار الشريط السفلي أيقونات فقط بلا عناوين نصية: %s" % nav_texts)
     check(all(page.locator(".nav-btn").nth(i).get_attribute("aria-label") for i in range(5)), "demo: لكل زر تنقل aria-label للقارئ الصوتي")
-    check(page.locator("#topHi").inner_text().strip() in ("صباح الخير", "نهارك سعيد", "مساء الخير"), "demo: ترويسة الرئيسية تعرض تحية حسب الوقت")
-    check(page.locator("#topName").inner_text().strip() == "ضيف", "demo: ترويسة الرئيسية تعرض اسم الحساب التجريبي «ضيف»")
 
-    # 2) بطاقة الرصيد الداكنة بنمط برق: الرقم الكبير + الكسور الصغيرة + الماسات + ثلاثة أزرار
+    # 1ب) الترويسة العلوية: الجرس وصورة الحساب فقط (بلا تحية ولا اسم ولا قائمة)
+    top_btns = page.evaluate("Array.from(document.querySelectorAll('header.topbar button')).map(e => e.id + ':' + e.dataset.action)")
+    check(top_btns == ["bellBtn:open-notifications", "avatarBtn:go-account"], "demo: الترويسة العلوية فيها الجرس وصورة الحساب فقط: %s" % top_btns)
+    check(count(page, "#topHi") == 0 and count(page, "#topName") == 0, "demo: لا تحية ولا اسم داخل الترويسة العلوية")
+    check(count(page, "#phone .top-frost") == 1, "demo: طبقة الضبابية العلوية (.top-frost) موجودة")
+    hello_h1 = page.locator("#view-home .hello h1").inner_text().strip()
+    check(hello_h1 in ("صباح الخير", "نهارك سعيد", "مساء الخير"), "demo: تحية الرئيسية داخل .hello h1 حسب الوقت: %s" % hello_h1)
+    hello_p = page.locator("#view-home .hello p").inner_text().strip()
+    check("جاهز تجمع ماسات اليوم؟ لديك 3 مهام متاحة" in hello_p, "demo: سطر الترحيب يذكر 3 مهام متاحة: %s" % hello_p)
+    check("ضيف" not in page.locator("#view-home").inner_text(), "demo: الرئيسية لا تعرض اسم الحساب (الترويسة صورة + إشعارات فقط)")
+
+    # 2) بطاقة الرصيد الداكنة: الرقم الكبير + الكسور الصغيرة + الماسة الأصلية + ثلاثة أزرار
     check(count(page, "#view-home .balance-card") == 1, "demo: بطاقة الرصيد ظاهرة في الرئيسية")
     check(money(page) == "125000.00", "demo: الرصيد التجريبي الابتدائي 125,000 (ظهر: %s)" % money(page))
     check(page.locator("#balanceNum .syp-int").inner_text().strip() == "125,000", "demo: الجزء الصحيح من الرصيد في .syp-int (125,000)")
@@ -792,39 +807,68 @@ def test_demo(browser):
     check("340" in page.locator("#view-home .bc-gems").inner_text(), "demo: رصيد الماسات التجريبي 340 يظهر في بطاقة الرصيد")
     acts = page.evaluate("Array.from(document.querySelectorAll('#view-home .bc-act')).map(e => e.dataset.action + ':' + e.innerText.trim())")
     check(acts == ["open-diamond-deposit:إضافة أموال", "tab:العمليات", "go-account:الحساب"], "demo: أزرار بطاقة الرصيد الثلاثة (إضافة أموال/العمليات/الحساب): %s" % acts)
-    check(count(page, "#view-home .balance-card .bc-gems [data-gem-lottie], #view-home .balance-card .gem-tile") >= 1, "demo: أيقونة الماسة داخل بطاقة الرصيد")
+    check(count(page, "#view-home .balance-card .bc-gems .gem-tile[data-gem='home']") == 1, "demo: أيقونة الماسة داخل بطاقة الرصيد (.gem-tile)")
+    check(
+        count(page, "#view-home .balance-card .bc-gems [data-gem-lottie]") == 0
+        and count(page, "#view-home .balance-card .bc-gems .gem-static svg use[href='#i-gem']") == 1,
+        "demo: أيقونة الماسة الأصلية (#i-gem) بلا Lottie",
+    )
 
-    # 3) شبكة الخدمات الست
+    # 3) شبكة الخدمات السريعة (4 أزرار فقط)
     quicks = page.evaluate("Array.from(document.querySelectorAll('#view-home .quick-btn')).map(e => e.dataset.action + ':' + e.querySelector('.quick-label').textContent.trim())")
     check(
-        quicks == ["open-transfer:تحويل", "open-my-vouchers:بطاقاتي", "open-redeem:استرداد كود", "open-vouchers:القسائم", "open-referral:الإحالة", "open-withdraw:سحب"],
-        "demo: شبكة الخدمات الست في الرئيسية: %s" % quicks,
+        quicks == ["open-transfer:تحويل", "open-my-vouchers:بطاقاتي", "open-redeem:استرداد كود", "open-vouchers:القسائم"],
+        "demo: شبكة الخدمات السريعة في الرئيسية (4 أزرار): %s" % quicks,
     )
-    check(count(page, "#view-home .quick-ico") == 6, "demo: لكل زر خدمة أيقونة ملوّنة داخل دائرة")
+    check(count(page, "#view-home .quick-ico") == 4, "demo: لكل زر خدمة أيقونة داخل .quick-ico")
+    check(count(page, "#view-home [data-action='open-referral']") == 0 and count(page, "#view-home [data-action='open-withdraw']") == 0, "demo: لا زر إحالة ولا سحب في الرئيسية (الإحالة في حسابي والسحب في حسابي)")
 
-    # 4) بطاقة عجلة الحظ: 10 قطاعات من الخادم، مؤشر، زر معطّل في المعاينة
-    wheel = page.locator("#view-home .wheel-card")
-    check(count(page, "#view-home .wheel-card") == 1, "demo: بطاقة عجلة الحظ ظاهرة في الرئيسية")
-    check("عجلة الحظ" in wheel.inner_text() and "مرة كل يوم" in wheel.inner_text(), "demo: عنوان العجلة ووسم «مرة كل يوم»")
-    check(count(page, "#view-home .wheel-disc svg > path") == 10, "demo: العجلة فيها 10 قطاعات مرسومة")
-    seg_text = page.evaluate("Array.from(document.querySelectorAll('#view-home .wheel-disc svg text')).map(e => e.textContent).join(' ')")
+    # 4) بطاقة عجلة الحظ في الرئيسية: للعرض (10 قطاعات) + زر يفتح صفحة العجلة
+    check(count(page, "#view-home .wheel-promo") == 1, "demo: بطاقة عجلة الحظ ظاهرة في الرئيسية")
+    promo_text = page.locator("#view-home .wheel-promo").inner_text()
+    check("عجلة الحظ" in promo_text and "دوّر العجلة واربح ماسات أو رصيدًا." in promo_text, "demo: بطاقة العجلة فيها العنوان والوصف")
+    check(page.locator("#view-home .wheel-promo-tag").inner_text().strip() == "متاحة اليوم", "demo: وسم بطاقة العجلة «متاحة اليوم» في المعاينة")
+    check(count(page, "#view-home .wheel-promo-art svg > path") == 10, "demo: رسمة العجلة في الرئيسية فيها 10 قطاعات")
+    seg_text = page.evaluate("Array.from(document.querySelectorAll('#view-home .wheel-promo-art svg text')).map(e => e.textContent).join(' ')")
     for token in ["25", "2,000", "50", "100", "200", "250", "500", "حظ", "أوفر"]:
         check(token in seg_text, "demo: قطاع العجلة يحمل «%s»" % token)
     check(seg_text.count("حظ") == 2 and seg_text.count("أوفر") == 2, "demo: قطاعان «حظ أوفر» (فارغان) من أصل 10")
-    check(count(page, "#view-home .wheel-pointer") == 1 and count(page, "#view-home .wheel-hub") == 1, "demo: مؤشر العجلة ومركزها ظاهران")
-    check(count(page, "#view-home .wheel-btn") == 1 and page.locator("#view-home .wheel-btn").is_disabled(), "demo: زر «جرّب حظك» معطّل في المعاينة")
-    check(page.locator("#view-home .wheel-btn").inner_text().strip() == "جرّب حظك", "demo: نص زر العجلة «جرّب حظك»")
-    check(count(page, "#view-home .wheel-done") == 0, "demo: لا رسالة «جرّبت اليوم» قبل الدوران")
+    check(count(page, "#view-home .wheel-card") == 0 and count(page, "#view-home .wheel-btn") == 0, "demo: بطاقة الرئيسية للعرض فقط (بلا زر تدوير)")
+    check(count(page, "#view-home .wheel-promo-btn[data-action='open-wheel']") == 1 and page.locator("#view-home .wheel-promo-btn").inner_text().strip() == "جرّب حظك", "demo: زر بطاقة العجلة «جرّب حظك» يفتح صفحة العجلة")
 
-    # 5) بطاقة إيداع الماسات بالنجوم + مهام اليوم + آخر العمليات
+    # 4ب) صفحة عجلة الحظ المنفصلة (page-mode): العنوان، 10 قطاعات، مؤشر، زر معطّل في المعاينة
+    page.locator("#view-home .wheel-promo-btn").click()
+    page.wait_for_timeout(450)
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "عجلة الحظ", "demo: «جرّب حظك» يفتح صفحة «عجلة الحظ» كاملة (page-mode)")
+    wheel_text = sheet_text(page)
+    check("جرّب حظك مرة كل يوم" in wheel_text, "demo: صفحة العجلة تعرض «جرّب حظك مرة كل يوم»")
+    check(count(page, "#sheet .wheel-card") == 1 and count(page, "#sheet .wheel-head") == 0, "demo: صفحة العجلة فيها بطاقة العجلة بلا رأس مكرر")
+    check(count(page, "#sheet .wheel-disc svg > path") == 10, "demo: صفحة العجلة ترسم 10 قطاعات")
+    sheet_seg = page.evaluate("Array.from(document.querySelectorAll('#sheet .wheel-disc svg text')).map(e => e.textContent).join(' ')")
+    check(sheet_seg.count("حظ") == 2 and sheet_seg.count("أوفر") == 2 and "2,000" in sheet_seg, "demo: قطاعات صفحة العجلة تطابق توزيع الرئيسية")
+    check(count(page, "#sheet .wheel-pointer") == 1 and count(page, "#sheet .wheel-hub") == 1, "demo: مؤشر العجلة ومركزها ظاهران في الصفحة")
+    check(count(page, "#sheet .wheel-btn") == 1 and page.locator("#sheet .wheel-btn").is_disabled(), "demo: زر «جرّب حظك» معطّل في المعاينة")
+    check(page.locator("#sheet .wheel-btn").inner_text().strip() == "جرّب حظك", "demo: نص زر العجلة «جرّب حظك»")
+    check(count(page, "#sheet .wheel-done") == 0 and count(page, "#sheet .wheel-win") == 0 and count(page, "#sheet .wheel-err") == 0, "demo: لا نتيجة ولا رسالة «جرّبت اليوم» قبل الدوران")
+    check(count(page, "#sheet .sheet-back") == 1, "demo: صفحة العجلة فيها زر رجوع في الرأس")
+    page.locator("#sheet .sheet-back").click()
+    page.wait_for_timeout(350)
+    check(not sheet_open(page), "demo: زر الرجوع يغلق صفحة العجلة")
+
+    # 5) بطاقة إيداع الماسات بالنجوم + مهام اليوم (3 مهام) + آخر العمليات (حركتان)
     check(count(page, "#view-home .star-cta[data-action='open-diamond-deposit']") == 1, "demo: بطاقة إيداع الماسات بالنجوم ظاهرة في الرئيسية")
     check(page.locator("#view-home .star-cta .star-cta-badge").inner_text().strip() == "غير متاح", "demo: شارة بطاقة النجوم «غير متاح» في المعاينة")
     check("10 ماسات لكل نجمة" in page.locator("#view-home .star-cta").inner_text(), "demo: بطاقة النجوم توضح سعر الصرف 10 ماسات لكل نجمة")
     home_text = page.locator("#view-home").inner_text()
     check("مهام اليوم" in home_text and "3 متاحة" in home_text, "demo: «مهام اليوم» مع شريحة «3 متاحة»")
-    check(count(page, "#view-home .task[data-action='open-task']") == 2, "demo: «مهام اليوم» في الرئيسية تعرض مهمتين فقط")
+    check(count(page, "#view-home .sec-head .chip") == 1 and page.locator("#view-home .sec-head .chip").inner_text().strip() == "3 متاحة", "demo: شريحة عدد المهام المتاحة في رأس «مهام اليوم»")
+    home_tasks = page.evaluate("Array.from(document.querySelectorAll('#view-home .task[data-action=\"open-task\"] .task-title')).map(e => e.textContent.trim())")
+    check(home_tasks == ["مشاهدة إعلان قصير", "دعوة صديق", "مشاركة التطبيق"], "demo: «مهام اليوم» في الرئيسية تعرض 3 مهام: %s" % home_tasks)
+    check(count(page, "#view-home .task[data-action='open-task']") == 3, "demo: «مهام اليوم» في الرئيسية تعرض 3 مهام فقط")
     check("آخر العمليات" in home_text, "demo: قسم «آخر العمليات» في الرئيسية")
     check(count(page, "#view-home .section-card.tx-list .tx") == 2, "demo: «آخر العمليات» تعرض الحركتين غير الماليتين فقط")
+    home_links = page.evaluate("Array.from(document.querySelectorAll('#view-home .link')).map(e => e.dataset.tab + ':' + e.innerText.trim())")
+    check(home_links == ["tasks:عرض الكل", "account:عرض الكل"], "demo: رابطا «عرض الكل» في الرئيسية (المهام، آخر العمليات ← حسابي): %s" % home_links)
 
     # 6) إخفاء / إظهار الرصيد: class masked بدل استبدال النص
     original_balance = page.locator("#balanceNum").inner_text().strip()
@@ -924,7 +968,7 @@ def test_demo(browser):
     page.wait_for_timeout(400)
     check(sheet_open(page) and page_mode(page), "demo: زر السحب في حسابي يفتح صفحة السحب كاملة (page-mode)")
     check(page.locator("#sheetTitle").inner_text().strip() == "سحب", "demo: عنوان صفحة السحب «سحب»")
-    check("اختر المبلغ والطريقة." in sheet_text(page), "demo: عنوان فرعي «اختر المبلغ والطريقة.» في صفحة السحب")
+    check("اختر المبلغ وطريقة الاستلام وأدخل العنوان." in sheet_text(page), "demo: العنوان الفرعي «اختر المبلغ وطريقة الاستلام وأدخل العنوان.» في صفحة السحب")
     check(radios_state(page) == ["demo-m1:true:false", "demo-m2:false:false", "demo-m3:false:true"], "demo: طرق المعاينة demo-m1 (محددة) وdemo-m2 (فعالة) وdemo-m3 (معطّلة)")
     labels = page.evaluate("Array.from(document.querySelectorAll('#sheet label.radio-card')).map(e => e.className + '::' + e.innerText)")
     check(any("disabled" in l and "ليرتك" in l and "قريبًا" in l for l in labels), "demo: طريقة ليرتك مقفلة بشارة «قريبًا»")
@@ -967,23 +1011,33 @@ def test_demo(browser):
     close_sheet(page)
     check(not sheet_open(page), "demo: إغلاق شيت المهمة من تبويب المهام")
 
-    # 12) تبويب المكافآت: بطاقة الماسات النعناعية + بطاقة المهام الوردية + العجلة + المعاينة + متجر الجوائز
+    # 12) تبويب الجوائز: رصيد الماسات + مدخل عجلة الحظ + النجوم + متجر الجوائز + خطوات الجمع
     goto_tab(page, "rewards")
     rw_text = page.locator("#view-rewards").inner_text()
-    check("المكافآت" in rw_text and "مهام وعجلة حظ وجوائز." in rw_text, "demo: تبويب المكافآت بعنوانه ووصفه")
-    check("340" in page.locator("#view-rewards .rw-mint").inner_text(), "demo: بطاقة الماسات النعناعية تعرض رصيد الماسات (340)")
-    check("3 مهام متاحة" in page.locator("#view-rewards .rw-pink").inner_text(), "demo: البطاقة الوردية تعرض «3 مهام متاحة»")
-    check(count(page, "#view-rewards .wheel-card") == 1 and count(page, "#view-rewards .wheel-disc svg > path") == 10, "demo: بطاقة العجلة بعشرة قطاعات داخل المكافآت")
-    check(count(page, "#view-rewards .rw-task") == 3, "demo: معاينة المهام في المكافآت تعرض 3 مهام")
+    check("الجوائز" in page.locator("#view-rewards .page-head h1").inner_text() and "اجمع الماسات واستبدلها بجوائز. الاستبدال لا يكتمل إلا بعد التأكيد." in rw_text, "demo: تبويب الجوائز بعنوانه ووصفه")
+    check("رصيدك من الماسات" in page.locator("#view-rewards .gems-card").inner_text() and page.locator("#view-rewards .gems-card-value").inner_text().strip() == "340", "demo: بطاقة رصيد الماسات تعرض «رصيدك من الماسات» و340")
+    check(count(page, "#view-rewards .rw-mint") == 0 and count(page, "#view-rewards .rw-pink") == 0, "demo: بطاقات برق (النعناعية/الوردية) أُزيلت من الجوائز")
+    check(count(page, "#view-rewards .wheel-card") == 0 and count(page, "#view-rewards .wheel-btn") == 0, "demo: لا بطاقة عجلة داخل الجوائز (العجلة صفحة منفصلة)")
+    check(count(page, "#view-rewards .wheel-entry[data-action='open-wheel']") == 1, "demo: مدخل عجلة الحظ موجود في الجوائز")
+    entry_text = page.locator("#view-rewards .wheel-entry").inner_text()
+    check("عجلة الحظ" in entry_text and "دوّر العجلة مرة كل يوم" in entry_text and "جرّب حظك" in entry_text, "demo: مدخل العجلة يعرض العنوان والوصف و«جرّب حظك»")
+    check(count(page, "#view-rewards .wheel-entry .wheel-entry-art svg > path") == 10, "demo: رسمة العجلة داخل المدخل فيها 10 قطاعات")
+    check(count(page, "#view-rewards .star-cta[data-action='open-diamond-deposit']") == 1 and page.locator("#view-rewards .star-cta .star-cta-badge").inner_text().strip() == "غير متاح", "demo: بطاقة النجوم موجودة في الجوائز وشارتها «غير متاح»")
     check(count(page, "#view-rewards [data-action='open-reward']") == 4, "demo: متجر الجوائز يعرض 4 جوائز")
-    page.locator("#view-rewards .rw-pink-btn").click()
-    page.wait_for_timeout(280)
-    check(visible_views(page) == ["view-tasks"], "demo: زر «المهام» في البطاقة الوردية ينقل لتبويب المهام")
-    goto_tab(page, "rewards")
+    check("متجر الجوائز" in rw_text and "4 جوائز" in rw_text, "demo: قسم «متجر الجوائز» مع شريحة «4 جوائز»")
+    check("كيف تجمع الماسات؟" in rw_text and count(page, "#view-rewards .steps .step") == 3, "demo: قسم «كيف تجمع الماسات؟» بثلاث خطوات")
+    page.locator("#view-rewards .wheel-entry").click()
+    page.wait_for_timeout(450)
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "عجلة الحظ" and count(page, "#sheet .wheel-disc svg > path") == 10, "demo: مدخل العجلة في الجوائز يفتح صفحة «عجلة الحظ» نفسها")
+    page.locator("#sheet .sheet-back").click()
+    page.wait_for_timeout(350)
     page.locator("#view-rewards [data-action='open-reward']").first.click()
     page.wait_for_timeout(350)
-    check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "تفاصيل الجائزة", "demo: النقر على جائزة يفتح شيت «تفاصيل الجائزة»")
-    check("120" in sheet_text(page) and "التكلفة" in sheet_text(page), "demo: شيت الجائزة يعرض تكلفتها بالماسات")
+    check(sheet_open(page) and not page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "تفاصيل الجائزة", "demo: النقر على جائزة يفتح شيت «تفاصيل الجائزة»")
+    rw_sheet = sheet_text(page)
+    check("120" in rw_sheet and "التكلفة" in rw_sheet, "demo: شيت الجائزة يعرض تكلفتها بالماسات (120)")
+    check("رصيدك الحالي" in rw_sheet and "340 ماسة" in rw_sheet, "demo: شيت الجائزة يعرض الرصيد الحالي 340 ماسة")
+    check("استبدال الجوائز غير مفعّل حاليًا؛ لا يمكن إتمام الاستبدال من الواجهة الآن." in rw_sheet, "demo: شيت الجائزة يوضح أن الاستبدال غير مفعّل حاليًا")
     close_sheet(page)
 
     # 13) الإشعارات (الجرس): عناصر جديدة + تعليم الكل كمقروء
@@ -1024,15 +1078,15 @@ def test_demo(browser):
     page.locator('#view-transactions [data-action="set-tx-filter"][data-filter="all"]').click()
     page.wait_for_timeout(150)
 
-    # 15) روابط الرئيسية: «عرض الكل» للمهام، «عرض الكل» لآخر العمليات، زر الصورة، زر العمليات في بطاقة الرصيد
+    # 15) روابط الرئيسية: «عرض الكل» للمهام، «عرض الكل» لآخر العمليات (← حسابي)، صورة الحساب، أزرار بطاقة الرصيد
     goto_tab(page, "home")
     page.locator('#view-home .link[data-tab="tasks"]').first.click()
     page.wait_for_timeout(250)
     check(visible_views(page) == ["view-tasks"], "demo: «عرض الكل» بجانب مهام اليوم ينقل لتبويب المهام")
     goto_tab(page, "home")
-    page.locator('#view-home .link[data-tab="transactions"]').first.click()
+    page.locator('#view-home .link[data-tab="account"]').first.click()
     page.wait_for_timeout(250)
-    check(visible_views(page) == ["view-transactions"], "demo: «عرض الكل» بجانب آخر العمليات ينقل لتبويب السجل")
+    check(visible_views(page) == ["view-account"], "demo: «عرض الكل» بجانب آخر العمليات ينقل لتبويب حسابي (حيث صف السجل)")
     goto_tab(page, "home")
     page.locator("#avatarBtn").click()
     page.wait_for_timeout(250)
@@ -1046,7 +1100,7 @@ def test_demo(browser):
     page.wait_for_timeout(250)
     check(visible_views(page) == ["view-account"], "demo: زر «الحساب» في بطاقة الرصيد ينقل لحسابي")
 
-    # 16) تبويب حسابي: البروفايل، البطاقات الإحصائية، الأزرار، السجل، الإعدادات، تبديل اللغة
+    # 16) تبويب حسابي: البروفايل، الإحصاءات، الأزرار، صف السجل، الإعدادات، اللغة
     acc_text = page.locator("#view-account").inner_text()
     check("حسابي" in acc_text and "ضيف" in acc_text and "@tamnha_guest" in acc_text, "demo: بطاقة البروفايل تعرض الاسم والمعرّف")
     check("نشط" in page.locator("#view-account .profile-card").inner_text(), "demo: شارة «نشط» في بطاقة البروفايل")
@@ -1056,7 +1110,7 @@ def test_demo(browser):
     check("340" in acc_stats[1] and "ماسة" in acc_stats[1], "demo: بطاقة إحصاء الماسات (340 ماسة)")
     check("1" in acc_stats[2] and "سحب قيد المراجعة" in acc_stats[2], "demo: بطاقة إحصاء السحب (1 سحب قيد المراجعة)")
     check(count(page, "#view-account .money-actions [data-action='open-diamond-deposit']") == 1 and count(page, "#view-account .money-actions [data-action='open-withdraw']") == 1, "demo: زرّا «إيداع الماسات» و«سحب» في حسابي")
-    check(count(page, "#view-account [data-action='refresh-all']") == 1, "demo: زر «تحديث المعلومات» موجود في حسابي")
+    check(count(page, "#view-account [data-action='refresh-all']") == 0 and "تحديث المعلومات" not in acc_text, "demo: زر «تحديث المعلومات» أُزيل من حسابي")
     check(count(page, "#view-account [data-action='open-data-policy']") == 0 and count(page, "#view-account [data-action='clear-local']") == 0, "demo: أزرار «إدارة البيانات» القديمة أُزيلت")
     check("إدارة البيانات" not in acc_text, "demo: لا قسم «إدارة البيانات» في حسابي")
     toggle = page.locator("#settingsSection [data-action='toggle-friend-notify']")
@@ -1064,44 +1118,53 @@ def test_demo(browser):
     check(toggle.is_disabled(), "demo: مفتاح الإشعار معطّل في المعاينة")
     check(toggle.get_attribute("aria-checked") == "false", "demo: aria-checked=false افتراضيًا للمفتاح")
     check("إعدادات الحساب غير متاحة حاليًا." in page.locator("#view-account .setting-note").first.inner_text(), "demo: ملاحظة تعطّل الإعدادات تظهر في المعاينة")
-    acc_log = account_log(page) or {"count": "", "rows": []}
-    check(acc_log["count"] == "2 عملية", "demo: قسم سجل المعاملات في حسابي يعدّ حركتين فقط (ظهر: %s)" % acc_log["count"])
-    check(len(acc_log["rows"]) == 2, "demo: سجل حسابي يعرض صفين فقط: %d" % len(acc_log["rows"]))
-    check(any("مكافأة مهمة" in r for r in acc_log["rows"]) and any("استبدال جائزة" in r for r in acc_log["rows"]), "demo: سجل حسابي يعرض المكافأة واستبدال الجائزة")
-    check(not any("إيداع" in r or "سحب" in r for r in acc_log["rows"]), "demo: سجل حسابي لا يعرض الإيداع ولا السحب: %s" % acc_log["rows"][:3])
+    acc_log = account_log(page) or {"title": "", "sub": ""}
+    check(acc_log["title"] == "سجل المعاملات", "demo: صف «سجل المعاملات» موجود في حسابي")
+    check(acc_log["sub"] == "2 عملية · كل الحركات ما عدا الإيداع والسحب.", "demo: صف السجل يعدّ حركتين فقط ويوضح الاستثناء (ظهر: %s)" % acc_log["sub"])
+    check(len(acc_log["rows"]) == 0 and count(page, "#view-account .row-btn[data-action='tab'][data-tab='transactions']") == 1, "demo: حسابي لا يعرض صفوف السجل مباشرة (السجل صفحة مستقلة)")
     wd_text = page.locator("#view-account").inner_text()
-    check("طلبات السحب" in wd_text and "شام كاش · 25,000.00 ل.س" in wd_text and "قيد المراجعة" in wd_text, "demo: قسم طلبات السحب في حسابي يعرض الطلب التجريبي")
+    check("طلبات السحب" in wd_text and "1 طلب" in wd_text and "شام كاش · 25,000.00 ل.س" in wd_text and "قيد المراجعة" in wd_text, "demo: قسم طلبات السحب في حسابي يعرض الطلب التجريبي")
     check(count(page, "#view-account #referralSection [data-action='open-referral']") == 1, "demo: قسم إحالة الأصدقاء في حسابي موجود")
+    check("الإصدار" in acc_text and "1.0 · تمنّها" in acc_text, "demo: سطر الإصدار «1.0 · تمنّها» في حسابي")
 
     check(page.locator("html").get_attribute("lang") == "ar" and page.locator("html").get_attribute("dir") == "rtl", "demo: اللغة ar والاتجاه RTL افتراضيًا")
     page.locator("#view-account [data-action='set-lang'][data-lang='en']").click()
     page.wait_for_timeout(300)
     check(page.locator("html").get_attribute("lang") == "en" and page.locator("html").get_attribute("dir") == "ltr", "demo: زر English يغيّر اللغة والاتجاه إلى en/ltr")
     check(page.title().strip() == "Tamnha", "demo: عنوان الصفحة يصبح Tamnha بالإنجليزية")
-    check("My account" in page.locator("#view-account").inner_text(), "demo: نصوص حسابي تُترجم إلى الإنجليزية")
-    check(page.locator("#view-account [data-action='set-lang'][data-lang='en']").get_attribute("aria-pressed") == "true", "demo: زر اللغة الإنجليزية aria-pressed=true")
+    en_acc = page.locator("#view-account").inner_text()
+    check("My account" in en_acc and "Transaction history" in en_acc and "All activity except deposits and withdrawals." in en_acc, "demo: نصوص حسابي (بما فيها صف السجل) تُترجم إلى الإنجليزية")
+    goto_tab(page, "home")
+    en_home = page.locator("#view-home").inner_text()
+    check("Lucky wheel" in en_home and "Try your luck" in page.locator("#view-home .wheel-promo-btn").inner_text() and "Available today" in en_home, "demo: بطاقة العجلة تُترجم إلى الإنجليزية (Lucky wheel / Try your luck / Available today)")
+    goto_tab(page, "rewards")
+    check("Rewards" in page.locator("#view-rewards .page-head h1").inner_text(), "demo: عنوان تبويب الجوائز بالإنجليزية Rewards")
+    goto_tab(page, "account")
     page.locator("#view-account [data-action='set-lang'][data-lang='ar']").click()
     page.wait_for_timeout(300)
     check(page.locator("html").get_attribute("lang") == "ar" and page.locator("html").get_attribute("dir") == "rtl", "demo: زر العربية يعيد اللغة والاتجاه ar/rtl")
     check("تمنّها" in page.title() and "حسابي" in page.locator("#view-account").inner_text(), "demo: النصوص ترجع عربية بعد اختيار العربية")
 
-    page.locator("#view-account [data-action='tab'][data-tab='transactions']").last.click()
+    page.locator("#view-account .row-btn[data-action='tab'][data-tab='transactions']").click()
     page.wait_for_timeout(250)
-    check(visible_views(page) == ["view-transactions"], "demo: «عرض السجل الكامل» في حسابي ينقل لتبويب السجل")
+    check(visible_views(page) == ["view-transactions"], "demo: صف «سجل المعاملات» في حسابي ينقل لتبويب السجل")
+    check(len(tx_texts(page)) == 2, "demo: تبويب السجل المفتوح من صف حسابي يعرض الحركتين")
 
-    # 17) صفحات الخدمات من الرئيسية: الإحالة، القسائم، بطاقاتي، الاسترداد، التحويل
-    goto_tab(page, "home")
-    page.locator("#view-home [data-action='open-referral']").first.click()
+    # 17) صفحات الخدمات: الإحالة من حسابي، والقسائم/بطاقاتي/الاسترداد/التحويل من الرئيسية
+    goto_tab(page, "account")
+    page.locator("#view-account [data-action='open-referral']").first.click()
     page.wait_for_timeout(500)
-    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "إحالة الأصدقاء", "demo: زر الإحالة يفتح صفحة «إحالة الأصدقاء»")
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "إحالة الأصدقاء", "demo: زر الإحالة في حسابي يفتح صفحة «إحالة الأصدقاء»")
     ref_text = sheet_text(page)
     check("لك 20 ماسة ولكل صديق 10 ماسات" in ref_text, "demo: صفحة الإحالة تعرض المكافأتين 20/10")
     check("https://t.me/tamnhaapp_bot?startapp=TAMNHA" in ref_text, "demo: رابط الإحالة يظهر في الصفحة")
     close_sheet(page)
 
+    goto_tab(page, "home")
     page.locator("#view-home [data-action='open-vouchers']").first.click()
     page.wait_for_timeout(500)
     check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "القسائم", "demo: زر القسائم يفتح صفحة «القسائم»")
+    check("اشترِ قسيمة واستلم الرمز فورًا." in sheet_text(page), "demo: صفحة القسائم بوصفها الجديد «اشترِ قسيمة واستلم الرمز فورًا.»")
     check(count(page, "#sheet .voucher-card") == 3, "demo: صفحة القسائم تعرض 3 قسائم تجريبية")
     check("غير متوفرة حاليًا" in page.locator("#sheet .voucher-card").nth(2).inner_text() and page.locator("#sheet .voucher-card").nth(2).locator("[data-action='buy-voucher']").is_disabled(), "demo: القسيمة المنتهية تظهر «غير متوفرة حاليًا» وزر شرائها معطّل")
     close_sheet(page)
@@ -1109,12 +1172,14 @@ def test_demo(browser):
     page.locator("#view-home [data-action='open-my-vouchers']").first.click()
     page.wait_for_timeout(500)
     check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "بطاقاتي", "demo: زر بطاقاتي يفتح صفحة «بطاقاتي»")
+    check("بطاقات القسائم التي اشتريتها مع رموزها." in sheet_text(page), "demo: صفحة بطاقاتي بوصفها الجديد")
     check("TAMNHA-DEMO-4821" in sheet_text(page), "demo: بطاقة القسيمة تعرض رمزها")
     close_sheet(page)
 
     page.locator("#view-home [data-action='open-redeem']").first.click()
     page.wait_for_timeout(400)
     check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "استرداد كود", "demo: زر استرداد الكود يفتح صفحته")
+    check("أدخل كود القسيمة لإضافة قيمته إلى رصيدك." in sheet_text(page), "demo: صفحة الاسترداد بوصفها الجديد")
     check(count(page, "#redeemCode") == 1 and page.locator("#redeemSubmit").is_disabled(), "demo: زر الاسترداد معطّل في المعاينة")
     check("العمليات المالية غير متاحة حاليًا." in sheet_text(page), "demo: ملاحظة التعطيل تظهر في صفحة الاسترداد")
     close_sheet(page)
@@ -1122,6 +1187,7 @@ def test_demo(browser):
     page.locator("#view-home [data-action='open-transfer']").first.click()
     page.wait_for_timeout(400)
     check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "تحويل", "demo: زر التحويل يفتح صفحة «تحويل»")
+    check("حوّل مبلغًا من رصيدك إلى مستخدم آخر." in sheet_text(page) and "ابحث بالمعرّف (ID) أو اسم المستخدم (@username)." in sheet_text(page), "demo: صفحة التحويل بوصفها الجديد")
     check(count(page, "#transferSearch") == 1, "demo: صفحة التحويل فيها خانة البحث عن المستخدم")
     close_sheet(page)
 
@@ -1174,9 +1240,11 @@ def test_live_flow(browser):
     check(money(page) == "50000.00", "live: الرصيد من /api/me هو 50,000.00 (ظهر: %s)" % money(page))
     check("120" in page.locator("#view-home .bc-gems").inner_text(), "live: رصيد الماسات من /api/me هو 120")
     check(page.locator("#view-home .star-cta .star-cta-badge").inner_text().strip() == "متاح", "live: شارة بطاقة النجوم «متاح» للحساب النشط")
-    check("لا توجد مهام بعد" in page.locator("#view-home").inner_text(), "live: «مهام اليوم» تعرض الفراغ قبل زيارة تبويب المهام")
+    home_text = page.locator("#view-home").inner_text()
+    check("لا توجد مهام بعد" in home_text and "مهام اليوم" in home_text, "live: «مهام اليوم» تعرض الفراغ قبل زيارة تبويب المهام")
+    check("ما في مهام متاحة حاليًا. عُد لاحقًا أو حدّث الصفحة." in home_text, "live: سطر الترحيب يوضح عدم وجود مهام متاحة")
     home_rows = tx_texts(page, "#view-home")
-    check(len(home_rows) == 3 and all(any(n in r for n in LOG_NOTES) for r in home_rows), "live: «آخر العمليات» في الرئيسية تعرض الحركات الثلاث غير المالية فقط")
+    check(len(home_rows) == 2 and all(any(n in r for n in LOG_NOTES) for r in home_rows), "live: «آخر العمليات» في الرئيسية تعرض أحدث حركتين غير ماليتين فقط: %d" % len(home_rows))
     check(not any(any(n in r for n in MONEY_NOTES) for r in home_rows), "live: «آخر العمليات» لا تعرض الإيداع/السحب/إيداع الماسات")
     check(all(not any(n in r for r in home_rows) for n in MONEY_NOTES), "live: لا نص مالي في الرئيسية")
     check(len(tma_calls(mock, "GET", "/api/me")) in (1, 2), "live: /api/me يُطلب مرة (أو مرتين مع فحص الأدمن): %d" % len(tma_calls(mock, "GET", "/api/me")))
@@ -1190,9 +1258,12 @@ def test_live_flow(browser):
     check(all(c[0] != "EXTERNAL" for c in mock.calls), "live: لا طلبات خارجية غير API: %s" % [c[1] for c in mock.calls if c[0] == "EXTERNAL"][:3])
     check(all(c[2].get("authorization", "").startswith("tma " + FAKE_INIT_DATA) for c in mock.calls), "live: كل طلبات API تحمل ترويسة Authorization: tma <initData>")
     check(all(u.startswith(ALLOWED_IMG_HOSTS) for u in mock.images), "live: الصور الخارجية المسموح بها وحدها صور icons8: %s" % mock.images[:3])
-    check(page.locator("#view-home .wheel-btn").is_enabled() and page.locator("#view-home .wheel-btn").inner_text().strip() == "جرّب حظك", "live: زر العجلة «جرّب حظك» مفعّل للحساب النشط")
-    check(count(page, "#view-home .wheel-disc svg > path") == 10, "live: العجلة ترسم 10 قطاعات من /api/wheel")
-    check(count(page, "#view-home .wheel-done") == 0, "live: لا رسالة «جرّبت اليوم» قبل الدوران")
+    check(count(page, "#view-home .wheel-promo") == 1 and count(page, "#view-home .wheel-card") == 0, "live: الرئيسية تعرض بطاقة عجلة الحظ (عرض فقط) بلا بطاقة تدوير")
+    check(page.locator("#view-home .wheel-promo-tag").inner_text().strip() == "متاحة اليوم", "live: وسم بطاقة العجلة «متاحة اليوم» مع محاولة متبقية")
+    check(page.locator("#view-home .wheel-promo-btn").is_enabled() and page.locator("#view-home .wheel-promo-btn").inner_text().strip() == "جرّب حظك", "live: زر العجلة «جرّب حظك» مفعّل للحساب النشط")
+    check(count(page, "#view-home .wheel-promo-art svg > path") == 10, "live: رسمة العجلة في الرئيسية ترسم 10 قطاعات من /api/wheel")
+    promo_seg = page.evaluate("Array.from(document.querySelectorAll('#view-home .wheel-promo-art svg text')).map(e => e.textContent).join(' ')")
+    check("2,000" in promo_seg and promo_seg.count("حظ") == 2, "live: قطاعات العجلة من الخادم تحمل 2,000 ماسة وقطاعَي حظ أوفر")
 
     # 2) التحميل الكسول لكل تبويب + زر الرجوع في تيليجرام
     goto_tab(page, "tasks")
@@ -1205,26 +1276,35 @@ def test_live_flow(browser):
     goto_tab(page, "tasks")
     check(len(tma_calls(mock, "GET", "/api/tasks")) == 1, "live: إعادة زيارة المهام لا تعيد جلب /api/tasks")
     goto_tab(page, "rewards")
-    check(len(tma_calls(mock, "GET", "/api/wheel")) == 1 and len(tma_calls(mock, "GET", "/api/tasks")) == 1, "live: تبويب المكافآت لا يعيد جلب العجلة أو المهام (محفوظة بالذاكرة)")
+    check(len(tma_calls(mock, "GET", "/api/wheel")) == 1 and len(tma_calls(mock, "GET", "/api/tasks")) == 1, "live: تبويب الجوائز لا يعيد جلب العجلة أو المهام (محفوظة بالذاكرة)")
+    check(count(page, "#view-rewards .wheel-entry") == 1 and count(page, "#view-rewards .wheel-card") == 0, "live: الجوائز فيها مدخل عجلة الحظ فقط (بلا بطاقة عجلة)")
     goto_tab(page, "transactions")
     check(len(tma_calls(mock, "GET", "/api/transactions")) == 1, "live: تبويب السجل لا يعيد جلب المعاملات")
     check(len(tx_texts(page)) == 3, "live: تبويب السجل يعرض الحركات الثلاث غير المالية")
     goto_tab(page, "account")
     check(len(tma_calls(mock, "GET", "/api/withdrawals")) == 1, "live: تبويب حسابي يجلب /api/withdrawals مرة واحدة")
 
-    # 3) حسابي: السجل والبطاقات الإحصائية وطلبات السحب
+    # 3) حسابي: البروفايل والإحصاءات وصف السجل وطلبات السحب
     acc_text = page.locator("#view-account").inner_text()
     check("مستخدم أ" in acc_text and "@user_a_fake" in acc_text, "live: بطاقة البروفايل تعرض الاسم والمعرّف من /api/me")
     check("نشط" in page.locator("#view-account .profile-card").inner_text(), "live: شارة «نشط» للحساب النشط")
     acc_stats = page.evaluate("Array.from(document.querySelectorAll('#view-account .stats-row .stat')).map(e => e.innerText.replace(/\\s+/g,' ').trim())")
     check(len(acc_stats) == 3 and "50,000.00" in acc_stats[0] and "120" in acc_stats[1] and "0" in acc_stats[2], "live: بطاقات حسابي الثلاث (50,000.00 | 120 ماسة | 0 سحب قيد المراجعة): %s" % acc_stats)
-    acc_log = account_log(page) or {"count": "", "rows": []}
-    check(acc_log["count"] == "3 عملية", "live: سجل حسابي يعدّ 3 عمليات فقط (ظهر: %s)" % acc_log["count"])
-    check(len(acc_log["rows"]) == 3 and all(any(n in r for n in LOG_NOTES) for r in acc_log["rows"]), "live: سجل حسابي يعرض المكافأة والاستبدال والتعديل الإداري")
-    check(not any(any(n in r for n in MONEY_NOTES) for r in acc_log["rows"]), "live: سجل حسابي يستثني الإيداع والسحب وإيداع الماسات")
+    acc_log = account_log(page) or {"title": "", "sub": "", "rows": []}
+    check(acc_log["title"] == "سجل المعاملات" and acc_log["sub"] == "3 عملية · كل الحركات ما عدا الإيداع والسحب.", "live: صف السجل في حسابي يعدّ 3 عمليات فقط: %s" % acc_log["sub"])
+    check(len(acc_log["rows"]) == 0, "live: حسابي لا يعرض صفوف السجل مباشرة (السجل صفحة مستقلة)")
+    check(count(page, "#view-account [data-action='refresh-all']") == 0, "live: لا زر «تحديث المعلومات» في حسابي")
     check("لا توجد طلبات سحب" in acc_text and "0 طلب" in acc_text, "live: قسم طلبات السحب يعرض الفراغ عند عدم وجود طلبات")
     check(len(tma_calls(mock, "GET", "/api/withdrawals")) == 1, "live: طلبات المعاملات في حسابي بلا user_id (لا يُرسل معرّف مستخدم من العميل)")
     check(all("user_id" not in (c[2] or {}) for c in mock.calls), "live: لا ترويسة/معامل user_id في أي طلب")
+    page.locator("#view-account .row-btn[data-action='tab'][data-tab='transactions']").click()
+    page.wait_for_timeout(300)
+    check(visible_views(page) == ["view-transactions"], "live: صف «سجل المعاملات» في حسابي ينقل لتبويب السجل")
+    live_rows = tx_texts(page)
+    check(len(live_rows) == 3 and all(any(n in r for n in LOG_NOTES) for r in live_rows), "live: تبويب السجل يعرض المكافأة والاستبدال والتعديل الإداري (3)")
+    check(not any(any(n in r for n in MONEY_NOTES) for r in live_rows), "live: السجل يستثني الإيداع والسحب وإيداع الماسات")
+    check(len(tma_calls(mock, "GET", "/api/transactions")) == 1, "live: فتح السجل من حسابي لا يعيد جلب المعاملات")
+    goto_tab(page, "account")
 
     # 4) السحب: صفحة كاملة، تحقق العميل، نجاح يخصم الرصيد
     page.locator("#view-account [data-action='open-withdraw']").click()
@@ -1298,7 +1378,7 @@ def test_live_flow(browser):
     check("https://t.me/tamnhaapp_bot?startapp=TAMNHA" in ref_text, "live: رابط الإحالة يظهر في الصفحة")
     close_sheet(page)
 
-    # 7) المهام: تبويب المهام، الفلاتر، فتح مهمة قيد المراجعة بلا إرسال، إرسال مهمة مفتوحة
+    # 7) المهام: تبويب المهام، فتح مهمة قيد المراجعة بلا إرسال، إرسال مهمة مفتوحة
     goto_tab(page, "tasks")
     t_text = page.locator("#view-tasks").inner_text()
     check(count(page, "#view-tasks .task-card") == 2, "live: تبويب المهام يعرض مهمتين من fixtures")
@@ -1331,6 +1411,7 @@ def test_live_flow(browser):
     page.locator("#view-home [data-action='open-vouchers']").click()
     page.wait_for_timeout(800)
     check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "القسائم", "live: صفحة «القسائم» تُفتح كصفحة كاملة")
+    check("اشترِ قسيمة واستلم الرمز فورًا." in sheet_text(page), "live: صفحة القسائم بوصفها الجديد «اشترِ قسيمة واستلم الرمز فورًا.»")
     check(len(tma_calls(mock, "GET", "/api/vouchers")) == 1, "live: صفحة القسائم تجلب /api/vouchers مرة واحدة")
     check(count(page, "#sheet .voucher-card") == 2, "live: صفحة القسائم تعرض قسيمتي fixtures")
     v_text = sheet_text(page)
@@ -1348,6 +1429,7 @@ def test_live_flow(browser):
     page.locator("#view-home [data-action='open-my-vouchers']").click()
     page.wait_for_timeout(800)
     check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "بطاقاتي", "live: صفحة «بطاقاتي» تُفتح")
+    check("بطاقات القسائم التي اشتريتها مع رموزها." in sheet_text(page), "live: صفحة بطاقاتي بوصفها الجديد")
     check(len(tma_calls(mock, "GET", "/api/my-vouchers")) == 1, "live: بطاقاتي تجلب /api/my-vouchers مرة واحدة")
     check("VCH-FAKE-0001" in sheet_text(page), "live: بطاقاتي تعرض القسيمة المشتراة ورمزها")
     close_sheet(page)
@@ -1355,6 +1437,7 @@ def test_live_flow(browser):
     page.locator("#view-home [data-action='open-redeem']").click()
     page.wait_for_timeout(600)
     check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "استرداد كود", "live: صفحة «استرداد كود» تُفتح")
+    check("أدخل كود القسيمة لإضافة قيمته إلى رصيدك." in sheet_text(page), "live: صفحة الاسترداد بوصفها الجديد")
     check(count(page, "#redeemCode") == 1 and page.locator("#redeemSubmit").is_enabled() and page.locator("#redeemSubmit").inner_text().strip() == "استرداد", "live: زر الاسترداد مفعّل «استرداد»")
     page.locator("#redeemSubmit").click()
     page.wait_for_timeout(300)
@@ -1378,6 +1461,7 @@ def test_live_flow(browser):
     page.locator("#view-home [data-action='open-transfer']").click()
     page.wait_for_timeout(600)
     check(sheet_open(page) and page.locator("#sheetTitle").inner_text().strip() == "تحويل", "live: صفحة «تحويل» تُفتح")
+    check("حوّل مبلغًا من رصيدك إلى مستخدم آخر." in sheet_text(page) and "ابحث بالمعرّف (ID) أو اسم المستخدم (@username)." in sheet_text(page), "live: صفحة التحويل بوصفها الجديد")
     check(count(page, "#transferSearch") == 1, "live: صفحة التحويل فيها خانة البحث")
     page.locator("#transferSearch").fill("user_b")
     page.wait_for_selector("#transferResults .user-row", timeout=4000)
@@ -1506,24 +1590,42 @@ def test_live_flow(browser):
     page.wait_for_timeout(6800)
     check(len(tma_calls(mock, "POST", "/api/ton/check")) == before_poll, "live: استطلاع TON التلقائي يتوقف بعد إغلاق الصفحة")
 
-    # 12) عجلة الحظ: تدوير ناجح 250 ماسة، ثم لا إعادة جلب في المكافآت
-    check(page.locator("#view-home .wheel-btn").is_enabled(), "live: زر العجلة جاهز قبل التدوير")
+    # 12) عجلة الحظ: صفحة منفصلة تُفتح من الرئيسية، تدوير ناجح 250 ماسة، ثم لا إعادة جلب في الجوائز
+    check(page.locator("#view-home .wheel-promo-btn").is_enabled() and count(page, "#view-home .wheel-btn") == 0, "live: زر «جرّب حظك» في بطاقة الرئيسية جاهز قبل التدوير")
     tx_before_spin = len(tma_calls(mock, "GET", "/api/transactions"))
     gems_before_spin = mock.diamonds
-    page.locator("#view-home .wheel-btn").click()
+    page.locator("#view-home .wheel-promo-btn").click()
     page.wait_for_timeout(500)
-    spin_btn = page.locator("#view-home .wheel-btn")
-    check(count(page, "#view-home .wheel-btn") == 1 and spin_btn.is_disabled() and spin_btn.inner_text().strip() == "جارٍ الدوران...", "live: أثناء الدوران الزر «جارٍ الدوران...» معطّل")
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "عجلة الحظ", "live: زر «جرّب حظك» في الرئيسية يفتح صفحة «عجلة الحظ» كاملة")
+    check(count(page, "#sheet .wheel-disc svg > path") == 10 and count(page, "#sheet .wheel-card") == 1, "live: صفحة العجلة ترسم بطاقة العجلة بعشرة قطاعات من /api/wheel")
+    check(page.locator("#sheet .wheel-btn").is_enabled() and page.locator("#sheet .wheel-btn").inner_text().strip() == "جرّب حظك", "live: زر التدوير «جرّب حظك» مفعّل داخل صفحة العجلة")
+    check(count(page, "#sheet .wheel-done") == 0, "live: لا رسالة «جرّبت اليوم» قبل الدوران")
+    page.locator("#sheet .wheel-btn").click()
+    page.wait_for_timeout(500)
+    spin_btn = page.locator("#sheet .wheel-btn")
+    check(count(page, "#sheet .wheel-btn") == 1 and spin_btn.is_disabled() and spin_btn.inner_text().strip() == "جارٍ الدوران...", "live: أثناء الدوران الزر «جارٍ الدوران...» معطّل")
     page.wait_for_timeout(3400)
-    check(count(page, "#view-home .wheel-win") == 1 and "ربحت 250 ماسة" in page.locator("#view-home .wheel-win").inner_text().replace("\n", " "), "live: نتيجة الدوران «ربحت 250 ماسة»: %s" % page.locator("#view-home .wheel-win").inner_text().replace("\n", " ") if count(page, "#view-home .wheel-win") else "live: نتيجة الدوران «ربحت 250 ماسة»")
-    check(count(page, "#view-home .wheel-btn") == 0 and count(page, "#view-home .wheel-done") == 1 and "جرّبت اليوم — رجّع غدًا" in page.locator("#view-home .wheel-done").inner_text(), "live: بعد استهلاك المحاولة يظهر «جرّبت اليوم — رجّع غدًا» بدل الزر")
+    check(count(page, "#sheet .wheel-win") == 1 and "ربحت 250 ماسة" in page.locator("#sheet .wheel-win").inner_text().replace("\n", " "), "live: نتيجة الدوران «ربحت 250 ماسة»: %s" % (page.locator("#sheet .wheel-win").inner_text().replace("\n", " ") if count(page, "#sheet .wheel-win") else "لا نتيجة"))
+    check(count(page, "#sheet .wheel-btn") == 0 and count(page, "#sheet .wheel-done") == 1 and "جرّبت اليوم — رجّع غدًا" in page.locator("#sheet .wheel-done").inner_text(), "live: بعد استهلاك المحاولة يظهر «جرّبت اليوم — رجّع غدًا» بدل الزر")
     check(last_post(mock, "/api/wheel/spin") == {}, "live: جسم /api/wheel/spin فارغ {}")
     check(len(tma_calls(mock, "GET", "/api/transactions")) == tx_before_spin + 1, "live: بعد الدوران تُحدَّث المعاملات (GET /api/transactions مرة إضافية)")
     check(str(gems_before_spin + 250) in page.locator("#view-home .bc-gems").inner_text(), "live: رصيد الماسات في الرئيسية %d بعد ربح 250" % (gems_before_spin + 250))
+    check(page.locator("#view-home .wheel-promo-tag").inner_text().strip() == "رجّع غدًا", "live: وسم بطاقة العجلة في الرئيسية يصبح «رجّع غدًا» بعد استهلاك المحاولة")
+    page.locator("#sheet .sheet-back").click()
+    page.wait_for_timeout(400)
+    check(not sheet_open(page), "live: زر الرجوع يغلق صفحة العجلة")
     wheel_gets = len(tma_calls(mock, "GET", "/api/wheel"))
     goto_tab(page, "rewards")
-    check(len(tma_calls(mock, "GET", "/api/wheel")) == wheel_gets, "live: تبويب المكافآت لا يعيد جلب /api/wheel")
-    check(count(page, "#view-rewards .wheel-win") == 1 and count(page, "#view-rewards .wheel-done") == 1, "live: بطاقة العجلة في المكافآت تعرض نفس النتيجة والحالة")
+    check(len(tma_calls(mock, "GET", "/api/wheel")) == wheel_gets, "live: تبويب الجوائز لا يعيد جلب /api/wheel")
+    check(page.locator("#view-rewards .gems-card-value").inner_text().strip() == str(gems_before_spin + 250), "live: بطاقة الماسات في الجوائز تعرض الرصيد المحدَّث %d" % (gems_before_spin + 250))
+    check(count(page, "#view-rewards .wheel-win") == 0 and count(page, "#view-rewards .wheel-done") == 0 and count(page, "#view-rewards .wheel-card") == 0, "live: الجوائز لا تعرض بطاقة نتيجة العجلة (العجلة صفحة منفصلة)")
+    page.locator("#view-rewards .wheel-entry").click()
+    page.wait_for_timeout(500)
+    check(sheet_open(page) and page_mode(page) and page.locator("#sheetTitle").inner_text().strip() == "عجلة الحظ", "live: مدخل العجلة في الجوائز يفتح صفحة «عجلة الحظ»")
+    check(count(page, "#sheet .wheel-btn") == 0 and count(page, "#sheet .wheel-done") == 1 and "جرّبت اليوم — رجّع غدًا" in page.locator("#sheet .wheel-done").inner_text(), "live: صفحة العجلة بعد الدوران تعرض «جرّبت اليوم — رجّع غدًا» بلا زر تدوير")
+    check(count(page, "#sheet .wheel-win") == 1 and "ربحت 250 ماسة" in page.locator("#sheet .wheel-win").inner_text().replace("\n", " "), "live: صفحة العجلة تعيد عرض نتيجة آخر تدوير (250 ماسة)")
+    check(len(tma_calls(mock, "GET", "/api/wheel")) == wheel_gets + 1 and len(tma_calls(mock, "POST", "/api/wheel/spin")) == 1, "live: إعادة فتح صفحة العجلة تجلب /api/wheel مرة واحدة لتحديث الحالة ولا تدوّر مرة أخرى: GET=%d" % len(tma_calls(mock, "GET", "/api/wheel")))
+    close_sheet(page)
 
     # 13) الختام: لا أخطاء ولا مسارات مجهولة ولا طلبات خارجية
     check(errors["page"] == [], "live: لا أخطاء JavaScript: %s" % errors["page"][:3])
@@ -1563,42 +1665,56 @@ def wheel_variant(browser, setup, label, verify):
         ctx.close()
 
 
+def open_wheel_page(page):
+    """يفتح صفحة عجلة الحظ المنفصلة من بطاقة الرئيسية."""
+    page.locator("#view-home .wheel-promo-btn").click()
+    page.wait_for_selector("#sheet .wheel-card", timeout=4000)
+    page.wait_for_timeout(200)
+
+
 def test_wheel_variants(browser):
     # 1) جائزة ليرة: تُعرض بالصيغة المالية وتُضاف للرصيد
     def syp(mock, errors, page):
-        check(count(page, "#view-home .wheel-btn") == 1 and count(page, "#view-home .wheel-disc svg > path") == 10, "wheel[syp]: الزر والعجلة بعشرة قطاعات جاهزان")
-        page.locator("#view-home .wheel-btn").click()
-        page.wait_for_selector("#view-home .wheel-win", timeout=4000)
-        win = page.locator("#view-home .wheel-win").inner_text().replace("\n", " ")
+        check(count(page, "#view-home .wheel-promo-art svg > path") == 10, "wheel[syp]: رسمة العجلة في الرئيسية بعشرة قطاعات")
+        open_wheel_page(page)
+        check(count(page, "#sheet .wheel-btn") == 1 and count(page, "#sheet .wheel-disc svg > path") == 10, "wheel[syp]: صفحة العجلة فيها الزر والعجلة بعشرة قطاعات جاهزان")
+        page.locator("#sheet .wheel-btn").click()
+        page.wait_for_selector("#sheet .wheel-win", timeout=4000)
+        win = page.locator("#sheet .wheel-win").inner_text().replace("\n", " ")
         check("ربحت 50.00 ل.س" in win, "wheel[syp]: نتيجة جائزة الليرة «ربحت 50.00 ل.س» (ظهر: %s)" % win)
-        check(page.locator("#view-home .wheel-win.is-none").count() == 0, "wheel[syp]: جائزة الليرة ليست «حظ أوفر»")
+        check(page.locator("#sheet .wheel-win.is-none").count() == 0, "wheel[syp]: جائزة الليرة ليست «حظ أوفر»")
         check(money(page) == "50050.00", "wheel[syp]: الرصيد يزيد 50 إلى 50,050.00 (ظهر: %s)" % money(page))
         check(mock.balance == 50050 and mock.diamonds == 120, "wheel[syp]: الليرة تُضاف والماسات لا تتغير على الخادم")
-        check(count(page, "#view-home .wheel-done") == 1 and count(page, "#view-home .wheel-btn") == 0, "wheel[syp]: بعد التدوير تظهر «جرّبت اليوم — رجّع غدًا»")
+        check(count(page, "#sheet .wheel-done") == 1 and count(page, "#sheet .wheel-btn") == 0, "wheel[syp]: بعد التدوير تظهر «جرّبت اليوم — رجّع غدًا» داخل الصفحة")
+        page.locator("#sheet .sheet-back").click()
+        page.wait_for_timeout(350)
+        check(page.locator("#view-home .wheel-promo-tag").inner_text().strip() == "رجّع غدًا", "wheel[syp]: وسم بطاقة الرئيسية يصبح «رجّع غدًا» بعد استهلاك المحاولة")
 
     wheel_variant(browser, lambda m: setattr(m, "spin_prize", {"kind": "syp", "amount": 50}), "syp", syp)
 
     # 2) قطاع فارغ: «حظ أوفر المرة الجاية» بلا تغيير في الأرصدة
     def none(mock, errors, page):
-        page.locator("#view-home .wheel-btn").click()
-        page.wait_for_selector("#view-home .wheel-win.is-none", timeout=4000)
-        win = page.locator("#view-home .wheel-win.is-none").inner_text().replace("\n", " ")
+        open_wheel_page(page)
+        page.locator("#sheet .wheel-btn").click()
+        page.wait_for_selector("#sheet .wheel-win.is-none", timeout=4000)
+        win = page.locator("#sheet .wheel-win.is-none").inner_text().replace("\n", " ")
         check("حظ أوفر المرة الجاية" in win, "wheel[none]: نتيجة القطاع الفارغ «حظ أوفر المرة الجاية» (ظهر: %s)" % win)
         check(money(page) == "50000.00" and "120" in page.locator("#view-home .bc-gems").inner_text(), "wheel[none]: الرصيد والماسات لا يتغيران عند الحظ الأوفر")
         check(mock.balance == 50000 and mock.diamonds == 120, "wheel[none]: لا تغيير على الخادم")
-        check(count(page, "#view-home .wheel-done") == 1, "wheel[none]: المحاولة تُستهلك وتظهر «جرّبت اليوم — رجّع غدًا»")
+        check(count(page, "#sheet .wheel-done") == 1 and count(page, "#sheet .wheel-btn") == 0, "wheel[none]: المحاولة تُستهلك وتظهر «جرّبت اليوم — رجّع غدًا»")
 
     wheel_variant(browser, lambda m: setattr(m, "spin_prize", {"kind": "none", "amount": 0}), "none", none)
 
     # 3) الخادم يرفض بـ no_spins: توست + حالة «جرّبت اليوم» بلا رسالة خطأ
     def no_spins(mock, errors, page):
-        page.locator("#view-home .wheel-btn").click()
+        open_wheel_page(page)
+        page.locator("#sheet .wheel-btn").click()
         wait_toast(page, "جرّبت اليوم — رجّع غدًا")
         page.wait_for_timeout(300)
         check(page.locator("#toast").inner_text().strip() == "جرّبت اليوم — رجّع غدًا", "wheel[no_spins]: توست «جرّبت اليوم — رجّع غدًا» عند رفض الخادم")
-        check(count(page, "#view-home .wheel-done") == 1 and count(page, "#view-home .wheel-btn") == 0, "wheel[no_spins]: يظهر «جرّبت اليوم — رجّع غدًا» بدل الزر")
-        check(count(page, "#view-home .wheel-err") == 0, "wheel[no_spins]: لا رسالة خطأ حمراء لحالة no_spins")
-        check(count(page, "#view-home .wheel-win") == 0, "wheel[no_spins]: لا نتيجة جائزة")
+        check(count(page, "#sheet .wheel-done") == 1 and count(page, "#sheet .wheel-btn") == 0, "wheel[no_spins]: يظهر «جرّبت اليوم — رجّع غدًا» بدل الزر")
+        check(count(page, "#sheet .wheel-err") == 0, "wheel[no_spins]: لا رسالة خطأ حمراء لحالة no_spins")
+        check(count(page, "#sheet .wheel-win") == 0, "wheel[no_spins]: لا نتيجة جائزة")
         check(mock.diamonds == 120 and mock.balance == 50000, "wheel[no_spins]: لا تغيير في الأرصدة")
         check(len(tma_calls(mock, "POST", "/api/wheel/spin")) == 1, "wheel[no_spins]: طلب تدوير واحد فقط")
 
@@ -1609,16 +1725,17 @@ def test_wheel_variants(browser):
         no_spins,
     )
 
-    # 4) خطأ خادم آخر: رسالة في البطاقة (role=alert) + توست + الزر يعود
+    # 4) خطأ خادم آخر: رسالة في الصفحة (role=alert) + توست + الزر يعود
     def db_error(mock, errors, page):
-        page.locator("#view-home .wheel-btn").click()
-        page.wait_for_selector("#view-home .wheel-err", timeout=4000)
-        err = page.locator("#view-home .wheel-err")
-        check(err.get_attribute("role") == "alert" and err.inner_text().strip() == "تعذّر تدوير العجلة الآن.", "wheel[err]: رسالة الخطأ تظهر داخل بطاقة العجلة (role=alert): %s" % err.inner_text().strip())
+        open_wheel_page(page)
+        page.locator("#sheet .wheel-btn").click()
+        page.wait_for_selector("#sheet .wheel-err", timeout=4000)
+        err = page.locator("#sheet .wheel-err")
+        check(err.get_attribute("role") == "alert" and err.inner_text().strip() == "تعذّر تدوير العجلة الآن.", "wheel[err]: رسالة الخطأ تظهر داخل صفحة العجلة (role=alert): %s" % err.inner_text().strip())
         page.wait_for_timeout(200)
         check(page.locator("#toast").inner_text().strip() == "تعذّر تدوير العجلة الآن.", "wheel[err]: نفس الرسالة تظهر في التوست")
-        check(count(page, "#view-home .wheel-btn") == 1 and page.locator("#view-home .wheel-btn").is_enabled() and page.locator("#view-home .wheel-btn").inner_text().strip() == "جرّب حظك", "wheel[err]: الزر يعود جاهزًا «جرّب حظك» بعد الخطأ")
-        check(count(page, "#view-home .wheel-win") == 0 and count(page, "#view-home .wheel-done") == 0, "wheel[err]: لا نتيجة ولا استهلاك للمحاولة")
+        check(count(page, "#sheet .wheel-btn") == 1 and page.locator("#sheet .wheel-btn").is_enabled() and page.locator("#sheet .wheel-btn").inner_text().strip() == "جرّب حظك", "wheel[err]: الزر يعود جاهزًا «جرّب حظك» بعد الخطأ")
+        check(count(page, "#sheet .wheel-win") == 0 and count(page, "#sheet .wheel-done") == 0, "wheel[err]: لا نتيجة ولا استهلاك للمحاولة")
         check(mock.diamonds == 120 and mock.balance == 50000, "wheel[err]: لا تغيير في الأرصدة")
         check(len(tma_calls(mock, "POST", "/api/wheel/spin")) == 1, "wheel[err]: طلب تدوير واحد فقط")
 
@@ -1629,22 +1746,35 @@ def test_wheel_variants(browser):
         db_error,
     )
 
-    # 5) spins_left=0 من البداية: لا زر بل «جرّبت اليوم — رجّع غدًا»
+    # 5) spins_left=0 من البداية: بطاقة الرئيسية تقول «رجّع غدًا»، وصفحة العجلة بلا زر بل «جرّبت اليوم — رجّع غدًا»
     def exhausted(mock, errors, page):
-        check(count(page, "#view-home .wheel-btn") == 0 and count(page, "#view-home .wheel-done") == 1, "wheel[0]: بلا محاولات لا يظهر زر التدوير بل رسالة «جرّبت اليوم»")
-        check("جرّبت اليوم — رجّع غدًا" in page.locator("#view-home .wheel-done").inner_text(), "wheel[0]: نص الرسالة «جرّبت اليوم — رجّع غدًا»")
-        check(count(page, "#view-home .wheel-disc svg > path") == 10, "wheel[0]: العجلة تبقى مرسومة بعشرة قطاعات")
+        check(page.locator("#view-home .wheel-promo-tag").inner_text().strip() == "رجّع غدًا", "wheel[0]: وسم بطاقة الرئيسية «رجّع غدًا» عند نفاد المحاولات")
+        check(count(page, "#view-home .wheel-btn") == 0 and count(page, "#view-home .wheel-done") == 0, "wheel[0]: الرئيسية لا تعرض زر تدوير ولا حالة «جرّبت اليوم» (بطاقة عرض فقط)")
+        open_wheel_page(page)
+        check(count(page, "#sheet .wheel-btn") == 0 and count(page, "#sheet .wheel-done") == 1, "wheel[0]: صفحة العجلة بلا زر تدوير بل رسالة «جرّبت اليوم»")
+        check("جرّبت اليوم — رجّع غدًا" in page.locator("#sheet .wheel-done").inner_text(), "wheel[0]: نص الرسالة «جرّبت اليوم — رجّع غدًا»")
+        check(count(page, "#sheet .wheel-disc svg > path") == 10, "wheel[0]: العجلة تبقى مرسومة بعشرة قطاعات")
+        page.locator("#sheet .sheet-back").click()
+        page.wait_for_timeout(350)
         goto_tab(page, "rewards")
-        check(count(page, "#view-rewards .wheel-done") == 1 and count(page, "#view-rewards .wheel-btn") == 0, "wheel[0]: بطاقة العجلة في المكافآت تعرض نفس الحالة")
+        check(count(page, "#view-rewards .wheel-entry") == 1 and count(page, "#view-rewards .wheel-done") == 0 and count(page, "#view-rewards .wheel-btn") == 0, "wheel[0]: الجوائز تعرض مدخل العجلة فقط (بلا بطاقة حالة)")
+        page.locator("#view-rewards .wheel-entry").click()
+        page.wait_for_selector("#sheet .wheel-card", timeout=4000)
+        page.wait_for_timeout(200)
+        check(count(page, "#sheet .wheel-btn") == 0 and count(page, "#sheet .wheel-done") == 1 and "جرّبت اليوم — رجّع غدًا" in page.locator("#sheet .wheel-done").inner_text(), "wheel[0]: صفحة العجلة من الجوائز تعرض نفس حالة «جرّبت اليوم»")
 
     wheel_variant(browser, lambda m: setattr(m, "spins_left", 0), "0", exhausted)
 
-    # 6) prizes فارغة من الخادم: الواجهة تستخدم التوزيع الاحتياطي (10 قطاعات)
+    # 6) prizes فارغة من الخادم: الواجهة تستخدم التوزيع الاحتياطي (10 قطاعات) في الرئيسية والصفحة
     def fallback(mock, errors, page):
-        check(count(page, "#view-home .wheel-disc svg > path") == 10, "wheel[fallback]: prizes فارغة → 10 قطاعات من التوزيع الاحتياطي")
-        seg = page.evaluate("Array.from(document.querySelectorAll('#view-home .wheel-disc svg text')).map(e => e.textContent).join(' ')")
-        check("2,000" in seg and seg.count("حظ") == 2, "wheel[fallback]: التوزيع الاحتياطي يحمل 2,000 ماسة وقطاعَي حظ أوفر")
-        check(count(page, "#view-home .wheel-btn") == 1, "wheel[fallback]: زر التدوير يبقى متاحًا")
+        check(count(page, "#view-home .wheel-promo-art svg > path") == 10, "wheel[fallback]: prizes فارغة → رسمة الرئيسية تستخدم 10 قطاعات من التوزيع الاحتياطي")
+        seg = page.evaluate("Array.from(document.querySelectorAll('#view-home .wheel-promo-art svg text')).map(e => e.textContent).join(' ')")
+        check("2,000" in seg and seg.count("حظ") == 2, "wheel[fallback]: التوزيع الاحتياطي في الرئيسية يحمل 2,000 ماسة وقطاعَي حظ أوفر")
+        open_wheel_page(page)
+        check(count(page, "#sheet .wheel-disc svg > path") == 10, "wheel[fallback]: صفحة العجلة ترسم 10 قطاعات من التوزيع الاحتياطي")
+        sheet_seg = page.evaluate("Array.from(document.querySelectorAll('#sheet .wheel-disc svg text')).map(e => e.textContent).join(' ')")
+        check("2,000" in sheet_seg and sheet_seg.count("حظ") == 2, "wheel[fallback]: توزيع صفحة العجلة الاحتياطي يحمل 2,000 ماسة وقطاعَي حظ أوفر")
+        check(count(page, "#sheet .wheel-btn") == 1 and page.locator("#sheet .wheel-btn").is_enabled(), "wheel[fallback]: زر التدوير في الصفحة يبقى متاحًا")
 
     wheel_variant(browser, lambda m: setattr(m, "wheel_prizes", []), "fallback", fallback)
 
@@ -1726,7 +1856,7 @@ def gate_scenario(browser, mode, expected_title, extra=None):
     check("away" in (page.locator("#nav").get_attribute("class") or "").split(), "gate[%s]: شريط التنقل مخفي خلف البوابة" % mode)
     # خلف البوابة يبقى الهيكل العظمي (skeleton) فقط: لا نص ولا بيانات ولا شيت مفتوح
     check(page.locator("#screen").inner_text().strip() == "", "gate[%s]: لا نص/بيانات ظاهرة في الشاشة خلف البوابة (skeleton فقط)" % mode)
-    check(count(page, "#view-home .balance-card") == 0 and count(page, "#view-home .wheel-card") == 0, "gate[%s]: لا بطاقات بيانات (رصيد/عجلة) مرسومة خلف البوابة" % mode)
+    check(count(page, "#view-home .balance-card") == 0 and count(page, "#view-home .wheel-promo") == 0 and count(page, "#view-home .wheel-card") == 0, "gate[%s]: لا بطاقات بيانات (رصيد/عجلة) مرسومة خلف البوابة" % mode)
     check(count(page, "#sheetLayer.open") == 0, "gate[%s]: لا شيت مفتوح فوق البوابة" % mode)
     if extra:
         extra(page, mock)
