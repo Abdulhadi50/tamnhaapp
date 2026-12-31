@@ -59,6 +59,10 @@
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>',
     empty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="4"/><path d="M8 10h8M8 14h5"/></svg>'
   };
+  // أيقونات زخرفية: تُخفى عن قارئات الشاشة (النصوص المجاورة تكفي)
+  Object.keys(ICONS).forEach(function (k) {
+    ICONS[k] = ICONS[k].replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
+  });
 
   var STATUS_LABELS = {
     pending: 'قيد الانتظار',

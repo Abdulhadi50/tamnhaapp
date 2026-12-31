@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#090402">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
 <meta name="tamnha-api-base" content="https://tamnha-api.starlimitedcom.workers.dev">
 <title>تمنّها</title>
 <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
@@ -210,11 +210,11 @@
   <header class="topbar">
     <div class="top-actions">
       <button class="icon-btn" id="bellBtn" type="button" data-action="open-notifications" aria-label="الإشعارات">
-        <svg><use href="#i-bell"/></svg>
+        <svg aria-hidden="true"><use href="#i-bell"/></svg>
         <span class="bell-dot" id="bellDot" hidden aria-hidden="true"></span>
       </button>
       <button class="avatar" id="avatarBtn" type="button" data-action="go-account" aria-label="الحساب">
-        <svg><use href="#i-user"/></svg>
+        <svg aria-hidden="true"><use href="#i-user"/></svg>
       </button>
     </div>
   </header>
@@ -247,7 +247,7 @@
       <svg aria-hidden="true"><use href="#i-list"/></svg>
     </button>
     <button class="nav-btn" id="tab-account" type="button" role="tab" aria-selected="false" aria-controls="view-account" aria-label="حسابي" title="حسابي" data-action="tab" data-tab="account">
-      <img class="nav-gear" src="https://img.icons8.com/sf-regular/999/gear.png" alt="حسابي" width="24" height="24" referrerpolicy="no-referrer" data-nav-gear>
+      <img class="nav-gear" src="https://img.icons8.com/sf-regular/999/gear.png" alt="حسابي" aria-hidden="true" width="24" height="24" referrerpolicy="no-referrer" data-nav-gear>
       <svg class="nav-gear-fb" aria-hidden="true" hidden><use href="#i-user"/></svg>
     </button>
   </nav>

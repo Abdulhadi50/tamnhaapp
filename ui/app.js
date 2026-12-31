@@ -1007,8 +1007,10 @@
       retryText = 'انتظر قليلًا';
     }
     el.innerHTML =
-      '<span class="gate-ico ' + cls + '">' + icon(ico, 'icon-lg') + '</span>' +
-      '<h2>' + esc(title) + '</h2>' +
+      '<div class="gate-head">' +
+        '<span class="gate-ico ' + cls + '" aria-hidden="true">' + icon(ico, 'icon-lg') + '</span>' +
+        '<h2>' + esc(title) + '</h2>' +
+      '</div>' +
       '<p id="gateRateText">' + esc(text) + '</p>' +
       (reason ? '<p style="color:#333;margin-top:6px">السبب: ' + esc(reason) + '</p>' : '') +
       (isTgRequired ? '' : '<button class="btn dark block" type="button" data-action="retry-load"' + retryAttrs + ' style="margin-top:20px;min-width:160px">' + retryText + '</button>');
@@ -1040,8 +1042,8 @@
     }).join('') + '</div>';
   }
   /* ================= عجلة الحظ ================= */
-  var WHEEL_PALETTE = ['#3a2a1b', '#725537', '#2a1c12', '#8a6a3f', '#1e140d', '#5a4228'];
-  var WHEEL_NONE_COLOR = '#130C07';
+  var WHEEL_PALETTE = ['#0F8B8D', '#FF9F1C', '#F0526B', '#A78BFA', '#22C55E', '#38BDF8'];
+  var WHEEL_NONE_COLOR = '#E9EDF7';
   function wheelPrizes() {
     var w = state.wheel;
     return (w && Array.isArray(w.prizes) && w.prizes.length) ? w.prizes.slice(0, 10) : [];
@@ -1054,7 +1056,7 @@
     var n = prizes.length;
     var seg = 360 / n;
     var cx = 100, cy = 100, r = 97;
-    var parts = ['<circle cx="100" cy="100" r="99" fill="#221811" stroke="#45392F" stroke-width="1.6"/>'];
+    var parts = ['<circle cx="100" cy="100" r="99" fill="#ffffff" stroke="#E6EAF5" stroke-width="1.6"/>'];
     for (var i = 0; i < n; i++) {
       var p = prizes[i];
       var mid = i * seg;
@@ -1062,39 +1064,39 @@
       var s = wheelPoint(cx, cy, r, a0), e = wheelPoint(cx, cy, r, a1);
       var color = p.kind === 'none' ? WHEEL_NONE_COLOR : WHEEL_PALETTE[i % WHEEL_PALETTE.length];
       parts.push('<path' + (winIdx === i ? ' class="wheel-seg-win"' : '') + ' d="M' + cx + ' ' + cy + ' L' + s.x.toFixed(2) + ' ' + s.y.toFixed(2) +
-        ' A' + r + ' ' + r + ' 0 0 1 ' + e.x.toFixed(2) + ' ' + e.y.toFixed(2) + ' Z" fill="' + color + '" stroke="#45392F" stroke-width="2"/>');
+        ' A' + r + ' ' + r + ' 0 0 1 ' + e.x.toFixed(2) + ' ' + e.y.toFixed(2) + ' Z" fill="' + color + '" stroke="#ffffff" stroke-width="2"/>');
       if (p.kind === 'none') {
         parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-70)">' +
-          '<circle r="12" fill="#221811" stroke="#45392F" stroke-width="1"/>' +
-          '<use href="#i-gift" x="-9" y="-9" width="18" height="18" style="color:#9C7E5D"/></g>');
+          '<circle r="12" fill="#F7F9FE"/>' +
+          '<use href="#i-gift" x="-9" y="-9" width="18" height="18" style="color:#9AA0B6"/></g>');
         parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-50)">' +
-          '<text x="0" y="4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9C7E5D" font-family="Tajarib, system-ui, sans-serif">' + esc(L('حظ', 'No')) + '</text></g>');
+          '<text x="0" y="4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8A8F98" font-family="Tajarib, system-ui, sans-serif">' + esc(L('حظ', 'No')) + '</text></g>');
         parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-39)">' +
-          '<text x="0" y="4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9C7E5D" font-family="Tajarib, system-ui, sans-serif">' + esc(L('أوفر', 'luck')) + '</text></g>');
+          '<text x="0" y="4" text-anchor="middle" font-size="9.5" font-weight="700" fill="#8A8F98" font-family="Tajarib, system-ui, sans-serif">' + esc(L('أوفر', 'luck')) + '</text></g>');
       } else {
         var ico = p.kind === 'syp' ? 'coin' : 'gem';
         parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-74)">' +
-          '<circle r="11" fill="#F0D8AD" fill-opacity="0.92"/>' +
+          '<circle r="11" fill="#ffffff" fill-opacity="0.94"/>' +
           '<use href="#i-' + ico + '" x="-8" y="-8" width="16" height="16"/></g>');
         parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-54)">' +
-          '<text x="0" y="4" text-anchor="middle" font-size="12.5" font-weight="700" fill="#F0D8AD" font-family="Tajarib, system-ui, sans-serif">' + esc(fmtNum(p.amount)) + '</text></g>');
+          '<text x="0" y="4" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff" font-family="Tajarib, system-ui, sans-serif">' + esc(fmtNum(p.amount)) + '</text></g>');
         parts.push('<g transform="translate(100 100) rotate(' + mid + ') translate(0,-41)">' +
-          '<text x="0" y="4" text-anchor="middle" font-size="8.5" font-weight="700" fill="rgba(240,216,173,0.82)" font-family="Tajarib, system-ui, sans-serif">' + (p.kind === 'syp' ? esc(L('ل.س', 'SYP')) : esc(L('ماسة', 'gems'))) + '</text></g>');
+          '<text x="0" y="4" text-anchor="middle" font-size="8.5" font-weight="700" fill="rgba(255,255,255,0.92)" font-family="Tajarib, system-ui, sans-serif">' + (p.kind === 'syp' ? esc(L('ل.س', 'SYP')) : esc(L('ماسة', 'gems'))) + '</text></g>');
       }
       var d = wheelPoint(cx, cy, 99, a0);
-      parts.push('<circle cx="' + d.x.toFixed(2) + '" cy="' + d.y.toFixed(2) + '" r="1.9" fill="#725537"/>');
+      parts.push('<circle cx="' + d.x.toFixed(2) + '" cy="' + d.y.toFixed(2) + '" r="1.9" fill="#DCE3F1"/>');
     }
     return parts.join('');
   }
   // رسمة العجلة (تُستخدم في بطاقة الرئيسية وبطاقة المكافآت).
   function wheelArtSvg(prizes) {
     if (prizes && prizes.length) return '<svg viewBox="0 0 200 200" aria-hidden="true">' + wheelSegmentsSvg(prizes, -1) + '</svg>';
-    return '<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="#221811" stroke="#45392F" stroke-width="2"/><use href="#i-gem" x="68" y="68" width="64" height="64"/></svg>';
+    return '<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="#ffffff" stroke="#E6EAF5" stroke-width="2"/><use href="#i-gem" x="68" y="68" width="64" height="64"/></svg>';
   }
   function wheelStageHtml(prizes, winIdx) {
     return '<div class="wheel-stage">' +
         '<svg class="wheel-pointer" width="36" height="30" viewBox="0 0 36 30" aria-hidden="true">' +
-          '<path d="M18 30 3.5 6.4C2.2 4.3 3.7 1.6 6.2 1.6h23.6c2.5 0 4 2.7 2.7 4.8Z" fill="#F0D8AD" stroke="#090402" stroke-width="1"/>' +
+          '<path d="M18 30 3.5 6.4C2.2 4.3 3.7 1.6 6.2 1.6h23.6c2.5 0 4 2.7 2.7 4.8Z" fill="#0a0a0a"/>' +
         '</svg>' +
         '<div class="wheel-disc" style="transform:rotate(' + Number(state.wheelAngle || 0).toFixed(2) + 'deg)">' +
           '<svg viewBox="0 0 200 200" aria-hidden="true">' + wheelSegmentsSvg(prizes, winIdx) + '</svg>' +
@@ -1314,7 +1316,7 @@
         '<div class="card-top">' +
           '<span class="card-label-wrap"><span class="card-label">الرصيد الحالي</span></span>' +
           '<button class="eye-btn' + (hidden ? ' hidden' : '') + '" id="eyeBtn" type="button" data-action="toggle-eye" aria-label="' + (hidden ? 'إظهار الرصيد' : 'إخفاء الرصيد') + '" aria-pressed="' + (hidden ? 'true' : 'false') + '">' +
-            '<svg class="on"><use href="#i-eye"/></svg><svg class="off"><use href="#i-eye-off"/></svg>' +
+            '<svg class="on" aria-hidden="true"><use href="#i-eye"/></svg><svg class="off" aria-hidden="true"><use href="#i-eye-off"/></svg>' +
           '</button>' +
         '</div>' +
         '<div class="amount">' +
@@ -2940,7 +2942,7 @@
       var photo = state.profile ? safePhoto(state.profile.photoUrl) : null;
       avatar.innerHTML = photo
         ? '<img src="' + esc(photo) + '" alt="" referrerpolicy="no-referrer">'
-        : '<svg><use href="#i-user"/></svg>';
+        : '<svg aria-hidden="true"><use href="#i-user"/></svg>';
     }
   }
 
