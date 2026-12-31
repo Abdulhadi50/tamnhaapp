@@ -93,3 +93,9 @@
 - الواجهة الحية الآن: أبيض/أسود (أساس 45229a6) + إصلاحات جودة من مراجعة المستودعات (commit 880c458، docs c2963e7، ui/index.html 1081051 بايت، Pages متحقق): تركيز :focus-visible أسود 2px، رماديات #737373 بتباين ≥4.5، خطوط ≥12px، :active لكل الأزرار، مؤشر الشريط transform فقط، winPop بلا ارتداد cubic-bezier(.16,1,.3,1)، .gate بلا توهج وبأيقونة بجانب العنوان، touch-action:manipulation، حقول admin 16px، aria-hidden للأيقونات الزخرفية.
 - اختبارات: ui/test_ui.py 456/456، Playwright 623/623.
 - المستودعات المرجعية التي قرأها Cue: affectui (React فقط، غير مناسب)، design-anti-slop، impeccable (كاشف npx impeccable detect)، taste-skill، ui-ux-pro-max-skill، anthropics/skills، no-slop-design، hallmark، emilkowalski/skills (حركة)، no-slop-ui.
+
+## 31/12 — 17:54 — إعادة تصميم iOS (مثل فيديو فيسبوك) — الحالة الحية
+- المستودع صار عامًا (public) وفيه design-kit (10 مستودعات) + DESIGN_RULES.md؛ صاحب المشروع أخذ zip.
+- 15:22: طبقة صقل iOS (tamnhaapp-ios-polish.zip) نُشرت (b0f893d).
+- 17:54: إعادة تصميم iOS 26 (commit 3d0e651، docs 1a92e0f، ui/index.html 1118197 بايت، Pages متحقق): خلفية #F6F6F6، بطاقات بيضاء بحواف 22–28px وظل 0 8px 24px rgba(0,0,0,.06)، أزرق #1890F8 مع توهج، أخضر #30C058 للمفاتيح، بطاقة رصيد فحمية #1E1E20، شريط سفلي زجاجي بمؤشر spring، توست جزيرة ديناميكية، segmented بكبسولة منزلقة، زر تحويل لعلامة ✓، tabular-nums، admin بنفس الهوية. Tajarib + الماسة الخضراء كما هما. اختبارات: ui 456/456، flows 623/623.
+- مرجع الفيديو: review/fb-video/frame-01..12.png.
