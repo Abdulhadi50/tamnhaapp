@@ -2538,7 +2538,7 @@
         '<p class="hint">أدخل الكود كما وصلك بالضبط. كل كود له عدد استخدامات وصلاحية محددة.</p></div>' +
       errorBox('redeemError') +
       previewBlockedNote() +
-      '<button class="btn primary block" id="redeemSubmit" type="button" data-action="submit-redeem"' + (state.redeemBusy || !canSubmit() ? ' disabled' : '') + '>' +
+      '<button class="btn primary block' + (state.redeemSuccess ? ' is-done' : '') + '" id="redeemSubmit" type="button" data-action="submit-redeem"' + (state.redeemBusy || !canSubmit() ? ' disabled' : '') + '>' +
         (state.redeemBusy ? '<span class="spinner"></span><span>جارٍ الاسترداد...</span>' : icon('check') + '<span>استرداد</span>') +
       '</button>';
     return sheetShell('استرداد كود', 'أدخل كود القسيمة لإضافة قيمته إلى رصيدك.', body, '', { page: true });
@@ -3080,10 +3080,48 @@
     if (state.tab !== 'home') { setTab('home'); return; }
   }
 
+  /* ================= كبسولة المقطع المنزلقة (بصري فقط) ================= */
+  function syncSegThumb(seg) {
+    if (!seg) return;
+    var active = seg.querySelector('button.active');
+    var thumb = seg.querySelector('.seg-thumb');
+    if (!active) {
+      if (thumb) thumb.parentNode.removeChild(thumb);
+      seg.classList.remove('has-thumb');
+      return;
+    }
+    if (!thumb) {
+      thumb = document.createElement('span');
+      thumb.className = 'seg-thumb';
+      thumb.setAttribute('aria-hidden', 'true');
+      seg.insertBefore(thumb, seg.firstChild);
+    }
+    seg.classList.add('has-thumb');
+    thumb.style.width = active.offsetWidth + 'px';
+    thumb.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+  }
+  function syncAllSegThumbs() {
+    var segs = document.querySelectorAll('.seg');
+    for (var i = 0; i < segs.length; i++) syncSegThumb(segs[i]);
+  }
+  function watchSegThumbs() {
+    if (typeof MutationObserver === 'undefined') return;
+    var pending = false;
+    var run = function () {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () { pending = false; syncAllSegThumbs(); });
+    };
+    try {
+      new MutationObserver(run).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    } catch (e) {}
+    window.addEventListener('resize', run);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
+  }
   function toast(msg) {
     var el = $('toast');
     if (!el) return;
-    el.textContent = translateString(msg);
+    el.innerHTML = '<span class="toast-ico" aria-hidden="true">' + icon('check') + '</span><span class="toast-txt">' + esc(translateString(msg)) + '</span>';
     el.classList.add('show');
     clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
@@ -3668,6 +3706,7 @@
 
   /* ================= التشغيل ================= */
   function boot() {
+    watchSegThumbs();
     readPrefs();
     applyDocumentLang();
     if (!B.isInsideTelegram()) {
