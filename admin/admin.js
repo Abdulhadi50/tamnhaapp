@@ -103,6 +103,7 @@
   var els = {};
   var sheetSubmit = null;
   var sheetBusy = false;
+  var sheetReturnFocus = null;
   var searchTimer = null;
   var toastTimer = null;
   var entryObserver = null;
@@ -222,7 +223,7 @@
         '<div class="tadm-scroll" id="tadmScroll"></div>' +
         '<div class="tadm-sheet-layer" id="tadmSheetLayer">' +
           '<div class="tadm-scrim" data-act="sheet-close"></div>' +
-          '<section class="tadm-sheet" role="dialog" aria-modal="true">' +
+          '<section class="tadm-sheet" role="dialog" aria-modal="true" aria-labelledby="tadmSheetTitle">' +
             '<div class="tadm-grip"></div>' +
             '<div class="tadm-sheet-head"><h2 id="tadmSheetTitle"></h2>' +
               '<button class="tadm-icon-btn" type="button" data-act="sheet-close" aria-label="إغلاق">' + ICONS.close + '</button></div>' +
@@ -599,7 +600,7 @@
       '<div class="tadm-field"><label for="tadmTitle">العنوان</label>' +
         '<input id="tadmTitle" type="text" maxlength="200" value="' + esc(t.title) + '" autocomplete="off"></div>' +
       '<div class="tadm-field"><label for="tadmDesc">الوصف</label>' +
-        '<textarea id="tadmDesc" maxlength="2000">' + esc(t.description || '') + '</textarea></div>' +
+        '<textarea id="tadmDesc" maxlength="2000" autocomplete="off">' + esc(t.description || '') + '</textarea></div>' +
       '<div class="tadm-field-row">' +
         '<div class="tadm-field"><label for="tadmKind">النوع</label><select id="tadmKind">' +
           kinds.map(function (k) { return '<option value="' + esc(k) + '"' + (k === t.kind ? ' selected' : '') + '>' + esc(kindLabel(k)) + '</option>'; }).join('') +
@@ -877,7 +878,7 @@
       '<p class="tadm-sheet-desc">المتاح: <b>' + fmtNum(v.available_count) + '</b> · المباع: <b>' + fmtNum(v.sold_count) + '</b></p>' +
       '<div class="tadm-code-list">' + listHtml + '</div>' +
       '<div class="tadm-field"><label for="tadmCodes">إضافة رموز دفعة واحدة (سطر لكل رمز)</label>' +
-        '<textarea id="tadmCodes" rows="5" dir="ltr" placeholder="CODE-0001&#10;CODE-0002"></textarea></div>' +
+        '<textarea id="tadmCodes" rows="5" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="CODE-0001&#10;CODE-0002"></textarea></div>' +
       '<div class="tadm-sheet-actions">' +
         '<button class="tadm-btn" type="button" data-act="sheet-close">إغلاق</button>' +
         '<button class="tadm-btn solid" type="button" data-act="sheet-submit">إضافة الرموز</button>' +
@@ -1013,7 +1014,7 @@
       '<div class="tadm-field"><label for="tadmKey">المفتاح (a-z و 0-9 و _ . -)</label>' +
         '<input id="tadmKey" type="text" maxlength="60" dir="ltr" placeholder="welcome_bonus" value="' + esc(setting ? setting.key : '') + '" autocomplete="off"' + (isEdit ? ' readonly' : '') + '></div>' +
       '<div class="tadm-field"><label for="tadmValue">القيمة (رقم، نص، أو كائن)</label>' +
-        '<textarea id="tadmValue" dir="ltr" placeholder=\'{"amount": 100}\'>' + esc(setting ? JSON.stringify(setting.value, null, 2) : '') + '</textarea></div>' +
+        '<textarea id="tadmValue" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder=\'{"amount": 100}\'>' + esc(setting ? JSON.stringify(setting.value, null, 2) : '') + '</textarea></div>' +
       '<p class="tadm-hint">أمثلة: <code>5000</code> أو <code>"نص"</code> أو <code>{"min": 1000}</code></p>' +
       '<div class="tadm-sheet-actions">' +
         '<button class="tadm-btn" type="button" data-act="sheet-close">إلغاء</button>' +
@@ -1072,6 +1073,10 @@
   function openSheet(title, html, onSubmit) {
     build();
     sheetSubmit = onSubmit || null;
+    if (!els.sheetLayer.classList.contains('open')) {
+      var active = document.activeElement;
+      sheetReturnFocus = active && active !== document.body ? active : null;
+    }
     els.sheetTitle.textContent = title;
     els.sheetBody.innerHTML = html;
     els.sheetLayer.classList.add('open');
@@ -1085,9 +1090,14 @@
 
   function closeSheet() {
     if (!els.sheetLayer) return;
+    var wasOpen = els.sheetLayer.classList.contains('open');
     els.sheetLayer.classList.remove('open');
     sheetSubmit = null;
     sheetBusy = false;
+    if (wasOpen && sheetReturnFocus && document.contains(sheetReturnFocus)) {
+      try { sheetReturnFocus.focus({ preventScroll: true }); } catch (e) {}
+    }
+    sheetReturnFocus = null;
   }
 
   function runSubmit() {

@@ -2069,12 +2069,12 @@
     var body =
       '<div class="amount-summary"><span>الرصيد المتاح</span><b dir="ltr" class="' + (state.balanceHidden ? 'masked' : '') + '">' + (balance === null ? '—' : fmtSypHtml(balance)) + ' ل.س</b></div>' +
       '<div class="field"><label for="withdrawAmount">المبلغ</label>' +
-        '<div class="input-wrap"><input id="withdrawAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" value=""><span class="suffix">SYP</span></div>' +
+        '<div class="input-wrap"><input id="withdrawAmount" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0.00" value=""><span class="suffix">SYP</span></div>' +
         (presets ? '<div class="presets">' + presets + '</div>' : '') +
       '</div>' +
       '<div class="field"><span class="field-label">طريقة السحب</span>' + withdrawMethodsHtml() + '</div>' +
       '<div class="field"><label for="withdrawAddress">عنوان الاستلام</label>' +
-        '<textarea class="input" id="withdrawAddress" maxlength="500" placeholder="رقم المحفظة أو عنوان الاستلام (3 أحرف على الأقل)"></textarea>' +
+        '<textarea class="input" id="withdrawAddress" maxlength="500" autocomplete="off" placeholder="رقم المحفظة أو عنوان الاستلام (3 أحرف على الأقل)"></textarea>' +
         '<p class="hint">يُطلب عنوان بطول 3 إلى 500 حرف.</p>' +
       '</div>' +
       '<div class="amount-summary"><span>سيُحجز من رصيدك</span><b class="neg" id="withdrawSummary">—</b></div>' +
@@ -2131,7 +2131,7 @@
         body += formNote('المهمة اليومية تُحتسب فورًا بدون مراجعة.', 'info') + taskBlockedNote() + errorBox('taskError');
       } else {
         body += '<div class="field"><label for="taskProof">' + (task.proofRequired ? 'الإثبات (مطلوب)' : 'ملاحظة أو إثبات (اختياري)') + '</label>' +
-          '<textarea class="input" id="taskProof" maxlength="2000" placeholder="اكتب رقم العملية أو أي تفاصيل تساعد في المراجعة."></textarea>' +
+          '<textarea class="input" id="taskProof" maxlength="2000" autocomplete="off" placeholder="اكتب رقم العملية أو أي تفاصيل تساعد في المراجعة."></textarea>' +
           '<p class="hint">الحد الأقصى 2000 حرف. الإرسال لا يضيف المكافأة فورًا؛ المهمة تصبح قيد المراجعة.</p></div>' +
           taskBlockedNote() + errorBox('taskError');
       }
@@ -2534,7 +2534,7 @@
       body += formNote('تم استرداد الكود وإضافة <b dir="ltr" class="' + maskCls() + '">' + fmtSypHtml(state.redeemSuccess.amountSyp) + '</b> ل.س إلى رصيدك.', 'info');
     }
     body += '<div class="field"><label for="redeemCode">كود الاسترداد</label>' +
-        '<div class="input-wrap"><input id="redeemCode" type="text" dir="ltr" autocomplete="off" placeholder="أدخل الكود هنا" maxlength="64" value="' + esc(state.redeemDraft || '') + '"></div>' +
+        '<div class="input-wrap"><input id="redeemCode" type="text" dir="ltr" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="أدخل الكود هنا" maxlength="64" value="' + esc(state.redeemDraft || '') + '"></div>' +
         '<p class="hint">أدخل الكود كما وصلك بالضبط. كل كود له عدد استخدامات وصلاحية محددة.</p></div>' +
       errorBox('redeemError') +
       previewBlockedNote() +
@@ -2690,7 +2690,7 @@
             '<button class="btn light small" type="button" data-action="change-transfer-user">' + esc(L('تغيير', 'Change')) + '</button>' +
           '</div></div>' +
         '<div class="field"><label for="transferAmount">' + esc(L('المبلغ (ل.س)', 'Amount (SYP)')) + '</label>' +
-          '<div class="input-wrap"><input id="transferAmount" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="0.00" maxlength="16" value="' + esc(state.transferAmountValue || '') + '"><span class="suffix">SYP</span></div></div>' +
+          '<div class="input-wrap"><input id="transferAmount" type="text" inputmode="decimal" enterkeyhint="done" dir="ltr" autocomplete="off" placeholder="0.00" maxlength="16" value="' + esc(state.transferAmountValue || '') + '"><span class="suffix">SYP</span></div></div>' +
         errorBox('transferError') +
         previewBlockedNote() +
         '<button class="btn primary block" id="transferSubmit" type="button" data-action="submit-transfer"' + (!canSubmit() ? ' disabled' : '') + '>' +
@@ -2699,7 +2699,7 @@
     }
     body = '<div class="field"><label for="transferSearch">' + esc(L('ابحث عن المستخدم', 'Find a user')) + '</label>' +
         '<div class="input-wrap search-wrap">' + icon('search', 'input-ico') +
-          '<input id="transferSearch" type="text" dir="auto" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(L('ID أو @username', 'ID or @username')) + '" maxlength="64" value="' + esc(state.transferQuery || '') + '">' +
+          '<input id="transferSearch" type="text" dir="auto" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + esc(L('ID أو @username', 'ID or @username')) + '" maxlength="64" value="' + esc(state.transferQuery || '') + '">' +
         '</div></div>' +
       '<div id="transferResults" class="transfer-results">' + transferResultsHtml() + '</div>';
     return sheetShell(title, sub, body, '', { page: true });
