@@ -1648,6 +1648,121 @@ button.user-row:active{background:var(--surface-2)}
 .sheet-body .wheel-card{margin-top:0; padding:0; border:0; border-radius:0; background:transparent}
 
 /* =========================================================
+   طبقة صقل iOS — تحسينات التصميم والحركة (31/12)
+   قواعد من design-kit: emil-skills / ui-ux-pro-max / impeccable
+   لا تغيّر الهوية: أبيض/أسود، بلا ظلال، خط Tajarib
+   ========================================================= */
+:root{
+  --ease-out:cubic-bezier(.22,1,.36,1);
+  --ease-spring:cubic-bezier(.32,.72,0,1);
+  --ease-std:cubic-bezier(.4,0,.2,1);
+  --pad:18px;
+  --radius-s:12px; --radius-m:18px; --radius-l:24px; --radius-xl:30px;
+  --tap:44px;
+  --dur-1:140ms; --dur-2:220ms; --dur-3:320ms;
+}
+
+/* ---------- الحواف والتمرير ---------- */
+.screen{scroll-behavior:auto; -webkit-overflow-scrolling:touch}
+.view{overflow-wrap:anywhere}
+.view img, .view svg{max-width:100%}
+.phone{overflow-x:clip}
+
+/* ---------- اللمس والتركيز ---------- */
+:where(button,[role="button"],a,input,select,textarea,[tabindex]):focus-visible{
+  outline:2px solid var(--ink) !important;
+  outline-offset:2px;
+  border-radius:12px;
+}
+button,[role="button"]{min-height:var(--tap); touch-action:manipulation}
+.btn.small{min-height:40px}
+.icon-btn{min-width:44px; min-height:44px}
+.eye-btn{min-width:44px; min-height:44px}
+
+/* ---------- الأزرار: كبسولة iOS ---------- */
+.btn{
+  border-radius:999px;
+  min-height:52px;
+  padding:0 20px;
+  font-size:15px;
+  letter-spacing:-.1px;
+  transition:transform var(--dur-1) var(--ease-out), opacity var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+  will-change:transform;
+}
+.btn:active:not(:disabled){transform:scale(.965); filter:none}
+.btn.primary{background:var(--ink); color:#fff}
+.btn.light{background:#fff}
+.btn.block{width:100%}
+.btn.small{border-radius:999px; padding:0 16px; font-size:13px}
+@media (hover:hover) and (pointer:fine){
+  .btn.light:hover{background:#f7f7f7; border-color:#d6d6d6}
+  .btn.soft:hover{background:#eaeaea}
+  .btn.primary:hover{background:#1a1a1a}
+  .task:hover{border-color:#dcdcdc}
+  .icon-btn:hover{background:#f2f2f2}
+}
+
+/* ---------- الحقول ---------- */
+.input, input[type="text"], input[type="number"], input[type="tel"], input[type="email"], textarea, select{
+  font-size:16px;               /* يمنع تكبير iOS */
+  border-radius:14px;
+}
+.field-label{font-size:13px; color:var(--muted)}
+.form-note{font-size:12.5px; line-height:1.6}
+
+/* ---------- البطاقات والقوائم: حواف وحشوات موحّدة ---------- */
+.card{border-radius:var(--radius-l)}
+.task{border-radius:var(--radius-l); min-height:76px; padding:14px;
+  transition:transform var(--dur-1) var(--ease-out), border-color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out)}
+.task:active{transform:scale(.985)}
+.user-row{border-radius:16px; min-height:56px}
+.steps{border-radius:var(--radius-l)}
+.empty{padding:28px 12px}
+
+/* ---------- الشيت: انزلاق ناعم + مقبض أكبر ---------- */
+.sheet{border-radius:28px 28px 0 0; transition:transform var(--dur-3) var(--ease-spring)}
+.sheet-grip{width:44px; height:5px; background:#dedede; margin:8px auto 0}
+.sheet-layer .scrim{transition:opacity var(--dur-2) var(--ease-out)}
+
+/* ---------- الشريط السفلي: زجاج + ضغطة ناعمة ---------- */
+.nav-btn{min-height:56px; gap:4px; transition:color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out)}
+.nav-btn svg{transition:transform var(--dur-2) var(--ease-spring)}
+.nav-btn.active svg{transform:translateY(-1px) scale(1.04)}
+.nav-btn:active{transform:scale(.94)}
+.indicator{transition:transform var(--dur-3) var(--ease-spring); will-change:transform}
+.capsule{-webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2)}
+
+/* ---------- مفاتيح ومقاطع ---------- */
+.switch{transition:background-color var(--dur-2) var(--ease-out)}
+.switch-knob{transition:transform var(--dur-2) var(--ease-spring)}
+.seg{transition:background-color var(--dur-2) var(--ease-out)}
+
+/* ---------- نصوص: أحجام لا تقل عن 12px ---------- */
+.hint,.form-note,.sheet-head p,.page-head p,.page-sheet-title p,.task-sub,.empty,.card-label,.link,.about-line{font-size:max(12px,1em)}
+.amount-num,.amount,.fact-gem,.fact-star,.bc-gems,.gems-card-value{font-variant-numeric:tabular-nums}
+.page-head h1,.page-sheet-title h2,h1,h2{text-wrap:balance}
+
+/* ---------- قصّ النصوص الطويلة ---------- */
+.task-title,.task-desc,.user-row b,.about-line,.sheet-head h2{overflow:hidden; text-overflow:ellipsis}
+
+/* ---------- دخول الشاشة: حركة أخف ---------- */
+@keyframes viewIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.view{animation:viewIn var(--dur-2) var(--ease-out) both}
+
+/* ---------- توست ---------- */
+.toast{border-radius:999px; font-size:12.5px; transition:opacity var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-spring)}
+
+/* ---------- تقليل الحركة ---------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+
+/* =========================================================
    تمنّها — لوحة الإدارة (نمط برق)
    خلفية #f7f7f7 · بطاقات بيضاء بحواف كبيرة · ظل ناعم · ألوان طبيعية
    كل الأصناف تبدأ بـ tadm- حتى لا تتعارض مع تنسيقات التطبيق.
