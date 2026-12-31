@@ -87,3 +87,9 @@
 - اختبارات: Node tests 179/179، worker 80/80، Playwright tests/miniapp.flows.test.py 623/623 على الواجهة الرجوع (commit 45229a6 tests).
 - تنبيه معلّق للصاحب: مفاتيح Supabase القديمة (anon/service_role) ستُلغى أوائل 2027 → عرضت ترحيل المفتاح لـ sb_secret (لم يرد بعد).
 - مراجع برق في review/barq-ig/ (NOTES.md, barq_wheel_ig.jpg, barq_rewards_ig.jpg...) — لم تعد مستخدمة بعد الرجوع.
+
+## 31/12 — 11:54 — رجوع للأبيض/الأسود + إصلاحات UI/UX
+- Mars Gold نُشر 09:49 (8a46fe3) ثم رجعه صاحب المشروع 11:42.
+- الواجهة الحية الآن: أبيض/أسود (أساس 45229a6) + إصلاحات جودة من مراجعة المستودعات (commit 880c458، docs c2963e7، ui/index.html 1081051 بايت، Pages متحقق): تركيز :focus-visible أسود 2px، رماديات #737373 بتباين ≥4.5، خطوط ≥12px، :active لكل الأزرار، مؤشر الشريط transform فقط، winPop بلا ارتداد cubic-bezier(.16,1,.3,1)، .gate بلا توهج وبأيقونة بجانب العنوان، touch-action:manipulation، حقول admin 16px، aria-hidden للأيقونات الزخرفية.
+- اختبارات: ui/test_ui.py 456/456، Playwright 623/623.
+- المستودعات المرجعية التي قرأها Cue: affectui (React فقط، غير مناسب)، design-anti-slop، impeccable (كاشف npx impeccable detect)، taste-skill، ui-ux-pro-max-skill، anthropics/skills، no-slop-design، hallmark، emilkowalski/skills (حركة)، no-slop-ui.
