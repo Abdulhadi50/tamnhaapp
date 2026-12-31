@@ -214,8 +214,8 @@
         }
       } catch (e) { /* نسخة قديمة لا تدعم ملء الشاشة */ }
       if (typeof tg.disableClosingConfirmation === 'function') tg.disableClosingConfirmation();
-      if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#ffffff');
-      if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#ffffff');
+      if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#090402');
+      if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#090402');
       if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
       applyTelegramInsets(tg);
       if (typeof tg.onEvent === 'function') {

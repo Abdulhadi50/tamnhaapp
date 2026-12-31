@@ -1,6 +1,6 @@
 /* =========================================================
-   تمنّها — لوحة الإدارة (نمط برق)
-   خلفية #f7f7f7 · بطاقات بيضاء بحواف كبيرة · ظل ناعم · ألوان طبيعية
+   تمنّها — لوحة الإدارة (Dark Luxury Mars Gold)
+   خلفية #090402 · بطاقات #221811 بحدود #45392F · ذهبي #DCC6A5/#F0D8AD
    كل الأصناف تبدأ بـ tadm- حتى لا تتعارض مع تنسيقات التطبيق.
    ========================================================= */
 .tadm-entry{
@@ -12,8 +12,8 @@
   margin:0 0 12px;
   border:0;
   border-radius:26px;
-  background:#ffffff;
-  color:#0a0a0a;
+  background:#221811;
+  color:#F0D8AD;
   font-family:'Tajarib', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-weight:700;
   font-size:13.5px;
@@ -21,20 +21,21 @@
   text-align:right;
   cursor:pointer;
   -webkit-tap-highlight-color:transparent;
+  box-shadow:0 14px 34px rgba(0,0,0,0.4);
 }
 .tadm-entry:active{transform:none; opacity:1}
 .tadm-entry-ico{
   flex:none;
   width:46px; height:46px;
   border-radius:50%;
-  background:#0a0a0a;
-  color:#ffffff;
+  background:linear-gradient(135deg,#DCC6A5 0%,#F0D8AD 100%);
+  color:#090402;
   display:grid; place-items:center;
 }
 .tadm-entry-ico svg{width:21px; height:21px}
 .tadm-entry-txt{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
-.tadm-entry-sub{font-size:10.5px; line-height:1.5; color:#737373; font-weight:700}
-.tadm-entry-chev{flex:none; width:16px; height:16px; color:#9e9e9e}
+.tadm-entry-sub{font-size:10.5px; line-height:1.5; color:#9C7E5D; font-weight:700}
+.tadm-entry-chev{flex:none; width:16px; height:16px; color:#7d6448}
 
 .tadm-overlay{
   position:fixed;
@@ -43,10 +44,10 @@
   display:flex;
   justify-content:center;
   align-items:flex-start;
-  background:#ffffff;
+  background:#090402;
   font-family:'Tajarib', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-weight:700;
-  color:#0a0a0a;
+  color:#F0D8AD;
   -webkit-tap-highlight-color:transparent;
 }
 .tadm-overlay[hidden]{display:none !important}
@@ -60,18 +61,21 @@
 .tadm-overlay input,
 .tadm-overlay textarea,
 .tadm-overlay select{
-  font-family:inherit; font-weight:700; color:inherit;
+  font-family:inherit; font-weight:700; color:#F0D8AD;
 }
+.tadm-overlay input::placeholder,
+.tadm-overlay textarea::placeholder{color:#7d6448}
 .tadm-overlay input:focus,
 .tadm-overlay textarea:focus,
-.tadm-overlay select:focus{outline:none; border-color:#0a0a0a}
+.tadm-overlay select:focus{outline:none; border-color:#DCC6A5}
+.tadm-overlay select option{background:#130C07; color:#F0D8AD}
 
 .tadm-app{
   position:relative;
   width:min(100vw, 430px);
   height:100vh;
   height:100dvh;
-  background:#ffffff;
+  background:linear-gradient(180deg, #130C07 0%, #090402 46%, #090402 100%);
   overflow:hidden;
   display:flex;
   flex-direction:column;
@@ -82,6 +86,7 @@
   .tadm-app{
     height:min(880px, calc(100dvh - 36px));
     border-radius:40px;
+    border:1px solid #45392F;
   }
 }
 
@@ -97,16 +102,16 @@
   border-bottom:0;
 }
 .tadm-top-txt{flex:1; min-width:0}
-.tadm-top-txt h1{font-size:20px; line-height:1.4; margin:0}
-.tadm-top-txt p{font-size:11.5px; line-height:1.5; color:#737373; margin:2px 0 0}
+.tadm-top-txt h1{font-size:20px; line-height:1.4; margin:0; color:#F0D8AD}
+.tadm-top-txt p{font-size:11.5px; line-height:1.5; color:#9C7E5D; margin:2px 0 0}
 .tadm-icon-btn{
   flex:none;
   width:44px; height:44px;
   border-radius:50%;
-  border:0;
-  background:#ffffff;
+  border:1px solid rgba(220,198,165,0.16);
+  background:rgba(19,12,7,0.72);
   display:grid; place-items:center;
-  color:#0a0a0a;
+  color:#DCC6A5;
 }
 .tadm-icon-btn svg{width:18px; height:18px}
 
@@ -125,8 +130,8 @@
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   margin:4px 4px 10px;
 }
-.tadm-section-title h2{font-size:15px; line-height:1.4; margin:0}
-.tadm-section-title span{font-size:11px; color:#737373}
+.tadm-section-title h2{font-size:15px; line-height:1.4; margin:0; color:#F0D8AD}
+.tadm-section-title span{font-size:11px; color:#9C7E5D}
 
 /* بطاقات الإحصائيات */
 .tadm-stats{
@@ -136,7 +141,7 @@
   margin-bottom:16px;
 }
 .tadm-stat{
-  background:#ffffff;
+  background:#221811;
   border:0;
   border-radius:26px;
   padding:16px 16px 14px;
@@ -144,10 +149,11 @@
   flex-direction:column;
   gap:4px;
   min-width:0;
+  box-shadow:0 14px 34px rgba(0,0,0,0.4);
 }
-.tadm-stat-label{font-size:11px; color:#737373; line-height:1.5}
-.tadm-stat-num{font-size:24px; line-height:1.2; letter-spacing:-.01em; color:#0a0a0a}
-.tadm-stat-sub{font-size:10.5px; color:#9e9e9e; line-height:1.5}
+.tadm-stat-label{font-size:11px; color:#9C7E5D; line-height:1.5}
+.tadm-stat-num{font-size:24px; line-height:1.2; letter-spacing:-.01em; color:#F0D8AD}
+.tadm-stat-sub{font-size:10.5px; color:#7d6448; line-height:1.5}
 
 /* البحث */
 .tadm-search{
@@ -156,17 +162,17 @@
   padding:0 16px;
   border:0;
   border-radius:999px;
-  background:#ffffff;
+  background:#221811;
   margin-bottom:12px;
 }
-.tadm-search svg{width:17px; height:17px; color:#737373; flex:none}
+.tadm-search svg{width:17px; height:17px; color:#9C7E5D; flex:none}
 .tadm-search input{
   flex:1; min-width:0;
   border:0; background:transparent;
   font-size:12.5px; line-height:1.4;
   padding:0;
 }
-.tadm-search input::placeholder{color:#9e9e9e}
+.tadm-search input::placeholder{color:#7d6448}
 
 /* شرائح الفلترة */
 .tadm-chips{
@@ -181,24 +187,25 @@
   padding:0 15px;
   border-radius:999px;
   border:0;
-  background:#ffffff;
-  color:#737373;
+  background:#221811;
+  color:#DCC6A5;
   font-size:11.5px;
   display:inline-flex; align-items:center; gap:6px;
 }
 .tadm-chip.on{
-  background:#0a0a0a;
-  color:#ffffff;
+  background:linear-gradient(135deg,#DCC6A5 0%,#F0D8AD 100%);
+  color:#090402;
 }
 .tadm-overlay .tadm-chip{white-space:nowrap}
 
 /* بطاقة عنصر */
 .tadm-card{
-  background:#ffffff;
+  background:#221811;
   border:0;
   border-radius:28px;
   padding:15px;
   margin-bottom:12px;
+  box-shadow:0 14px 34px rgba(0,0,0,0.4);
 }
 .tadm-card-head{
   display:flex; align-items:flex-start; gap:10px;
@@ -207,22 +214,22 @@
   flex:none;
   width:42px; height:42px;
   border-radius:50%;
-  background:#f3f3f3;
-  border:0;
+  background:#2a1e15;
+  border:1px solid #45392F;
   display:grid; place-items:center;
   font-size:13px;
-  color:#0a0a0a;
+  color:#F0D8AD;
   overflow:hidden;
 }
 .tadm-avatar img{width:100%; height:100%; object-fit:cover; display:block}
 .tadm-card-main{flex:1; min-width:0}
 .tadm-card-title{
   font-size:15px; line-height:1.45;
-  color:#0a0a0a;
+  color:#F0D8AD;
   overflow-wrap:anywhere;
 }
 .tadm-card-sub{
-  font-size:12px; line-height:1.6; color:#737373;
+  font-size:12px; line-height:1.6; color:#9C7E5D;
   margin-top:2px;
   overflow-wrap:anywhere;
 }
@@ -235,13 +242,13 @@
   height:28px; padding:0 11px;
   border-radius:999px;
   border:0;
-  background:#f5f5f5;
-  font-size:11px; color:#444444;
+  background:#2a1e15;
+  font-size:11px; color:#DCC6A5;
   line-height:1;
 }
-.tadm-tag.solid{background:#0a0a0a; color:#ffffff}
-.tadm-tag.outline{background:#f3f3f3; color:#444444}
-.tadm-tag.muted{background:#f7f7f7; color:#9e9e9e}
+.tadm-tag.solid{background:linear-gradient(135deg,#DCC6A5 0%,#F0D8AD 100%); color:#090402}
+.tadm-tag.outline{background:#2a1e15; color:#DCC6A5}
+.tadm-tag.muted{background:#130C07; color:#7d6448}
 
 .tadm-card-actions{
   display:flex; flex-wrap:wrap; gap:8px;
@@ -252,14 +259,14 @@
   padding:0 16px;
   border-radius:999px;
   border:0;
-  background:#f5f5f5;
-  color:#0a0a0a;
+  background:#2a1e15;
+  color:#DCC6A5;
   font-size:13.5px;
   display:inline-flex; align-items:center; justify-content:center; gap:6px;
   line-height:1.2;
 }
 .tadm-btn svg{width:15px; height:15px}
-.tadm-btn.solid{background:#0a0a0a; color:#ffffff;}
+.tadm-btn.solid{background:linear-gradient(135deg,#DCC6A5 0%,#F0D8AD 100%); color:#090402;}
 .tadm-btn.small{min-height:36px; padding:0 12px; font-size:12px}
 .tadm-btn.block{width:100%}
 .tadm-btn:disabled{opacity:.45}
@@ -272,25 +279,25 @@
 .tadm-empty{
   border:0;
   border-radius:26px;
-  background:#ffffff;
+  background:#221811;
   padding:30px 18px;
   text-align:center;
-  color:#737373;
+  color:#9C7E5D;
   font-size:12px;
   line-height:1.7;
 }
-.tadm-empty svg{width:26px; height:26px; margin:0 auto 8px; color:#9e9e9e}
+.tadm-empty svg{width:26px; height:26px; margin:0 auto 8px; color:#7d6448}
 
 .tadm-loading{
   display:flex; align-items:center; justify-content:center; gap:10px;
   padding:34px 0;
-  color:#737373; font-size:12px;
+  color:#9C7E5D; font-size:12px;
 }
 .tadm-spin{
   width:18px; height:18px;
   border-radius:50%;
-  border:2px solid #e2e2e2;
-  border-top-color:#0a0a0a;
+  border:2px solid #45392F;
+  border-top-color:#DCC6A5;
   animation:tadmSpin .7s linear infinite;
 }
 @keyframes tadmSpin{to{transform:rotate(360deg)}}
@@ -303,10 +310,11 @@
   height:64px;
   padding:7px;
   border-radius:999px;
-  border:0;
-  background:#ffffff;
-  -webkit-backdrop-filter:blur(18px) saturate(1.5);
-  backdrop-filter:blur(18px) saturate(1.5);
+  border:1px solid rgba(220,198,165,0.18);
+  background:rgba(9,4,2,0.72);
+  -webkit-backdrop-filter:blur(16px) saturate(1.25);
+  backdrop-filter:blur(16px) saturate(1.25);
+  box-shadow:0 16px 36px rgba(0,0,0,0.55), inset 0 1px 0 rgba(240,216,173,0.10);
   display:flex;
   gap:2px;
   overflow:hidden;
@@ -322,22 +330,22 @@
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
   font-size:10.5px;
   line-height:1;
-  color:#737373;
+  color:#9C7E5D;
   white-space:nowrap;
 }
 .tadm-tab svg{width:17px; height:17px; flex:none}
 .tadm-tab > span:not(.tadm-tab-badge){max-width:100%; overflow:hidden; text-overflow:ellipsis}
-.tadm-tab.on{background:#f3f3f3; color:#0a0a0a}
+.tadm-tab.on{background:linear-gradient(180deg, rgba(240,216,173,0.22) 0%, rgba(220,198,165,0.10) 100%); color:#F0D8AD; border:1px solid rgba(220,198,165,0.28)}
 .tadm-tab-badge{
   position:absolute;
   top:4px;
   inset-inline-start:calc(50% + 2px);
   min-width:15px; height:15px; padding:0 4px;
   border-radius:999px;
-  background:#0a0a0a; color:#ffffff;
+  background:#DCC6A5; color:#090402;
   font-size:8.5px; line-height:15px; text-align:center;
 }
-.tadm-tab.on .tadm-tab-badge{background:#0a0a0a; color:#ffffff}
+.tadm-tab.on .tadm-tab-badge{background:#F0D8AD; color:#090402}
 
 /* ---------- الشيت السفلي ---------- */
 .tadm-sheet-layer{
@@ -352,7 +360,7 @@
 .tadm-sheet-layer.open{visibility:visible; pointer-events:auto}
 .tadm-scrim{
   position:absolute; inset:0;
-  background:rgba(17,17,17,.34);
+  background:rgba(3,1,0,0.66);
   opacity:0;
   transition:opacity .2s ease;
 }
@@ -361,7 +369,7 @@
   position:relative;
   width:100%;
   max-height:86%;
-  background:#ffffff;
+  background:linear-gradient(180deg, #1b130d 0%, #130C07 100%);
   border-radius:32px 32px 0 0;
   border-top:0;
   padding:8px 16px calc(18px + var(--sab, env(safe-area-inset-bottom, 0px)));
@@ -373,25 +381,25 @@
 .tadm-sheet-layer.open .tadm-sheet{transform:translateY(0)}
 .tadm-grip{
   width:40px; height:4px; border-radius:999px;
-  background:#e2e2e2; margin:2px auto 10px; flex:none;
+  background:#45392F; margin:2px auto 10px; flex:none;
 }
 .tadm-sheet-head{
   flex:none;
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   padding-bottom:10px;
 }
-.tadm-sheet-head h2{font-size:17px; line-height:1.4; margin:0}
+.tadm-sheet-head h2{font-size:17px; line-height:1.4; margin:0; color:#F0D8AD}
 .tadm-sheet-body{
   overflow-y:auto;
   overscroll-behavior:contain;
   padding-bottom:4px;
 }
 .tadm-sheet-body::-webkit-scrollbar{display:none}
-.tadm-sheet-desc{font-size:12.5px; line-height:1.7; color:#737373; margin:0 0 12px}
+.tadm-sheet-desc{font-size:12.5px; line-height:1.7; color:#9C7E5D; margin:0 0 12px}
 
 /* حقول النماذج */
 .tadm-field{display:flex; flex-direction:column; gap:6px; margin-bottom:12px}
-.tadm-field label{font-size:11.5px; line-height:1.4; color:#737373}
+.tadm-field label{font-size:11.5px; line-height:1.4; color:#9C7E5D}
 .tadm-field input[type="text"],
 .tadm-field input[type="number"],
 .tadm-field textarea,
@@ -401,7 +409,8 @@
   padding:10px 15px;
   border:0;
   border-radius:18px;
-  background:#f7f7f7;
+  background:#130C07;
+  color:#F0D8AD;
   font-size:12.5px;
   line-height:1.5;
 }
@@ -414,14 +423,14 @@
   padding:13px 15px;
   border:0;
   border-radius:18px;
-  background:#f7f7f7;
+  background:#130C07;
   margin-bottom:12px;
   font-size:12.5px;
 }
-.tadm-check input{width:18px; height:18px; accent-color:#0a0a0a; margin:0}
+.tadm-check input{width:18px; height:18px; accent-color:#DCC6A5; margin:0}
 .tadm-sheet-actions{display:flex; flex-direction:row-reverse; gap:8px; margin-top:4px}
 .tadm-sheet-actions .tadm-btn{flex:1; min-height:48px; font-size:13.5px}
-.tadm-hint{font-size:11px; line-height:1.6; color:#9e9e9e; margin:8px 2px 0}
+.tadm-hint{font-size:11px; line-height:1.6; color:#7d6448; margin:8px 2px 0}
 
 /* التوست */
 .tadm-toast{
@@ -432,8 +441,8 @@
   max-width:calc(100% - 48px);
   padding:12px 18px;
   border-radius:999px;
-  background:#0a0a0a;
-  color:#ffffff;
+  background:#090402;
+  color:#F0D8AD;
   font-size:12px;
   line-height:1.4;
   text-align:center;
@@ -458,14 +467,14 @@
 .tadm-task-img{
   display:block; width:100%; height:156px; margin-top:10px;
   border-radius:20px; border:0;
-  object-fit:cover; background:#f3f3f3;
+  object-fit:cover; background:#130C07;
 }
 
 /* ---------- أكواد القسائم ---------- */
 .tadm-code-list{display:flex; flex-direction:column; gap:8px; margin-bottom:12px}
-.tadm-code-row{display:flex; align-items:center; gap:8px; padding:10px 12px; border:0; border-radius:16px; background:#f7f7f7}
-.tadm-code{flex:1; min-width:0; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; word-break:break-all}
-.tadm-code.used{color:#9e9e9e; text-decoration:line-through}
+.tadm-code-row{display:flex; align-items:center; gap:8px; padding:10px 12px; border:0; border-radius:16px; background:#130C07}
+.tadm-code{flex:1; min-width:0; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; word-break:break-all; color:#F0D8AD}
+.tadm-code.used{color:#7d6448; text-decoration:line-through}
 
 /* ================= أقسام اللوحة (شريط علوي) ================= */
 .tadm-close{}
@@ -482,12 +491,12 @@
   height:38px;
   padding:0 15px;
   border-radius:999px;
-  background:#ffffff;
-  color:#737373;
+  background:#221811;
+  color:#DCC6A5;
   font-size:12px;
   white-space:nowrap;
 }
-.tadm-overlay .tadm-seg-btn.on{background:#0a0a0a; color:#ffffff;}
+.tadm-overlay .tadm-seg-btn.on{background:linear-gradient(135deg,#DCC6A5 0%,#F0D8AD 100%); color:#090402;}
 .tadm-subs{
   flex:none;
   display:flex; gap:8px;
@@ -503,14 +512,14 @@
 
 /* بطاقات النظرة العامة */
 .tadm-stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px}
-.tadm-stat-card{border-radius:26px; padding:14px 15px; display:flex; flex-direction:column; gap:3px; min-width:0}
-.tadm-stat-card .lbl{font-size:11px; line-height:1.5; color:#444444}
-.tadm-stat-card .num{font-size:24px; line-height:1.2; letter-spacing:-.01em; color:#0a0a0a}
-.tadm-stat-card .sub{font-size:10.5px; line-height:1.5; color:#737373}
-.tadm-stat-card.mint{background:#f7f7f7}
-.tadm-stat-card.sky{background:#f7f7f7}
-.tadm-stat-card.pink{background:#f7f7f7}
-.tadm-stat-card.yellow{background:#f3f3f3}
+.tadm-stat-card{border-radius:26px; padding:14px 15px; display:flex; flex-direction:column; gap:3px; min-width:0; background:#221811; border:1px solid #45392F}
+.tadm-stat-card .lbl{font-size:11px; line-height:1.5; color:#9C7E5D}
+.tadm-stat-card .num{font-size:24px; line-height:1.2; letter-spacing:-.01em; color:#F0D8AD}
+.tadm-stat-card .sub{font-size:10.5px; line-height:1.5; color:#7d6448}
+.tadm-stat-card.mint{background:radial-gradient(120% 130% at 100% 0%, rgba(114,85,55,0.34) 0%, rgba(34,24,17,0) 60%), #221811}
+.tadm-stat-card.sky{background:radial-gradient(120% 130% at 0% 0%, rgba(114,85,55,0.34) 0%, rgba(34,24,17,0) 60%), #221811}
+.tadm-stat-card.pink{background:radial-gradient(120% 130% at 100% 100%, rgba(156,126,93,0.22) 0%, rgba(34,24,17,0) 60%), #221811}
+.tadm-stat-card.yellow{background:linear-gradient(160deg, #2a1e15 0%, #221811 62%)}
 
 /* قائمة صفوف الإجراءات (أيقونة + نص + سهم) */
 .tadm-rows{display:flex; flex-direction:column; gap:8px; margin-top:12px}
@@ -519,37 +528,38 @@
   display:flex; align-items:center; gap:12px;
   padding:11px 13px;
   border-radius:20px;
-  background:#f7f7f7;
+  background:#221811;
   text-align:right;
   font-size:12.5px;
   line-height:1.4;
-  color:#0a0a0a;
+  color:#F0D8AD;
 }
 .tadm-row-ico{
   flex:none;
   width:36px; height:36px;
   border-radius:50%;
-  background:#ffffff;
+  background:#2a1e15;
+  border:1px solid #45392F;
   display:grid; place-items:center;
-  color:#0a0a0a;
+  color:#F0D8AD;
 }
 .tadm-row-ico svg{width:17px; height:17px}
 .tadm-row-txt{flex:1; min-width:0; display:flex; flex-direction:column; gap:1px}
-.tadm-row-txt b{font-weight:700; font-size:12.5px}
-.tadm-row-sub{font-size:10.5px; color:#737373}
+.tadm-row-txt b{font-weight:700; font-size:12.5px; color:#F0D8AD}
+.tadm-row-sub{font-size:10.5px; color:#9C7E5D}
 .tadm-row-badge{
   flex:none;
   min-width:24px; height:24px;
   padding:0 7px;
   border-radius:999px;
-  background:#0a0a0a; color:#ffffff;
+  background:linear-gradient(135deg,#DCC6A5 0%,#F0D8AD 100%); color:#090402;
   font-size:11px;
   display:grid; place-items:center;
 }
-.tadm-row-chev{flex:none; width:16px; height:16px; color:#9e9e9e}
-.tadm-row.danger .tadm-row-ico{background:#f3f3f3; color:#333333}
+.tadm-row-chev{flex:none; width:16px; height:16px; color:#7d6448}
+.tadm-row.danger .tadm-row-ico{background:rgba(224,133,99,0.12); color:#E08563; border-color:rgba(224,133,99,0.28)}
 
-/* ================= حدود خفيفة بدل الظلال (أبيض/أسود بلا ظلال) ================= */
+/* ================= حدود خفيفة + ظل داكن ناعم (هوية Mars Gold) ================= */
 .tadm-entry,
 .tadm-icon-btn,
 .tadm-search,
@@ -563,21 +573,21 @@
 .tadm-chip:not(.on),
 .tadm-tag:not(.solid),
 .tadm-btn:not(.solid){
-  border:1px solid #ededed;
+  border:1px solid #45392F;
 }
 .tadm-field input[type="text"],
 .tadm-field input[type="number"],
 .tadm-field textarea,
 .tadm-field select,
 .tadm-check{
-  border:1px solid #ededed;
+  border:1px solid #45392F;
 }
-.tadm-sheet{border-top:1px solid #ededed}
-.tadm-toast{border:1px solid #0a0a0a}
+.tadm-sheet{border-top:1px solid #45392F}
+.tadm-toast{border:1px solid rgba(220,198,165,0.22)}
 .tadm-btn.solid,
 .tadm-chip.on,
 .tadm-tag.solid,
-.tadm-overlay .tadm-seg-btn.on{border:1px solid #0a0a0a}
+.tadm-overlay .tadm-seg-btn.on{border:1px solid #E6D0A8}
 .tadm-card,
 .tadm-stat,
 .tadm-empty{margin-bottom:14px}
