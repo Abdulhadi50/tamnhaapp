@@ -99,3 +99,10 @@
 - 15:22: طبقة صقل iOS (tamnhaapp-ios-polish.zip) نُشرت (b0f893d).
 - 17:54: إعادة تصميم iOS 26 (commit 3d0e651، docs 1a92e0f، ui/index.html 1118197 بايت، Pages متحقق): خلفية #F6F6F6، بطاقات بيضاء بحواف 22–28px وظل 0 8px 24px rgba(0,0,0,.06)، أزرق #1890F8 مع توهج، أخضر #30C058 للمفاتيح، بطاقة رصيد فحمية #1E1E20، شريط سفلي زجاجي بمؤشر spring، توست جزيرة ديناميكية، segmented بكبسولة منزلقة، زر تحويل لعلامة ✓، tabular-nums، admin بنفس الهوية. Tajarib + الماسة الخضراء كما هما. اختبارات: ui 456/456، flows 623/623.
 - مرجع الفيديو: review/fb-video/frame-01..12.png.
+
+## 02/01/2027 — مشروع جديد: تطبيق SMS أندرويد «رسائلي» (APK) — ليس تمنّها
+- طلب عبود: تطبيق جديد كليًا رسائل SMS بثيم iOS جديد + كل الحركات العشرة من فيديو فيسبوك الثاني (Toggle squash, Hold to confirm, Magnetic button, Tap pill glide, Skeleton handoff, Button to progress, Origin-aware menu, Search expand, Velocity tilt, Liquid heart).
+- Subtask gTEWc6uXaZ6D5JoAHudp9v يبني: /workspace/smsapp (README.md) + /workspace/smsapp/dist/smsapp.apk + نسخة /home/ubuntu/upload/smsapp.apk. الحزمة com.tamnha.smsapp، minSdk 24، target 35، WebView + Java bridge (ContentResolver/SmsManager/BroadcastReceiver)، ألوان #F6F6F6/#1890F8/#30C058/#0A0A0A/#8E8E93، عربي RTL.
+- أدوات الساندبوكس: Java 21، Android SDK /home/ubuntu/Android/Sdk (platforms/android-35، build-tools 34.0.0 و35.0.0)، لا Gradle → بناء يدوي aapt2/javac/d8/zipalign/apksigner.
+- مراجع فيديوهات: review/fb-video/frame-01..12.png (أول فيديو) و review/fb-reels/1-0x.png و2-0x.png (الثانيان).
+- ما زال بانتظار رد عبود: عرض تشغيل مهارة find-me-a-prompt على تمنّها (أرسل 01/01 19:57)؛ إشعار Linktree/Intercom (02/01) عرض فتح إعدادات Linktree؛ عرض خاص/إخفاء ملفات المستودع العام (31/12).
